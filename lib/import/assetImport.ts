@@ -685,6 +685,7 @@ export async function parseImportFile(
     const status = lookup("status", resolvers.statuses);
     const vendor = lookup("vendor", resolvers.vendors);
     const modelNumber = get("modelNumber", asText);
+    const invoiceNumber = get("invoiceNumber", asText);
     const serialNumber = get("serialNumber", asText);
     const notes = get("notes", asText);
 
@@ -803,7 +804,7 @@ export async function parseImportFile(
       conditionId: condition.id,
       statusId: status.id,
       vendorId: vendor?.id ?? null,
-      invoiceNumber: null,
+      invoiceNumber,
       purchaseDate,
       purchaseCost,
       warrantyExpiry,
