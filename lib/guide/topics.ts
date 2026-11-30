@@ -195,6 +195,7 @@ export const guideTopics: GuideTopic[] = [
           "It's all or nothing: nothing is saved until every row passes.",
           "Asset tags must be new, not already in the system and not repeated within the file.",
           "Each row needs an owner: an assigned user's email (someone with an account) or an owner name, not both.",
+          "The template keeps serial, model and invoice numbers as text, so leading zeros like 00123 stay. When pasting from another workbook, use **Paste Values** so the template's formatting isn't replaced.",
           "Images, attachments and accessories aren't imported. Add them on each asset afterwards.",
           "Imported assets don't send assignment notifications.",
         ],
