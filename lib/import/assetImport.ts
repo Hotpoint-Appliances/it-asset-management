@@ -803,6 +803,7 @@ export async function parseImportFile(
       conditionId: condition.id,
       statusId: status.id,
       vendorId: vendor?.id ?? null,
+      invoiceNumber: null,
       purchaseDate,
       purchaseCost,
       warrantyExpiry,

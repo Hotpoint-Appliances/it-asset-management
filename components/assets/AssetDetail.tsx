@@ -495,6 +495,7 @@ function OverviewGrid({ asset }: { asset: AssetWithRelations }) {
     ["Model number", asset.modelNumber ?? "N/A"],
     ["Serial number", asset.serialNumber],
     ["Vendor", asset.vendorName ?? "N/A"],
+    ["Invoice number", asset.invoiceNumber ?? "N/A"],
     [
       "Purchase date",
       asset.purchaseDate ? formatDate(asset.purchaseDate) : "N/A",

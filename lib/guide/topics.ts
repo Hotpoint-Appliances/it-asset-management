@@ -171,11 +171,12 @@ export const guideTopics: GuideTopic[] = [
         who: MANAGERS,
         steps: [
           "Go to **Assets** and select **New asset** (or use quick actions).",
-          "Fill in the asset tag, name, category, location, department, condition and status. Purchase, warranty, depreciation and owner details are optional but feed the reports and alerts.",
+          "Fill in the asset tag, name, category, location, department, condition and status. Procurement details (**Vendor**, **Invoice number**, purchase date and cost, warranty expiry), depreciation and owner details are optional but feed the reports and alerts.",
           "Optionally add an image and accessories, then save.",
         ],
         notes: [
           "Asset tags must be unique.",
+          "Several assets can share one **Invoice number**, since a single supplier invoice often covers more than one item.",
           "Status defaults to **In storage**, or **Active** once you set an owner. You can pick any other status except **Disposed**, which only the dispose action sets.",
           "Creating the asset writes the first entry in its audit log. If you set an owner who has an account, they're notified.",
         ],

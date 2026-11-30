@@ -35,6 +35,7 @@ import { ConfirmSummary, useConfirm } from "@/components/shared/ConfirmDialog";
 import { FieldError } from "@/components/shared/FieldError";
 import { useFieldErrors, looksLikeEmail } from "@/lib/hooks/useFieldErrors";
 import { withBasePath } from "@/lib/basePath";
+import { INVOICE_NUMBER_MAX_LENGTH } from "@/lib/validation/assets";
 
 function errorMessage(err: unknown): string {
   if (axios.isAxiosError(err) && err.response?.data?.error)
@@ -133,6 +134,7 @@ interface FormState {
   statusId: number | null;
   statusTouched: boolean;
   vendorId: number | null;
+  invoiceNumber: string;
   purchaseDate: string;
   purchaseCost: string;
   warrantyExpiry: string;
@@ -168,6 +170,7 @@ const FIELD_LABELS: Partial<Record<keyof FormState, string>> = {
   conditionId: "Condition",
   statusId: "Status",
   vendorId: "Vendor",
+  invoiceNumber: "Invoice number",
   purchaseDate: "Purchase date",
   purchaseCost: "Purchase cost",
   warrantyExpiry: "Warranty expiry",
@@ -198,6 +201,7 @@ function initialState(
     statusId: asset?.statusId ?? defaultStatusId,
     statusTouched: !!asset,
     vendorId: asset?.vendorId ?? null,
+    invoiceNumber: asset?.invoiceNumber ?? "",
     purchaseDate: asset?.purchaseDate?.slice(0, 10) ?? "",
     purchaseCost: asset?.purchaseCost != null ? String(asset.purchaseCost) : "",
     warrantyExpiry: asset?.warrantyExpiry?.slice(0, 10) ?? "",
@@ -488,6 +492,7 @@ export function AssetForm({
       formData.set("conditionId", String(form.conditionId));
     if (form.statusId != null) formData.set("statusId", String(form.statusId));
     if (form.vendorId != null) formData.set("vendorId", String(form.vendorId));
+    formData.set("invoiceNumber", form.invoiceNumber);
     formData.set("purchaseDate", form.purchaseDate);
     formData.set("purchaseCost", form.purchaseCost);
     formData.set("warrantyExpiry", form.warrantyExpiry);
@@ -821,6 +826,14 @@ export function AssetForm({
               </option>
             ))}
           </Select>
+        </Field>
+        <Field label="Invoice number" htmlFor="asset-invoice-number">
+          <Input
+            id="asset-invoice-number"
+            maxLength={INVOICE_NUMBER_MAX_LENGTH}
+            value={form.invoiceNumber}
+            onChange={(e) => update("invoiceNumber", e.target.value)}
+          />
         </Field>
         <Field label="Purchase date" htmlFor="asset-purchase-date">
           <DatePicker

@@ -18,6 +18,7 @@ export interface Asset {
   conditionId: number;
   statusId: number;
   vendorId: number | null;
+  invoiceNumber: string | null;
   purchaseDate: string | null;
   purchaseCost: number | null;
   warrantyExpiry: string | null;
@@ -81,6 +82,7 @@ export interface AssetInput {
   conditionId: number;
   statusId: number;
   vendorId: number | null;
+  invoiceNumber: string | null;
   purchaseDate: string | null;
   purchaseCost: number | null;
   warrantyExpiry: string | null;
