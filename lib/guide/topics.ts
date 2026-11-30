@@ -123,7 +123,7 @@ export const guideTopics: GuideTopic[] = [
         title: "The asset list",
         steps: [
           "Open **Assets** from the sidebar.",
-          "Search by tag, name, serial number or owner, or narrow the list with the status, category, department, location and condition filters.",
+          "Search by tag, name, serial number, **Invoice number**, owner or owner email, or narrow the list with the status, category, department, location and condition filters.",
           "Select a column heading to sort by it. Select it again to reverse the order, and a third time to go back to the default.",
           "Use the columns menu to choose which columns show, and **Export** to download the filtered list to Excel.",
           "Select any row to open that asset.",

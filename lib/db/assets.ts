@@ -216,6 +216,7 @@ export function buildAssetFilterClause(
       OR a.asset_tag ILIKE '%' || $6 || '%'
       OR a.name ILIKE '%' || $6 || '%'
       OR a.serial_number ILIKE '%' || $6 || '%'
+      OR a.invoice_number ILIKE '%' || $6 || '%'
       OR au.full_name ILIKE '%' || $6 || '%'
       OR au.email ILIKE '%' || $6 || '%'
       OR a.owner_name ILIKE '%' || $6 || '%'
