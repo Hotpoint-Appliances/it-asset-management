@@ -13,6 +13,9 @@ export type AssetValidationResult =
 // rejected rather than stored, so no row can carry a method the app can't compute.
 const DEPRECIATION_METHODS = new Set(["straight_line"]);
 
+/** assets.invoice_number is VARCHAR(100); checked here so an over-long value is a 400, not a 500. */
+export const INVOICE_NUMBER_MAX_LENGTH = 100;
+
 export function validateAssetInput(body: unknown): AssetValidationResult {
   if (typeof body !== "object" || body === null) {
     return { success: false, error: "Invalid request body" };
@@ -71,6 +74,19 @@ export function validateAssetInput(body: unknown): AssetValidationResult {
   const vendorId = optionalNumber(b.vendorId);
   if (vendorId === undefined)
     return { success: false, error: "vendorId must be a number or null" };
+
+  const invoiceNumberRaw = optionalString(b.invoiceNumber);
+  if (invoiceNumberRaw === undefined) {
+    return { success: false, error: "invoiceNumber must be a string or null" };
+  }
+  // Whitespace-only trims to "", which means none was given.
+  const invoiceNumber = invoiceNumberRaw || null;
+  if (invoiceNumber && invoiceNumber.length > INVOICE_NUMBER_MAX_LENGTH) {
+    return {
+      success: false,
+      error: `Invoice number must be at most ${INVOICE_NUMBER_MAX_LENGTH} characters`,
+    };
+  }
 
   const purchaseDate = optionalString(b.purchaseDate);
   if (purchaseDate === undefined) {
@@ -133,6 +149,7 @@ export function validateAssetInput(body: unknown): AssetValidationResult {
       conditionId,
       statusId,
       vendorId,
+      invoiceNumber,
       purchaseDate,
       purchaseCost,
       warrantyExpiry,
@@ -173,6 +190,7 @@ export function assetInputFromFormData(
     conditionId: num("conditionId"),
     statusId: num("statusId"),
     vendorId: num("vendorId"),
+    invoiceNumber: str("invoiceNumber"),
     purchaseDate: str("purchaseDate"),
     purchaseCost: num("purchaseCost"),
     warrantyExpiry: str("warrantyExpiry"),

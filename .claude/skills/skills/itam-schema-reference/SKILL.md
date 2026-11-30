@@ -34,8 +34,9 @@ looks the way it does so implementation stays consistent with the design decisio
    without a code change.
 
 5. **Warranty/vendor/depreciation fields are in MVP**, not deferred: `vendor_id`,
-   `purchase_date`, `purchase_cost`, `warranty_expiry`, `depreciation_method`,
-   `useful_life_months`, `salvage_value` all live directly on `assets`. Depreciation
+   `invoice_number`, `purchase_date`, `purchase_cost`, `warranty_expiry`, `depreciation_method`,
+   `useful_life_months`, `salvage_value` all live directly on `assets`. `invoice_number` is
+   optional free text and deliberately not unique (one invoice can cover several assets). Depreciation
    _computation_ (a schedule/report) is a later-phase feature — the schema just captures the
    inputs now so it isn't a retrofit later.
 

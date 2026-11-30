@@ -168,6 +168,7 @@ CREATE TABLE assets (
 
   -- Procurement / warranty / depreciation
   vendor_id INT REFERENCES vendors(id),
+  invoice_number VARCHAR(100), -- not unique: one supplier invoice can cover several assets
   purchase_date DATE,
   purchase_cost NUMERIC(12,2),
   warranty_expiry DATE,

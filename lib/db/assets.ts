@@ -33,6 +33,7 @@ export interface AssetRow {
   condition_id: number;
   status_id: number;
   vendor_id: number | null;
+  invoice_number: string | null;
   // pg parses date/timestamptz columns into Date objects at runtime; see lib/db/dates.ts
   purchase_date: Date | string | null;
   purchase_cost: string | null;
@@ -65,6 +66,7 @@ export function mapAsset(row: AssetRow): Asset {
     conditionId: row.condition_id,
     statusId: row.status_id,
     vendorId: row.vendor_id,
+    invoiceNumber: row.invoice_number,
     purchaseDate: toDateOnlyString(row.purchase_date),
     purchaseCost: row.purchase_cost != null ? Number(row.purchase_cost) : null,
     warrantyExpiry: toDateOnlyString(row.warranty_expiry),
@@ -80,13 +82,13 @@ export function mapAsset(row: AssetRow): Asset {
 
 export const SELECT_COLUMNS = `id, asset_tag, name, category_id, model_number, serial_number,
   location_id, department_id, image_path, assigned_user_id, owner_name, owner_email,
-  condition_id, status_id, vendor_id, purchase_date, purchase_cost, warranty_expiry,
+  condition_id, status_id, vendor_id, invoice_number, purchase_date, purchase_cost, warranty_expiry,
   depreciation_method, useful_life_months, salvage_value, notes, created_by, created_at, updated_at`;
 
 const RELATIONS_SELECT = `
   a.id, a.asset_tag, a.name, a.category_id, a.model_number, a.serial_number,
   a.location_id, a.department_id, a.image_path, a.assigned_user_id, a.owner_name, a.owner_email,
-  a.condition_id, a.status_id, a.vendor_id, a.purchase_date, a.purchase_cost, a.warranty_expiry,
+  a.condition_id, a.status_id, a.vendor_id, a.invoice_number, a.purchase_date, a.purchase_cost, a.warranty_expiry,
   a.depreciation_method, a.useful_life_months, a.salvage_value, a.notes, a.created_by,
   a.created_at, a.updated_at,
   c.name AS category_name, l.name AS location_name, d.name AS department_name,
@@ -214,6 +216,7 @@ export function buildAssetFilterClause(
       OR a.asset_tag ILIKE '%' || $6 || '%'
       OR a.name ILIKE '%' || $6 || '%'
       OR a.serial_number ILIKE '%' || $6 || '%'
+      OR a.invoice_number ILIKE '%' || $6 || '%'
       OR au.full_name ILIKE '%' || $6 || '%'
       OR au.email ILIKE '%' || $6 || '%'
       OR a.owner_name ILIKE '%' || $6 || '%'
@@ -322,8 +325,8 @@ async function insertAsset(
          asset_tag, name, category_id, model_number, serial_number, location_id, department_id,
          assigned_user_id, owner_name, owner_email, condition_id, status_id, vendor_id,
          purchase_date, purchase_cost, warranty_expiry, depreciation_method, useful_life_months,
-         salvage_value, notes, created_by
-       ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21)
+         salvage_value, notes, created_by, invoice_number
+       ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22)
        RETURNING ${SELECT_COLUMNS}`,
     [
       input.assetTag,
@@ -347,6 +350,7 @@ async function insertAsset(
       input.salvageValue,
       input.notes,
       createdBy,
+      input.invoiceNumber,
     ],
   );
   const asset = mapAsset(result.rows[0]);
@@ -445,6 +449,7 @@ const TRACKED_FIELDS: { column: string; get: (i: AssetInput) => unknown }[] = [
   { column: "condition_id", get: (i) => i.conditionId },
   { column: "status_id", get: (i) => i.statusId },
   { column: "vendor_id", get: (i) => i.vendorId },
+  { column: "invoice_number", get: (i) => i.invoiceNumber },
   { column: "purchase_date", get: (i) => i.purchaseDate },
   { column: "purchase_cost", get: (i) => i.purchaseCost },
   { column: "warranty_expiry", get: (i) => i.warrantyExpiry },
@@ -469,6 +474,7 @@ function fieldFromAsset(asset: Asset, column: string): unknown {
     condition_id: asset.conditionId,
     status_id: asset.statusId,
     vendor_id: asset.vendorId,
+    invoice_number: asset.invoiceNumber,
     // mapAsset already normalizes these to plain YYYY-MM-DD (toDateOnlyString), matching
     // input.purchaseDate/warrantyExpiry from the form's <input type="date"> exactly.
     purchase_date: asset.purchaseDate,
@@ -499,6 +505,7 @@ function assetToInput(asset: Asset): AssetInput {
     conditionId: asset.conditionId,
     statusId: asset.statusId,
     vendorId: asset.vendorId,
+    invoiceNumber: asset.invoiceNumber,
     purchaseDate: asset.purchaseDate,
     purchaseCost: asset.purchaseCost,
     warrantyExpiry: asset.warrantyExpiry,
@@ -537,7 +544,8 @@ async function updateAssetInternal(
          location_id = $7, department_id = $8, assigned_user_id = $9, owner_name = $10,
          owner_email = $11, condition_id = $12, status_id = $13, vendor_id = $14,
          purchase_date = $15, purchase_cost = $16, warranty_expiry = $17,
-         depreciation_method = $18, useful_life_months = $19, salvage_value = $20, notes = $21
+         depreciation_method = $18, useful_life_months = $19, salvage_value = $20, notes = $21,
+         invoice_number = $22
        WHERE id = $1
        RETURNING ${SELECT_COLUMNS}`,
     [
@@ -562,6 +570,7 @@ async function updateAssetInternal(
       input.usefulLifeMonths,
       input.salvageValue,
       input.notes,
+      input.invoiceNumber,
     ],
   );
   const after = mapAsset(result.rows[0]);

@@ -247,6 +247,9 @@ function addInstructionsSheet(workbook: ExcelJS.Workbook) {
   return sheet;
 }
 
+/** Excel's "Text" number format. */
+const TEXT_FORMAT = "@";
+
 function addAssetsSheet(
   workbook: ExcelJS.Workbook,
   listRanges: Partial<Record<ImportLookupKind, string>>,
@@ -285,6 +288,11 @@ function addAssetsSheet(
     } else if (col.kind === "money") {
       for (let r = 2; r <= lastRow; r++)
         sheet.getCell(r, i + 1).numFmt = KES_FORMAT;
+    } else if (col.kind === "text") {
+      // Text format, so Excel keeps what's typed: a serial or invoice number like 00123 would
+      // otherwise become the number 123, and long digit strings would turn into 1.23E+17.
+      for (let r = 2; r <= lastRow; r++)
+        sheet.getCell(r, i + 1).numFmt = TEXT_FORMAT;
     }
 
     const list = col.lookup && listRanges[col.lookup];
@@ -685,6 +693,7 @@ export async function parseImportFile(
     const status = lookup("status", resolvers.statuses);
     const vendor = lookup("vendor", resolvers.vendors);
     const modelNumber = get("modelNumber", asText);
+    const invoiceNumber = get("invoiceNumber", asText);
     const serialNumber = get("serialNumber", asText);
     const notes = get("notes", asText);
 
@@ -803,6 +812,7 @@ export async function parseImportFile(
       conditionId: condition.id,
       statusId: status.id,
       vendorId: vendor?.id ?? null,
+      invoiceNumber,
       purchaseDate,
       purchaseCost,
       warrantyExpiry,

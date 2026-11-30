@@ -16,6 +16,7 @@ export type ImportColumnKey =
   | "condition"
   | "status"
   | "vendor"
+  | "invoiceNumber"
   | "purchaseDate"
   | "purchaseCost"
   | "warrantyExpiry"
@@ -186,6 +187,17 @@ export const IMPORT_COLUMNS: ImportColumn[] = [
     width: 22,
     description: "A vendor from Settings > Vendors.",
     example: "",
+  },
+  {
+    key: "invoiceNumber",
+    header: "Invoice number",
+    required: false,
+    kind: "text",
+    maxLength: 100,
+    width: 18,
+    description:
+      "The supplier invoice the asset was bought on. Several assets can share one.",
+    example: "INV-2025-0412",
   },
   {
     key: "purchaseDate",
