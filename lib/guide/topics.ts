@@ -206,6 +206,8 @@ export const guideTopics: GuideTopic[] = [
         who: MANAGERS,
         notes: [
           "**Edit** on the asset page changes any detail. Owner, location and department changes are logged the same way as a transfer.",
+          "Saving the edit form replaces every detail with what the form shows, so a field you empty is cleared. If someone changed the asset after you opened the form (a transfer or status change, say), reload first, or saving will put back the old values.",
+          "Changing the owner, department or condition, or marking the asset lost or stolen, voids an issue form still waiting for a signature.",
           "Add, change or remove accessories from the **Accessories** tab or the edit form. They can't be changed while the asset is disposed, lost or stolen.",
           "Upload and remove files from the **Attachments** tab.",
           "Disposed assets can't be edited.",

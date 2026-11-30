@@ -11,6 +11,7 @@ import { listAssetStatuses } from "@/lib/db/assetStatuses";
 import { listAccessories } from "@/lib/db/accessories";
 import { listAssetAccessories } from "@/lib/db/assetAccessories";
 import { AssetForm } from "@/components/assets/AssetForm";
+import { EditAssetNotice } from "@/components/assets/EditAssetNotice";
 
 export async function generateMetadata({
   params,
@@ -66,6 +67,7 @@ export default async function EditAssetPage({
           {asset.assetTag} - {asset.name}
         </p>
       </div>
+      <EditAssetNotice />
       <AssetForm
         mode="edit"
         asset={asset}
