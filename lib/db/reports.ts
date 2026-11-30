@@ -34,6 +34,7 @@ export interface AssetRegisterRow {
   conditionName: string;
   statusName: string;
   vendorName: string | null;
+  invoiceNumber: string | null;
   purchaseDate: string | null;
   purchaseCost: number | null;
   warrantyExpiry: string | null;
@@ -71,6 +72,7 @@ export async function listAssetRegister(
     condition_name: string;
     status_name: string;
     vendor_name: string | null;
+    invoice_number: string | null;
     purchase_date: Date | string | null;
     purchase_cost: string | null;
     warranty_expiry: Date | string | null;
@@ -86,7 +88,7 @@ export async function listAssetRegister(
             l.name AS location_name, d.name AS department_name,
             au.full_name AS assigned_user_name, a.owner_name, a.owner_email,
             cond.name AS condition_name, st.name AS status_name, v.name AS vendor_name,
-            a.purchase_date, a.purchase_cost, a.warranty_expiry, a.depreciation_method,
+            a.invoice_number, a.purchase_date, a.purchase_cost, a.warranty_expiry, a.depreciation_method,
             a.useful_life_months, a.salvage_value, a.notes, cb.full_name AS created_by_name,
             a.created_at,
             (SELECT string_agg(x.name || ' × ' || aa.quantity, ', ' ORDER BY x.sort_order, x.name)
@@ -111,6 +113,7 @@ export async function listAssetRegister(
     conditionName: r.condition_name,
     statusName: r.status_name,
     vendorName: r.vendor_name,
+    invoiceNumber: r.invoice_number,
     purchaseDate: toDateOnlyString(r.purchase_date),
     purchaseCost: num(r.purchase_cost),
     warrantyExpiry: toDateOnlyString(r.warranty_expiry),

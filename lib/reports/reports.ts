@@ -54,6 +54,7 @@ export async function buildAssetRegisterWorkbook(
       { header: "Condition", key: "conditionName", width: 12 },
       { header: "Status", key: "statusName", width: 12 },
       { header: "Vendor", key: "vendorName", width: 20 },
+      { header: "Invoice number", key: "invoiceNumber", width: 18 },
       {
         header: "Purchase date",
         key: "purchaseDate",
