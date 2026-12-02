@@ -27,7 +27,9 @@ import type {
   IssueFormListItem,
   IssueFormPrefill,
   IssueFormStatusCounts,
+  AssetUpdateField,
 } from "@/types/issueForm";
+import { ASSET_UPDATE_FIELDS } from "@/types/issueForm";
 import type {
   IssueFormFilters,
   IssueFormSortKey,
@@ -582,6 +584,11 @@ export async function getIssueFormPrefill(
         (h) => h.department && normalizeName(h.department) === department,
       )?.email ?? "",
     hasPriorAcknowledgement: Boolean(prior.rowCount),
+    assetValues: {
+      staffNumber: staffNumber,
+      specifications: assetSpecifications,
+      ownerEmail: ctx.user_email ? "" : (ctx.owner_email?.trim() ?? ""),
+    },
   };
 }
 
@@ -722,6 +729,21 @@ export async function createIssueForm(
       );
     }
 
+    // Only a value the asset already holds, and that this form changes, can be replaced; a blank
+    // one is filled at signing anyway. Kept with the asset's value as it is now, so signing
+    // replaces nothing someone has edited since.
+    const assetUpdates: Record<string, string> = {};
+    const updateNotes: string[] = [];
+    for (const field of input.updateAsset) {
+      const spec = ASSET_UPDATE_COLUMNS[field];
+      if (field === "ownerEmail" && ctx.assigned_user_id) continue;
+      const current = (ctx[spec.ctx] ?? "").trim();
+      const next = spec.formValue(frozen).trim();
+      if (!current || !next || sameValue(field, current, next)) continue;
+      assetUpdates[spec.column] = current;
+      updateNotes.push(`${spec.label} (${current} → ${next})`);
+    }
+
     const id = randomUUID();
     const link = newLink(id);
     const hash = contentHash([id, ...Object.values(frozen), DISCLAIMER]);
@@ -731,10 +753,11 @@ export async function createIssueForm(
          physical_condition, accessories, department, location, issued_to_name,
          issued_to_user_id, recipient_email, payroll_number, approved_by_name, approved_by_email,
          remarks, reissue_reason, disclaimer, content_hash, token_hash, token_nonce, expires_at,
-         created_by, specifications
+         created_by, specifications, asset_updates
        ) VALUES (
          $1, $2, $3, $4, $5, $6, $7, $8, $9, $10::jsonb, $11, $12, $13, $14, $15, $16, $17, $18,
-         $19, $20, $21::jsonb, $22, $23, $24, now() + make_interval(days => $25), $26, $27
+         $19, $20, $21::jsonb, $22, $23, $24, now() + make_interval(days => $25), $26, $27,
+         $28::jsonb
        ) RETURNING id`,
       [
         id,
@@ -764,6 +787,7 @@ export async function createIssueForm(
         LINK_TTL_DAYS,
         performedBy,
         frozen.specifications,
+        JSON.stringify(assetUpdates),
       ],
     );
 
@@ -778,7 +802,7 @@ export async function createIssueForm(
       "issue_form_sent",
       form.formNumber,
       performedBy,
-      `Issued to ${form.issuedToName} (${form.recipientEmail}). Approved by ${form.approvedByName}.${input.reissueReason ? ` Re-issue reason: ${input.reissueReason}.` : ""}`,
+      `Issued to ${form.issuedToName} (${form.recipientEmail}). Approved by ${form.approvedByName}.${input.reissueReason ? ` Re-issue reason: ${input.reissueReason}.` : ""}${updateNotes.length ? ` Once signed, updates the asset's ${updateNotes.join(", ")}.` : ""}`,
     );
     return { form, token: link.token };
   });
@@ -1038,30 +1062,119 @@ export async function acknowledgeIssueForm(
       [row.id],
     );
     const form = mapForm(updated.rows[0]);
+    // Fill first, so the acknowledgement entry can say what was left alone.
+    const kept = await fillAssetFromAcknowledgedForm(client, form);
     await audit(
       client,
       form.assetId,
       "issue_form_acknowledged",
       form.formNumber,
       form.createdBy,
-      `Acknowledged by ${row.issued_to_name} through the emailed link${evidence.ip ? ` (IP ${evidence.ip})` : ""}.${userComments ? ` Comment: ${userComments}` : ""}`,
+      `Acknowledged by ${row.issued_to_name} through the emailed link${evidence.ip ? ` (IP ${evidence.ip})` : ""}.${userComments ? ` Comment: ${userComments}` : ""}${kept.length ? ` The asset's ${kept.join(", ")} ${kept.length === 1 ? "was" : "were"} not updated: edited after the form was raised, so the edit stands.` : ""}`,
     );
-    await fillAssetFromAcknowledgedForm(client, form);
     return form;
   });
+}
+
+const ASSET_UPDATE_COLUMNS = {
+  staffNumber: {
+    column: "staff_number",
+    ctx: "staff_number",
+    label: "Staff number",
+    formValue: (f: { payrollNumber: string }) => f.payrollNumber,
+  },
+  specifications: {
+    column: "specifications",
+    ctx: "specifications",
+    label: "Specifications",
+    formValue: (f: { specifications: string }) => f.specifications,
+  },
+  ownerEmail: {
+    column: "owner_email",
+    ctx: "owner_email",
+    label: "Owner email",
+    formValue: (f: { recipientEmail: string }) => f.recipientEmail,
+  },
+} as const satisfies Record<
+  AssetUpdateField,
+  {
+    column: string;
+    ctx: keyof ContextRow;
+    label: string;
+    formValue: (f: IssueForm) => string;
+  }
+>;
+
+function sameValue(field: AssetUpdateField, a: string, b: string): boolean {
+  return field === "ownerEmail"
+    ? a.trim().toLowerCase() === b.trim().toLowerCase()
+    : a.trim() === b.trim();
 }
 
 /** Once the owner has signed, the asset takes the form's details where it has none of its own:
  * Staff number (the payroll number), Specifications, Date assigned (the form's date of issue,
  * normally the day it changed hands) and, for an external owner, the email the form was sent to.
- * Only from a signed form, since a pending one can still be voided or expire, and never over a
- * value the asset already has, so an imported date, or one from this owner's first signature,
- * survives re-issues. A transfer to someone else clears staff number and date assigned (unless
- * given), so the new owner's signature fills them. */
+ * Where the raiser asked for it (asset_updates), a differing value replaces the asset's, but only
+ * if the asset still holds what it did when the form was raised. Only from a signed form, since
+ * a pending one can still be voided or expire. A transfer to someone else clears staff number
+ * and date assigned (unless given), so the new owner's signature fills them. Returns the labels
+ * of requested updates left alone because the asset was edited in between. */
 async function fillAssetFromAcknowledgedForm(
   client: PoolClient,
   form: IssueForm,
-): Promise<void> {
+): Promise<string[]> {
+  const requested = (
+    await client.query<{ asset_updates: Record<string, string> }>(
+      `SELECT asset_updates FROM equipment_issue_forms WHERE id = $1`,
+      [form.id],
+    )
+  ).rows[0].asset_updates;
+  const note = `Filled in when ${form.formNumber} was acknowledged.`;
+  const kept: string[] = [];
+
+  async function record(
+    column: string,
+    oldValue: string | null,
+    value: string,
+    text: string,
+  ) {
+    await client.query(
+      `INSERT INTO asset_audit_log (asset_id, action_type, field_name, old_value, new_value, note, performed_by)
+       VALUES ($1, 'updated', $2, $3, $4, $5, $6)`,
+      [form.assetId, column, oldValue, value, text, form.createdBy],
+    );
+  }
+
+  // Asked-for replacements first: a matching value is swapped; anything else falls through to
+  // the blank fill below (a value cleared in the meantime is simply filled).
+  for (const field of ASSET_UPDATE_FIELDS) {
+    const spec = ASSET_UPDATE_COLUMNS[field];
+    const expected = requested[spec.column];
+    if (expected === undefined) continue;
+    const value = spec.formValue(form).trim();
+    const replaced = await client.query<{ value: string }>(
+      `UPDATE assets SET ${spec.column} = $2
+       WHERE id = $1 AND deleted_at IS NULL
+         AND ${field === "ownerEmail" ? `lower(btrim(owner_email)) = lower($3) AND assigned_user_id IS NULL` : `btrim(${spec.column}) = $3`}
+       RETURNING ${spec.column} AS value`,
+      [form.assetId, value, expected],
+    );
+    if (replaced.rows[0]) {
+      await record(
+        spec.column,
+        expected,
+        replaced.rows[0].value,
+        `Updated when ${form.formNumber} was acknowledged, as asked when it was raised.`,
+      );
+      continue;
+    }
+    const current = await client.query<{ value: string | null }>(
+      `SELECT ${spec.column} AS value FROM assets WHERE id = $1`,
+      [form.assetId],
+    );
+    if (current.rows[0]?.value?.trim()) kept.push(spec.label);
+  }
+
   const specifications = form.specifications.trim();
   const fills: { column: string; value: string; only?: string }[] = [
     { column: "staff_number", value: form.payrollNumber.trim() },
@@ -1086,19 +1199,10 @@ async function fillAssetFromAcknowledgedForm(
        RETURNING ${column}::text AS value`,
       [form.assetId, value],
     );
-    if (!written.rows[0]) continue;
-    await client.query(
-      `INSERT INTO asset_audit_log (asset_id, action_type, field_name, new_value, note, performed_by)
-       VALUES ($1, 'updated', $2, $3, $4, $5)`,
-      [
-        form.assetId,
-        column,
-        written.rows[0].value,
-        `Filled in when ${form.formNumber} was acknowledged.`,
-        form.createdBy,
-      ],
-    );
+    if (written.rows[0])
+      await record(column, null, written.rows[0].value, note);
   }
+  return kept;
 }
 
 export async function disputeIssueForm(

@@ -343,6 +343,8 @@ CREATE TABLE equipment_issue_forms (
   reissue_reason VARCHAR(200),
   disclaimer JSONB NOT NULL, -- the paragraphs the recipient agreed to
   content_hash CHAR(64) NOT NULL, -- hex SHA-256 of the frozen fields, printed on the PDF
+  -- Asset values to replace once signed: { column: the asset's value when raised } (migration 013)
+  asset_updates JSONB NOT NULL DEFAULT '{}'::jsonb,
 
   -- The emailed link
   token_hash CHAR(64) UNIQUE NOT NULL,
