@@ -163,7 +163,7 @@ CREATE TABLE assets (
   owner_name VARCHAR(150),
   owner_email VARCHAR(150),
   staff_number VARCHAR(50), -- the current owner's payroll/staff number (migration 011)
-  date_assigned DATE, -- when the current owner received it; filled on acknowledgement if blank (migration 012)
+  date_assigned DATE, -- when the current owner received it; a signed issue form's date of issue fills it if blank (migration 012)
 
   specifications TEXT, -- prefills issue forms; filled from the first one raised if blank (migration 011)
 

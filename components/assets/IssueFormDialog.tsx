@@ -429,6 +429,13 @@ function IssueFormFields({
             id={fields.errorId("email")}
             message={fields.errors.email}
           />
+          {!prefill.recipientEmailLocked && (
+            <p className="text-muted-foreground text-xs">
+              {prefill.recipientEmailFromForm
+                ? "From this asset's last form. Saved to the asset once the form is signed."
+                : "Saved as the asset's owner email once the form is signed."}
+            </p>
+          )}
           {prefill.recipientEmailLocked && (
             <p className="text-muted-foreground text-xs">
               From the owner&apos;s user account.

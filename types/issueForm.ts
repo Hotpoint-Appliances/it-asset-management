@@ -97,6 +97,9 @@ export interface IssueFormPrefill {
   recipientEmail: string;
   /** The owner is a system user, so the address comes from their account. */
   recipientEmailLocked: boolean;
+  /** An external owner without an email on the asset: this is the address their last form for
+   * this asset went to. */
+  recipientEmailFromForm: boolean;
   payrollNumber: string;
   /** Where `payrollNumber` came from: the asset's Staff number, or this person's last form. */
   payrollNumberSource: "asset" | "form" | null;

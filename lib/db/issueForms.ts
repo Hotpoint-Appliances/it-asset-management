@@ -493,7 +493,21 @@ export async function getIssueFormPrefill(
   const ctx = (await query<ContextRow>(CONTEXT_SQL, [assetId])).rows[0];
   if (!ctx) return null;
 
-  const email = ctx.user_email ?? ctx.owner_email ?? "";
+  // An external owner's address only reaches the asset once a form is signed, so until then
+  // offer the one the latest form for this same person was sent to.
+  const lastEmail =
+    !ctx.user_email && !ctx.owner_email && ctx.owner_name
+      ? ((
+          await query<{ recipient_email: string }>(
+            `SELECT recipient_email FROM equipment_issue_forms
+             WHERE asset_id = $1 AND issued_to_user_id IS NULL
+               AND lower(btrim(issued_to_name)) = lower(btrim($2))
+             ORDER BY created_at DESC LIMIT 1`,
+            [assetId, ctx.owner_name],
+          )
+        ).rows[0]?.recipient_email ?? "")
+      : "";
+  const email = ctx.user_email ?? ctx.owner_email ?? lastEmail;
   const person = email ? samePersonClause(ctx, email, 2) : null;
   const [accessories, open, prior, payrollNumber, lastForm] = await Promise.all(
     [
@@ -558,6 +572,7 @@ export async function getIssueFormPrefill(
     issuedToName: issuedToName(ctx),
     recipientEmail: email,
     recipientEmailLocked: Boolean(ctx.user_email),
+    recipientEmailFromForm: Boolean(lastEmail),
     payrollNumber: staffNumber || payrollNumber,
     payrollNumberSource: staffNumber ? "asset" : payrollNumber ? "form" : null,
     hods: hodDirectory.hods,
@@ -751,19 +766,6 @@ export async function createIssueForm(
         frozen.specifications,
       ],
     );
-
-    // An address supplied here fills the gap on the asset too, so it's only asked for once.
-    if (!ctx.assigned_user_id && !ctx.owner_email) {
-      await client.query(`UPDATE assets SET owner_email = $2 WHERE id = $1`, [
-        assetId,
-        recipientEmail,
-      ]);
-      await client.query(
-        `INSERT INTO asset_audit_log (asset_id, action_type, field_name, new_value, performed_by)
-         VALUES ($1, 'updated', 'owner_email', $2, $3)`,
-        [assetId, recipientEmail, performedBy],
-      );
-    }
 
     const row = await client.query<IssueFormRow>(
       `SELECT ${FORM_COLUMNS} FROM ${FORM_FROM} WHERE f.id = $1`,
@@ -1050,35 +1052,39 @@ export async function acknowledgeIssueForm(
 }
 
 /** Once the owner has signed, the asset takes the form's details where it has none of its own:
- * Staff number (the payroll number), Specifications and Date assigned (the day they signed).
- * Only from a signed form, since a pending one can still be voided, and never over a value the
- * asset already has, so an imported date, or one from this owner's first signature, survives
- * re-issues. A transfer to someone else clears staff number and date assigned (unless given), so
- * the new owner's signature fills them. */
+ * Staff number (the payroll number), Specifications, Date assigned (the form's date of issue,
+ * normally the day it changed hands) and, for an external owner, the email the form was sent to.
+ * Only from a signed form, since a pending one can still be voided or expire, and never over a
+ * value the asset already has, so an imported date, or one from this owner's first signature,
+ * survives re-issues. A transfer to someone else clears staff number and date assigned (unless
+ * given), so the new owner's signature fills them. */
 async function fillAssetFromAcknowledgedForm(
   client: PoolClient,
   form: IssueForm,
 ): Promise<void> {
-  const specifications =
-    form.specifications.trim() === UNRECORDED_SPECIFICATIONS
-      ? ""
-      : form.specifications.trim();
-  const fills = [
+  const specifications = form.specifications.trim();
+  const fills: { column: string; value: string; only?: string }[] = [
     { column: "staff_number", value: form.payrollNumber.trim() },
-    { column: "specifications", value: specifications },
-    { column: "date_assigned", value: null },
-  ] as const;
-  for (const { column, value } of fills) {
-    if (value === "") continue;
+    {
+      column: "specifications",
+      value: specifications === UNRECORDED_SPECIFICATIONS ? "" : specifications,
+    },
+    { column: "date_assigned", value: form.issueDate },
+    // A system user's address comes from their account, never from here.
+    {
+      column: "owner_email",
+      value: form.recipientEmail.trim(),
+      only: "assigned_user_id IS NULL",
+    },
+  ];
+  for (const { column, value, only } of fills) {
+    if (!value) continue;
     const written = await client.query<{ value: string }>(
-      column === "date_assigned"
-        ? `UPDATE assets SET date_assigned = (now() AT TIME ZONE 'Africa/Nairobi')::date
-           WHERE id = $1 AND date_assigned IS NULL AND deleted_at IS NULL
-           RETURNING to_char(date_assigned, 'YYYY-MM-DD') AS value`
-        : `UPDATE assets SET ${column} = $2
-           WHERE id = $1 AND btrim(coalesce(${column}, '')) = '' AND deleted_at IS NULL
-           RETURNING ${column} AS value`,
-      column === "date_assigned" ? [form.assetId] : [form.assetId, value],
+      `UPDATE assets SET ${column} = $2
+       WHERE id = $1 AND deleted_at IS NULL
+         AND btrim(coalesce(${column}::text, '')) = ''${only ? ` AND ${only}` : ""}
+       RETURNING ${column}::text AS value`,
+      [form.assetId, value],
     );
     if (!written.rows[0]) continue;
     await client.query(

@@ -58,7 +58,7 @@ export interface TransferDialogAsset {
  * full `AssetWithRelations`, the list only has AssetListItem.
  *
  * A new owner brings their own Staff number (prefilled from what's on record for them) and Date
- * assigned (blank, so their issue form acknowledgement fills it). The status can change in the
+ * assigned (blank, so their first signed issue form fills it). The status can change in the
  * same step, except to disposed/lost/stolen, which have their own flows. */
 export function TransferDialog({
   asset,
@@ -228,7 +228,7 @@ export function TransferDialog({
                     "Date assigned",
                     dateAssigned
                       ? formatDate(dateAssigned)
-                      : "When they acknowledge an issue form",
+                      : "From their first signed issue form",
                   ],
                 ] as [string, string][])
               : []),
@@ -482,7 +482,7 @@ export function TransferDialog({
                     placeholder="No date"
                   />
                   <p className="text-muted-foreground text-xs">
-                    Left blank, it&apos;s filled in when they acknowledge an
+                    Left blank, it&apos;s filled in from their first signed
                     issue form.
                   </p>
                 </div>
