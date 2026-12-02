@@ -9,14 +9,21 @@ import type { Icon as PhosphorIcon } from "@phosphor-icons/react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/Card";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { cn } from "@/lib/utils";
-import { PageHeaderSkeleton } from "./PageHeaderSkeleton";
+import {
+  PageHeaderSkeleton,
+  RefreshButtonSkeleton,
+} from "./PageHeaderSkeleton";
 
 /** Mirrors app/(dashboard)/(overview)/page.tsx widget for widget: stat tiles, the status donut and bar
  * breakdowns, the trend chart, lifecycle and the two list cards, and recent activity. */
 export function DashboardSkeleton() {
   return (
     <div className="flex flex-col gap-6">
-      <PageHeaderSkeleton title="Dashboard" />
+      <PageHeaderSkeleton
+        title="Dashboard"
+        align="start"
+        actions={<RefreshButtonSkeleton />}
+      />
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
         <StatTileSkeleton label="Total assets" icon={PackageIcon} />
