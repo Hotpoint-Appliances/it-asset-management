@@ -36,8 +36,16 @@ const TEXTAREA =
   "border-border bg-background focus-visible:ring-ring aria-invalid:border-destructive aria-invalid:focus-visible:ring-destructive flex w-full rounded-lg border px-3 py-2 text-sm focus-visible:ring-2 focus-visible:outline-none";
 
 const SPECIFICATIONS_HINTS = {
-  form: "Copied from this asset's last form. Update it if anything has changed.",
-  notes: "Filled in from the asset's notes. Keep only the specifications.",
+  asset:
+    "From the asset's record. A change here applies to this form only; edit the asset to change the record.",
+  form: "Copied from this asset's last form. Update it if anything has changed. It's also saved to the asset, which has none yet.",
+  notes:
+    "Filled in from the asset's notes. Keep only the specifications. They're also saved to the asset, which has none yet.",
+};
+
+const PAYROLL_HINTS = {
+  asset: "The asset's Staff number.",
+  form: "From this person's last form. It's also saved as the asset's Staff number.",
 };
 
 function errorMessage(err: unknown): string {
@@ -328,11 +336,11 @@ function IssueFormFields({
               id={fields.errorId("specifications")}
               message={fields.errors.specifications}
             />
-            {prefill.specificationsSource && (
-              <p className="text-muted-foreground text-xs">
-                {SPECIFICATIONS_HINTS[prefill.specificationsSource]}
-              </p>
-            )}
+            <p className="text-muted-foreground text-xs">
+              {prefill.specificationsSource
+                ? SPECIFICATIONS_HINTS[prefill.specificationsSource]
+                : "Also saved as the asset's Specifications."}
+            </p>
           </div>
           <div className="flex flex-col gap-1.5">
             <label htmlFor={`${id}-payroll`} className="text-sm font-medium">
@@ -354,6 +362,11 @@ function IssueFormFields({
               id={fields.errorId("payroll")}
               message={fields.errors.payroll}
             />
+            <p className="text-muted-foreground text-xs">
+              {prefill.payrollNumberSource
+                ? PAYROLL_HINTS[prefill.payrollNumberSource]
+                : "Also saved as the asset's Staff number."}
+            </p>
           </div>
           <div className="flex flex-col gap-1.5">
             <label htmlFor={`${id}-approver`} className="text-sm font-medium">

@@ -422,12 +422,15 @@ interface ContextRow {
   status_name: string;
   user_name: string | null;
   user_email: string | null;
+  staff_number: string | null;
+  specifications: string | null;
 }
 
 const CONTEXT_SQL = `SELECT a.id, a.asset_tag, a.name, a.model_number, a.serial_number, a.notes,
     a.assigned_user_id, a.owner_name, a.owner_email, c.name AS category_name,
     l.name AS location_name, d.name AS department_name, ac.name AS condition_name,
-    st.name AS status_name, u.full_name AS user_name, u.email AS user_email
+    st.name AS status_name, u.full_name AS user_name, u.email AS user_email,
+    a.staff_number, a.specifications
   FROM assets a
   JOIN categories c ON c.id = a.category_id
   JOIN locations l ON l.id = a.location_id
@@ -518,8 +521,10 @@ export async function getIssueFormPrefill(
     ],
   );
 
+  const assetSpecifications = ctx.specifications?.trim() ?? "";
   const lastSpecifications = lastForm.rows[0]?.specifications;
   const notes = ctx.notes?.trim() ?? "";
+  const staffNumber = ctx.staff_number?.trim() ?? "";
   const openForm = open.rows[0];
   const blockedReason = !canIssueForm(ctx.status_name)
     ? issuableStatusMessage(ctx.status_name)
@@ -535,8 +540,15 @@ export async function getIssueFormPrefill(
     equipmentType: ctx.category_name,
     make,
     model,
-    specifications: lastSpecifications ?? notes,
-    specificationsSource: lastSpecifications ? "form" : notes ? "notes" : null,
+    // The asset's own record first; earlier forms and the notes only stand in while it's blank.
+    specifications: assetSpecifications || lastSpecifications || notes,
+    specificationsSource: assetSpecifications
+      ? "asset"
+      : lastSpecifications
+        ? "form"
+        : notes
+          ? "notes"
+          : null,
     serialNumber: ctx.serial_number,
     financeAssetNo: ctx.asset_tag,
     physicalCondition: capitalize(ctx.condition_name),
@@ -546,7 +558,8 @@ export async function getIssueFormPrefill(
     issuedToName: issuedToName(ctx),
     recipientEmail: email,
     recipientEmailLocked: Boolean(ctx.user_email),
-    payrollNumber,
+    payrollNumber: staffNumber || payrollNumber,
+    payrollNumberSource: staffNumber ? "asset" : payrollNumber ? "form" : null,
     hods: hodDirectory.hods,
     hodsStale: hodDirectory.stale,
     defaultHodEmail:
@@ -749,6 +762,30 @@ export async function createIssueForm(
         `INSERT INTO asset_audit_log (asset_id, action_type, field_name, new_value, performed_by)
          VALUES ($1, 'updated', 'owner_email', $2, $3)`,
         [assetId, recipientEmail, performedBy],
+      );
+    }
+
+    // Likewise a blank Staff number or Specifications on the asset takes what this form was raised
+    // with. One the asset already has is never overwritten from here: edit the asset for that.
+    const fill = [
+      { column: "staff_number", current: ctx.staff_number, value: input.payrollNumber },
+      { column: "specifications", current: ctx.specifications, value: input.specifications },
+    ].filter((f) => !f.current?.trim() && f.value.trim());
+    for (const f of fill) {
+      await client.query(`UPDATE assets SET ${f.column} = $2 WHERE id = $1`, [
+        assetId,
+        f.value.trim(),
+      ]);
+      await client.query(
+        `INSERT INTO asset_audit_log (asset_id, action_type, field_name, new_value, note, performed_by)
+         VALUES ($1, 'updated', $2, $3, $4, $5)`,
+        [
+          assetId,
+          f.column,
+          f.value.trim(),
+          "Filled in from the issue form being raised.",
+          performedBy,
+        ],
       );
     }
 
@@ -1031,6 +1068,27 @@ export async function acknowledgeIssueForm(
       form.createdBy,
       `Acknowledged by ${row.issued_to_name} through the emailed link${evidence.ip ? ` (IP ${evidence.ip})` : ""}.${userComments ? ` Comment: ${userComments}` : ""}`,
     );
+    // The handover date, only while the asset has none: an imported date, or the first
+    // acknowledgement by this owner, stays put through later re-issues. A transfer to someone
+    // else sets it afresh (blank unless given), so their acknowledgement fills it.
+    const assigned = await client.query<{ date_assigned: string }>(
+      `UPDATE assets SET date_assigned = (now() AT TIME ZONE 'Africa/Nairobi')::date
+       WHERE id = $1 AND date_assigned IS NULL AND deleted_at IS NULL
+       RETURNING to_char(date_assigned, 'YYYY-MM-DD') AS date_assigned`,
+      [form.assetId],
+    );
+    if (assigned.rows[0]) {
+      await client.query(
+        `INSERT INTO asset_audit_log (asset_id, action_type, field_name, new_value, note, performed_by)
+         VALUES ($1, 'updated', 'date_assigned', $2, $3, $4)`,
+        [
+          form.assetId,
+          assigned.rows[0].date_assigned,
+          `Filled in when ${form.formNumber} was acknowledged.`,
+          form.createdBy,
+        ],
+      );
+    }
     return form;
   });
 }

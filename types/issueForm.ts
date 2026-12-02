@@ -86,7 +86,7 @@ export interface IssueFormPrefill {
   model: string;
   specifications: string;
   /** Where `specifications` came from, so the dialog can say; null when it starts empty. */
-  specificationsSource: "form" | "notes" | null;
+  specificationsSource: "asset" | "form" | "notes" | null;
   serialNumber: string;
   financeAssetNo: string;
   physicalCondition: string;
@@ -98,6 +98,8 @@ export interface IssueFormPrefill {
   /** The owner is a system user, so the address comes from their account. */
   recipientEmailLocked: boolean;
   payrollNumber: string;
+  /** Where `payrollNumber` came from: the asset's Staff number, or this person's last form. */
+  payrollNumberSource: "asset" | "form" | null;
   hods: Hod[];
   /** The list came from the last successful fetch, not the requisitions app just now. */
   hodsStale: boolean;
