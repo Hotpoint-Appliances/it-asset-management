@@ -162,6 +162,10 @@ CREATE TABLE assets (
   assigned_user_id UUID REFERENCES users(id) ON DELETE SET NULL,
   owner_name VARCHAR(150),
   owner_email VARCHAR(150),
+  staff_number VARCHAR(50), -- the current owner's payroll/staff number (migration 011)
+  date_assigned DATE, -- when the current owner received it; filled on acknowledgement if blank (migration 012)
+
+  specifications TEXT, -- prefills issue forms; filled from the first one raised if blank (migration 011)
 
   condition_id INT NOT NULL REFERENCES asset_conditions(id),
   status_id INT NOT NULL REFERENCES asset_statuses(id),

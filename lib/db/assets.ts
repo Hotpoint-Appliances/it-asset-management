@@ -30,6 +30,9 @@ export interface AssetRow {
   assigned_user_id: string | null;
   owner_name: string | null;
   owner_email: string | null;
+  staff_number: string | null;
+  date_assigned: Date | string | null;
+  specifications: string | null;
   condition_id: number;
   status_id: number;
   vendor_id: number | null;
@@ -63,6 +66,9 @@ export function mapAsset(row: AssetRow): Asset {
     assignedUserId: row.assigned_user_id,
     ownerName: row.owner_name,
     ownerEmail: row.owner_email,
+    staffNumber: row.staff_number,
+    dateAssigned: toDateOnlyString(row.date_assigned),
+    specifications: row.specifications,
     conditionId: row.condition_id,
     statusId: row.status_id,
     vendorId: row.vendor_id,
@@ -83,14 +89,15 @@ export function mapAsset(row: AssetRow): Asset {
 export const SELECT_COLUMNS = `id, asset_tag, name, category_id, model_number, serial_number,
   location_id, department_id, image_path, assigned_user_id, owner_name, owner_email,
   condition_id, status_id, vendor_id, invoice_number, purchase_date, purchase_cost, warranty_expiry,
-  depreciation_method, useful_life_months, salvage_value, notes, created_by, created_at, updated_at`;
+  depreciation_method, useful_life_months, salvage_value, notes, created_by, created_at, updated_at,
+  staff_number, date_assigned, specifications`;
 
 const RELATIONS_SELECT = `
   a.id, a.asset_tag, a.name, a.category_id, a.model_number, a.serial_number,
   a.location_id, a.department_id, a.image_path, a.assigned_user_id, a.owner_name, a.owner_email,
   a.condition_id, a.status_id, a.vendor_id, a.invoice_number, a.purchase_date, a.purchase_cost, a.warranty_expiry,
   a.depreciation_method, a.useful_life_months, a.salvage_value, a.notes, a.created_by,
-  a.created_at, a.updated_at,
+  a.created_at, a.updated_at, a.staff_number, a.date_assigned, a.specifications,
   c.name AS category_name, l.name AS location_name, d.name AS department_name,
   cond.name AS condition_name, st.name AS status_name, v.name AS vendor_name,
   au.full_name AS assigned_user_name, cb.full_name AS created_by_name
@@ -217,6 +224,7 @@ export function buildAssetFilterClause(
       OR a.name ILIKE '%' || $6 || '%'
       OR a.serial_number ILIKE '%' || $6 || '%'
       OR a.invoice_number ILIKE '%' || $6 || '%'
+      OR a.staff_number ILIKE '%' || $6 || '%'
       OR au.full_name ILIKE '%' || $6 || '%'
       OR au.email ILIKE '%' || $6 || '%'
       OR a.owner_name ILIKE '%' || $6 || '%'
@@ -325,8 +333,10 @@ async function insertAsset(
          asset_tag, name, category_id, model_number, serial_number, location_id, department_id,
          assigned_user_id, owner_name, owner_email, condition_id, status_id, vendor_id,
          purchase_date, purchase_cost, warranty_expiry, depreciation_method, useful_life_months,
-         salvage_value, notes, created_by, invoice_number
-       ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22)
+         salvage_value, notes, created_by, invoice_number, staff_number, date_assigned,
+         specifications
+       ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,
+         $23,$24,$25)
        RETURNING ${SELECT_COLUMNS}`,
     [
       input.assetTag,
@@ -351,6 +361,9 @@ async function insertAsset(
       input.notes,
       createdBy,
       input.invoiceNumber,
+      input.staffNumber,
+      input.dateAssigned,
+      input.specifications,
     ],
   );
   const asset = mapAsset(result.rows[0]);
@@ -446,6 +459,9 @@ const TRACKED_FIELDS: { column: string; get: (i: AssetInput) => unknown }[] = [
   { column: "assigned_user_id", get: (i) => i.assignedUserId },
   { column: "owner_name", get: (i) => i.ownerName },
   { column: "owner_email", get: (i) => i.ownerEmail },
+  { column: "staff_number", get: (i) => i.staffNumber },
+  { column: "date_assigned", get: (i) => i.dateAssigned },
+  { column: "specifications", get: (i) => i.specifications },
   { column: "condition_id", get: (i) => i.conditionId },
   { column: "status_id", get: (i) => i.statusId },
   { column: "vendor_id", get: (i) => i.vendorId },
@@ -471,6 +487,9 @@ function fieldFromAsset(asset: Asset, column: string): unknown {
     assigned_user_id: asset.assignedUserId,
     owner_name: asset.ownerName,
     owner_email: asset.ownerEmail,
+    staff_number: asset.staffNumber,
+    date_assigned: asset.dateAssigned,
+    specifications: asset.specifications,
     condition_id: asset.conditionId,
     status_id: asset.statusId,
     vendor_id: asset.vendorId,
@@ -502,6 +521,9 @@ function assetToInput(asset: Asset): AssetInput {
     assignedUserId: asset.assignedUserId,
     ownerName: asset.ownerName,
     ownerEmail: asset.ownerEmail,
+    staffNumber: asset.staffNumber,
+    dateAssigned: asset.dateAssigned,
+    specifications: asset.specifications,
     conditionId: asset.conditionId,
     statusId: asset.statusId,
     vendorId: asset.vendorId,
@@ -545,7 +567,7 @@ async function updateAssetInternal(
          owner_email = $11, condition_id = $12, status_id = $13, vendor_id = $14,
          purchase_date = $15, purchase_cost = $16, warranty_expiry = $17,
          depreciation_method = $18, useful_life_months = $19, salvage_value = $20, notes = $21,
-         invoice_number = $22
+         invoice_number = $22, staff_number = $23, date_assigned = $24, specifications = $25
        WHERE id = $1
        RETURNING ${SELECT_COLUMNS}`,
     [
@@ -571,6 +593,9 @@ async function updateAssetInternal(
       input.salvageValue,
       input.notes,
       input.invoiceNumber,
+      input.staffNumber,
+      input.dateAssigned,
+      input.specifications,
     ],
   );
   const after = mapAsset(result.rows[0]);

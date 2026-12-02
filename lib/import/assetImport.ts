@@ -695,6 +695,7 @@ export async function parseImportFile(
     const modelNumber = get("modelNumber", asText);
     const invoiceNumber = get("invoiceNumber", asText);
     const serialNumber = get("serialNumber", asText);
+    const specifications = get("specifications", asText);
     const notes = get("notes", asText);
 
     if (status && statusNameById.get(status.id) === "disposed") {
@@ -709,6 +710,11 @@ export async function parseImportFile(
     const assignedEmail = get("assignedUserEmail", asText);
     const ownerName = get("ownerName", asText);
     const ownerEmail = get("ownerEmail", asText);
+    const staffNumber = get("staffNumber", asText);
+    const dateAssigned = get("dateAssigned", asDate);
+    if (dateAssigned && dateAssigned > today) {
+      fail("dateAssigned", "Date assigned can't be in the future");
+    }
     let assignedUser = null;
     if (assignedEmail) {
       assignedUser = userByEmail.get(assignedEmail.toLowerCase()) ?? null;
@@ -809,6 +815,9 @@ export async function parseImportFile(
       assignedUserId: assignedUser?.id ?? null,
       ownerName: assignedUser ? null : ownerName,
       ownerEmail: assignedUser ? null : ownerEmail,
+      staffNumber,
+      dateAssigned,
+      specifications,
       conditionId: condition.id,
       statusId: status.id,
       vendorId: vendor?.id ?? null,

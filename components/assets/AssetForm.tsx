@@ -28,14 +28,18 @@ import type { AssetStatus } from "@/types/assetStatus";
 import type { Accessory, AssetAccessory } from "@/types/accessory";
 import { canEditAccessories } from "@/lib/assetAccessories";
 import { formatLookupName } from "@/lib/badgeVariants";
-import { formatCurrency } from "@/lib/format";
+import { formatCurrency, todayIso } from "@/lib/format";
 import { RequiredMark } from "@/components/shared/RequiredMark";
 import { PresetInput, type Preset } from "@/components/shared/PresetInput";
 import { ConfirmSummary, useConfirm } from "@/components/shared/ConfirmDialog";
 import { FieldError } from "@/components/shared/FieldError";
 import { useFieldErrors, looksLikeEmail } from "@/lib/hooks/useFieldErrors";
 import { withBasePath } from "@/lib/basePath";
-import { INVOICE_NUMBER_MAX_LENGTH } from "@/lib/validation/assets";
+import {
+  INVOICE_NUMBER_MAX_LENGTH,
+  SPECIFICATIONS_MAX_LENGTH,
+  STAFF_NUMBER_MAX_LENGTH,
+} from "@/lib/validation/assets";
 
 function errorMessage(err: unknown): string {
   if (axios.isAxiosError(err) && err.response?.data?.error)
@@ -123,6 +127,7 @@ interface FormState {
   categoryId: number | null;
   modelNumber: string;
   serialNumber: string;
+  specifications: string;
   locationId: number | null;
   departmentId: number | null;
   ownerMode: OwnerMode;
@@ -130,6 +135,8 @@ interface FormState {
   assignedUserName: string | null;
   ownerName: string;
   ownerEmail: string;
+  staffNumber: string;
+  dateAssigned: string;
   conditionId: number | null;
   statusId: number | null;
   statusTouched: boolean;
@@ -161,12 +168,15 @@ const FIELD_LABELS: Partial<Record<keyof FormState, string>> = {
   categoryId: "Category",
   modelNumber: "Model number",
   serialNumber: "Serial number",
+  specifications: "Specifications",
   locationId: "Location",
   departmentId: "Department",
   ownerMode: "Owner",
   assignedUserId: "Owner",
   ownerName: "Owner",
   ownerEmail: "Owner email",
+  staffNumber: "Staff number",
+  dateAssigned: "Date assigned",
   conditionId: "Condition",
   statusId: "Status",
   vendorId: "Vendor",
@@ -190,6 +200,7 @@ function initialState(
     categoryId: asset?.categoryId ?? null,
     modelNumber: asset?.modelNumber ?? "",
     serialNumber: asset?.serialNumber ?? "",
+    specifications: asset?.specifications ?? "",
     locationId: asset?.locationId ?? null,
     departmentId: asset?.departmentId ?? null,
     ownerMode: asset?.assignedUserId ? "user" : "external",
@@ -197,6 +208,8 @@ function initialState(
     assignedUserName: asset?.assignedUserName ?? null,
     ownerName: asset?.ownerName ?? "",
     ownerEmail: asset?.ownerEmail ?? "",
+    staffNumber: asset?.staffNumber ?? "",
+    dateAssigned: asset?.dateAssigned ?? "",
     conditionId: asset?.conditionId ?? null,
     statusId: asset?.statusId ?? defaultStatusId,
     statusTouched: !!asset,
@@ -477,6 +490,7 @@ export function AssetForm({
       formData.set("categoryId", String(form.categoryId));
     formData.set("modelNumber", form.modelNumber);
     formData.set("serialNumber", form.serialNumber);
+    formData.set("specifications", form.specifications);
     if (form.locationId != null)
       formData.set("locationId", String(form.locationId));
     if (form.departmentId != null)
@@ -488,6 +502,8 @@ export function AssetForm({
       formData.set("ownerName", form.ownerName);
       formData.set("ownerEmail", form.ownerEmail);
     }
+    formData.set("staffNumber", form.staffNumber);
+    formData.set("dateAssigned", form.dateAssigned);
     if (form.conditionId != null)
       formData.set("conditionId", String(form.conditionId));
     if (form.statusId != null) formData.set("statusId", String(form.statusId));
@@ -598,6 +614,27 @@ export function AssetForm({
             onChange={(e) => update("serialNumber", e.target.value)}
           />
         </Field>
+        <div className="flex flex-col gap-1.5 sm:col-span-2">
+          <label htmlFor="asset-specifications" className="text-sm font-medium">
+            Specifications
+          </label>
+          <textarea
+            id="asset-specifications"
+            rows={3}
+            maxLength={SPECIFICATIONS_MAX_LENGTH}
+            placeholder="e.g. Intel Core i5-1345U, 16 GB RAM, 512 GB SSD"
+            aria-describedby="asset-specifications-hint"
+            value={form.specifications}
+            onChange={(e) => update("specifications", e.target.value)}
+            className="border-border bg-background focus-visible:ring-ring placeholder:text-muted-foreground flex w-full rounded-lg border px-3 py-2 text-sm focus-visible:ring-2 focus-visible:outline-none"
+          />
+          <p
+            id="asset-specifications-hint"
+            className="text-muted-foreground text-xs"
+          >
+            Prefills the asset&apos;s issue forms.
+          </p>
+        </div>
       </Section>
 
       <Section title="Assignment">
@@ -724,6 +761,23 @@ export function AssetForm({
             </Field>
           </>
         )}
+        <Field label="Staff number" htmlFor="asset-staff-number">
+          <Input
+            id="asset-staff-number"
+            maxLength={STAFF_NUMBER_MAX_LENGTH}
+            value={form.staffNumber}
+            onChange={(e) => update("staffNumber", e.target.value)}
+          />
+        </Field>
+        <Field label="Date assigned" htmlFor="asset-date-assigned">
+          <DatePicker
+            id="asset-date-assigned"
+            value={form.dateAssigned}
+            max={todayIso()}
+            onChange={(v) => update("dateAssigned", v)}
+            placeholder="No date"
+          />
+        </Field>
       </Section>
 
       <Section title="Condition & status">

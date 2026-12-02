@@ -494,6 +494,11 @@ function OverviewGrid({ asset }: { asset: AssetWithRelations }) {
     ["Category", asset.categoryName],
     ["Model number", asset.modelNumber ?? "N/A"],
     ["Serial number", asset.serialNumber],
+    ["Staff number", asset.staffNumber ?? "N/A"],
+    [
+      "Date assigned",
+      asset.dateAssigned ? formatDate(asset.dateAssigned) : "N/A",
+    ],
     ["Vendor", asset.vendorName ?? "N/A"],
     ["Invoice number", asset.invoiceNumber ?? "N/A"],
     [
@@ -529,6 +534,13 @@ function OverviewGrid({ asset }: { asset: AssetWithRelations }) {
     ["Created", formatDateTime(asset.createdAt)],
     ["Last updated", formatDateTime(asset.updatedAt)],
   ];
+  if (asset.specifications)
+    rows.push([
+      "Specifications",
+      <span key="specs" className="whitespace-pre-line">
+        {asset.specifications}
+      </span>,
+    ]);
   if (asset.notes) rows.push(["Notes", asset.notes]);
 
   return (

@@ -27,10 +27,13 @@ export interface AssetRegisterRow {
   categoryName: string;
   modelNumber: string | null;
   serialNumber: string;
+  specifications: string | null;
   locationName: string;
   departmentName: string;
   ownerName: string | null;
   ownerEmail: string | null;
+  staffNumber: string | null;
+  dateAssigned: string | null;
   conditionName: string;
   statusName: string;
   vendorName: string | null;
@@ -69,6 +72,9 @@ export async function listAssetRegister(
     assigned_user_name: string | null;
     owner_name: string | null;
     owner_email: string | null;
+    staff_number: string | null;
+    date_assigned: Date | string | null;
+    specifications: string | null;
     condition_name: string;
     status_name: string;
     vendor_name: string | null;
@@ -87,6 +93,7 @@ export async function listAssetRegister(
     `SELECT a.asset_tag, a.name, c.name AS category_name, a.model_number, a.serial_number,
             l.name AS location_name, d.name AS department_name,
             au.full_name AS assigned_user_name, a.owner_name, a.owner_email,
+            a.staff_number, a.date_assigned, a.specifications,
             cond.name AS condition_name, st.name AS status_name, v.name AS vendor_name,
             a.invoice_number, a.purchase_date, a.purchase_cost, a.warranty_expiry, a.depreciation_method,
             a.useful_life_months, a.salvage_value, a.notes, cb.full_name AS created_by_name,
@@ -105,11 +112,14 @@ export async function listAssetRegister(
     categoryName: r.category_name,
     modelNumber: r.model_number,
     serialNumber: r.serial_number,
+    specifications: r.specifications,
     locationName: r.location_name,
     departmentName: r.department_name,
     // A system user takes precedence over the free-text owner, same rule as the asset detail page.
     ownerName: r.assigned_user_name ?? r.owner_name,
     ownerEmail: r.owner_email,
+    staffNumber: r.staff_number,
+    dateAssigned: toDateOnlyString(r.date_assigned),
     conditionName: r.condition_name,
     statusName: r.status_name,
     vendorName: r.vendor_name,

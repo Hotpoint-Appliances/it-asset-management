@@ -123,7 +123,7 @@ export const guideTopics: GuideTopic[] = [
         title: "The asset list",
         steps: [
           "Open **Assets** from the sidebar.",
-          "Search by tag, name, serial number, **Invoice number**, owner or owner email, or narrow the list with the status, category, department, location and condition filters.",
+          "Search by tag, name, serial number, **Invoice number**, owner, owner email or **Staff number**, or narrow the list with the status, category, department, location and condition filters.",
           "Select a column heading to sort by it. Select it again to reverse the order, and a third time to go back to the default.",
           "Use the columns menu to choose which columns show, and **Export** to download the filtered list to Excel.",
           "Select any row to open that asset.",
@@ -172,11 +172,13 @@ export const guideTopics: GuideTopic[] = [
         steps: [
           "Go to **Assets** and select **New asset** (or use quick actions).",
           "Fill in the asset tag, name, category, location, department, condition and status. Procurement details (**Vendor**, **Invoice number**, purchase date and cost, warranty expiry), depreciation and owner details are optional but feed the reports and alerts.",
+          "Optionally record **Specifications** (under Basic information) and, under Assignment, the owner's **Staff number** and the **Date assigned**. Specifications and Staff number prefill the asset's issue forms.",
           "Optionally add an image and accessories, then save.",
         ],
         notes: [
           "Asset tags must be unique.",
           "Several assets can share one **Invoice number**, since a single supplier invoice often covers more than one item.",
+          "**Date assigned** can't be in the future. Left blank, it's filled in when the owner acknowledges an issue form.",
           "Status defaults to **In storage**, or **Active** once you set an owner. You can pick any other status except **Disposed**, which only the dispose action sets.",
           "Creating the asset writes the first entry in its audit log. If you set an owner who has an account, they're notified.",
         ],
@@ -195,7 +197,8 @@ export const guideTopics: GuideTopic[] = [
           "It's all or nothing: nothing is saved until every row passes.",
           "Asset tags must be new, not already in the system and not repeated within the file.",
           "Each row needs an owner: an assigned user's email (someone with an account) or an owner name, not both.",
-          "The template keeps serial, model and invoice numbers as text, so leading zeros like 00123 stay. When pasting from another workbook, use **Paste Values** so the template's formatting isn't replaced.",
+          "**Specifications**, **Staff number** and **Date assigned** are optional columns. Use them to carry over who has each asset and since when from an existing register.",
+          "The template keeps serial, model, invoice and staff numbers as text, so leading zeros like 00123 stay. When pasting from another workbook, use **Paste Values** so the template's formatting isn't replaced.",
           "Images, attachments and accessories aren't imported. Add them on each asset afterwards.",
           "Imported assets don't send assignment notifications.",
         ],

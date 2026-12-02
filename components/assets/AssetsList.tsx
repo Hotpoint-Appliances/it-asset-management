@@ -237,7 +237,7 @@ export function AssetsList({
             <Input
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search by tag, name, serial, invoice, owner or email…"
+              placeholder="Search by tag, name, serial, invoice, owner, email or staff no.…"
               className="pl-9"
             />
           </div>

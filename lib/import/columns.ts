@@ -8,11 +8,14 @@ export type ImportColumnKey =
   | "category"
   | "modelNumber"
   | "serialNumber"
+  | "specifications"
   | "location"
   | "department"
   | "assignedUserEmail"
   | "ownerName"
   | "ownerEmail"
+  | "staffNumber"
+  | "dateAssigned"
   | "condition"
   | "status"
   | "vendor"
@@ -104,6 +107,17 @@ export const IMPORT_COLUMNS: ImportColumn[] = [
     example: "8XK2LM3",
   },
   {
+    key: "specifications",
+    header: "Specifications",
+    required: false,
+    kind: "text",
+    maxLength: 1000,
+    width: 36,
+    description:
+      "Processor, memory, storage and so on. Prefills the asset's issue forms.",
+    example: "Intel Core i5-1345U, 16 GB RAM, 512 GB SSD",
+  },
+  {
     key: "location",
     header: "Location",
     required: true,
@@ -156,6 +170,27 @@ export const IMPORT_COLUMNS: ImportColumn[] = [
     width: 26,
     description: "Optional email for the external owner.",
     example: "",
+  },
+  {
+    key: "staffNumber",
+    header: "Staff number",
+    required: false,
+    kind: "text",
+    maxLength: 50,
+    width: 16,
+    description:
+      "The owner's payroll/staff number. Prefills the Payroll no. on the asset's issue forms.",
+    example: "HP1234",
+  },
+  {
+    key: "dateAssigned",
+    header: "Date assigned",
+    required: false,
+    kind: "date",
+    width: 15,
+    description:
+      "When the owner received the asset. An Excel date, or text as YYYY-MM-DD. Can't be in the future. Left blank, it's filled when the owner acknowledges an issue form.",
+    example: "2025-04-01",
   },
   {
     key: "condition",
