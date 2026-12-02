@@ -2,7 +2,6 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
 import axios from "axios";
 import { CheckCircleIcon } from "@phosphor-icons/react/ssr";
 import { Button } from "@/components/ui/Button";
@@ -13,6 +12,7 @@ import { AppLogo } from "@/components/shared/AppLogo";
 import { RequiredMark } from "@/components/shared/RequiredMark";
 import { FieldError } from "@/components/shared/FieldError";
 import { useFieldErrors, looksLikeEmail } from "@/lib/hooks/useFieldErrors";
+import { useMounted } from "@/lib/hooks/useMounted";
 
 /** Only a same-origin relative path is a safe redirect target, `from` is an attacker-controlled
  * query param (`/login?from=https://evil.com` or `//evil.com`), so anything else falls back to
@@ -29,15 +29,23 @@ function safeRedirectTarget(from: string | null): string {
   return "/";
 }
 
-export function LoginForm() {
-  const searchParams = useSearchParams();
+export function LoginForm({
+  from,
+  passwordReset,
+}: {
+  /** The `from` query param: the page the proxy bounced a signed-out visitor away from. */
+  from: string | null;
+  /** `?reset=1`, set by the reset-password page after a successful reset. */
+  passwordReset: boolean;
+}) {
+  // The form is server-rendered, so it shows before the JS has run. Until then a submit would be
+  // the browser's own, not handleSubmit, so Sign in stays disabled for that moment.
+  const hydrated = useMounted();
   const [email, setEmail] = React.useState("");
   const [password, setPassword] = React.useState("");
   const [error, setError] = React.useState<string | null>(null);
   const [submitting, setSubmitting] = React.useState(false);
   const fields = useFieldErrors<"email" | "password">();
-  // Set by the reset-password page after a successful reset.
-  const passwordReset = searchParams.get("reset") === "1";
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -59,9 +67,7 @@ export function LoginForm() {
       // Full reload (not next/navigation) so the whole app, client state, the session context,
       // every store, starts fresh under the new session, matching the logout flow.
       // `from` is app-relative (the proxy sets it without the base path).
-      window.location.assign(
-        withBasePath(safeRedirectTarget(searchParams.get("from"))),
-      );
+      window.location.assign(withBasePath(safeRedirectTarget(from)));
     } catch (err) {
       if (axios.isAxiosError(err) && err.response?.status === 429) {
         // nginx's limit_req on /api/auth/login (docs/deployment.md) answers with an HTML page,
@@ -101,6 +107,8 @@ export function LoginForm() {
       <div>
         <form
           onSubmit={handleSubmit}
+          // Never a GET: if the browser ever submits this itself, the password stays out of the URL.
+          method="post"
           noValidate
           className="flex flex-col gap-4"
         >
@@ -155,7 +163,12 @@ export function LoginForm() {
                 {error}
               </p>
             )}
-            <Button type="submit" loading={submitting} className="mt-1">
+            <Button
+              type="submit"
+              loading={submitting}
+              disabled={!hydrated}
+              className="mt-1"
+            >
               {submitting ? "Signing in…" : "Sign in"}
             </Button>
             {/* After the button in the markup so Tab goes from the password to Sign in, then here.
