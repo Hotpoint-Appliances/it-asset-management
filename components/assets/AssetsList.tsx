@@ -203,7 +203,7 @@ export function AssetsList({
             {total} asset{total === 1 ? "" : "s"}
           </p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <RefreshButton />
           <DownloadButton href={exportHref} variant="outline">
             Export
