@@ -274,8 +274,8 @@ export const guideTopics: GuideTopic[] = [
         ],
         notes: [
           "Forms are numbered EIF-000001, EIF-000002 and so on.",
-          "**Specifications** and **Payroll no.** come from the asset's **Specifications** and **Staff number**. While those are blank, they come from earlier forms (or the asset's notes), and sending the form saves what you entered to the asset. A value the asset already has is never changed this way: edit the asset for that.",
-          "When the owner acknowledges the form, the asset's **Date assigned** is set to that day, if it's still blank. A date already there (from an import, or an earlier form signed by the same owner) is kept.",
+          "**Specifications** and **Payroll no.** come from the asset's **Specifications** and **Staff number**. While those are blank, they come from earlier forms (or the asset's notes).",
+          "When the owner acknowledges the form, the asset takes its details wherever it has none of its own: **Staff number** from the payroll number, **Specifications**, and **Date assigned** set to the day they signed. A value already there (from an import, an edit, or an earlier form signed by the same owner) is kept, and a form that's voided before it's signed changes nothing on the asset.",
           "An asset can only have one pending form at a time. Re-send or void it before issuing another.",
           "The list of heads of department comes from the requisitions system. If that system can't be reached, the last list fetched is used.",
           "If the email fails, the form stays open: re-send it, or download the PDF and hand it over.",

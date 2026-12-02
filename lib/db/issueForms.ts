@@ -765,30 +765,6 @@ export async function createIssueForm(
       );
     }
 
-    // Likewise a blank Staff number or Specifications on the asset takes what this form was raised
-    // with. One the asset already has is never overwritten from here: edit the asset for that.
-    const fill = [
-      { column: "staff_number", current: ctx.staff_number, value: input.payrollNumber },
-      { column: "specifications", current: ctx.specifications, value: input.specifications },
-    ].filter((f) => !f.current?.trim() && f.value.trim());
-    for (const f of fill) {
-      await client.query(`UPDATE assets SET ${f.column} = $2 WHERE id = $1`, [
-        assetId,
-        f.value.trim(),
-      ]);
-      await client.query(
-        `INSERT INTO asset_audit_log (asset_id, action_type, field_name, new_value, note, performed_by)
-         VALUES ($1, 'updated', $2, $3, $4, $5)`,
-        [
-          assetId,
-          f.column,
-          f.value.trim(),
-          "Filled in from the issue form being raised.",
-          performedBy,
-        ],
-      );
-    }
-
     const row = await client.query<IssueFormRow>(
       `SELECT ${FORM_COLUMNS} FROM ${FORM_FROM} WHERE f.id = $1`,
       [inserted.rows[0].id],
@@ -1068,29 +1044,55 @@ export async function acknowledgeIssueForm(
       form.createdBy,
       `Acknowledged by ${row.issued_to_name} through the emailed link${evidence.ip ? ` (IP ${evidence.ip})` : ""}.${userComments ? ` Comment: ${userComments}` : ""}`,
     );
-    // The handover date, only while the asset has none: an imported date, or the first
-    // acknowledgement by this owner, stays put through later re-issues. A transfer to someone
-    // else sets it afresh (blank unless given), so their acknowledgement fills it.
-    const assigned = await client.query<{ date_assigned: string }>(
-      `UPDATE assets SET date_assigned = (now() AT TIME ZONE 'Africa/Nairobi')::date
-       WHERE id = $1 AND date_assigned IS NULL AND deleted_at IS NULL
-       RETURNING to_char(date_assigned, 'YYYY-MM-DD') AS date_assigned`,
-      [form.assetId],
-    );
-    if (assigned.rows[0]) {
-      await client.query(
-        `INSERT INTO asset_audit_log (asset_id, action_type, field_name, new_value, note, performed_by)
-         VALUES ($1, 'updated', 'date_assigned', $2, $3, $4)`,
-        [
-          form.assetId,
-          assigned.rows[0].date_assigned,
-          `Filled in when ${form.formNumber} was acknowledged.`,
-          form.createdBy,
-        ],
-      );
-    }
+    await fillAssetFromAcknowledgedForm(client, form);
     return form;
   });
+}
+
+/** Once the owner has signed, the asset takes the form's details where it has none of its own:
+ * Staff number (the payroll number), Specifications and Date assigned (the day they signed).
+ * Only from a signed form, since a pending one can still be voided, and never over a value the
+ * asset already has, so an imported date, or one from this owner's first signature, survives
+ * re-issues. A transfer to someone else clears staff number and date assigned (unless given), so
+ * the new owner's signature fills them. */
+async function fillAssetFromAcknowledgedForm(
+  client: PoolClient,
+  form: IssueForm,
+): Promise<void> {
+  const specifications =
+    form.specifications.trim() === UNRECORDED_SPECIFICATIONS
+      ? ""
+      : form.specifications.trim();
+  const fills = [
+    { column: "staff_number", value: form.payrollNumber.trim() },
+    { column: "specifications", value: specifications },
+    { column: "date_assigned", value: null },
+  ] as const;
+  for (const { column, value } of fills) {
+    if (value === "") continue;
+    const written = await client.query<{ value: string }>(
+      column === "date_assigned"
+        ? `UPDATE assets SET date_assigned = (now() AT TIME ZONE 'Africa/Nairobi')::date
+           WHERE id = $1 AND date_assigned IS NULL AND deleted_at IS NULL
+           RETURNING to_char(date_assigned, 'YYYY-MM-DD') AS value`
+        : `UPDATE assets SET ${column} = $2
+           WHERE id = $1 AND btrim(coalesce(${column}, '')) = '' AND deleted_at IS NULL
+           RETURNING ${column} AS value`,
+      column === "date_assigned" ? [form.assetId] : [form.assetId, value],
+    );
+    if (!written.rows[0]) continue;
+    await client.query(
+      `INSERT INTO asset_audit_log (asset_id, action_type, field_name, new_value, note, performed_by)
+       VALUES ($1, 'updated', $2, $3, $4, $5)`,
+      [
+        form.assetId,
+        column,
+        written.rows[0].value,
+        `Filled in when ${form.formNumber} was acknowledged.`,
+        form.createdBy,
+      ],
+    );
+  }
 }
 
 export async function disputeIssueForm(

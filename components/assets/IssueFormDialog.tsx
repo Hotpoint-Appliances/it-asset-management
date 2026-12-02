@@ -38,14 +38,14 @@ const TEXTAREA =
 const SPECIFICATIONS_HINTS = {
   asset:
     "From the asset's record. A change here applies to this form only; edit the asset to change the record.",
-  form: "Copied from this asset's last form. Update it if anything has changed. It's also saved to the asset, which has none yet.",
+  form: "Copied from this asset's last form. Update it if anything has changed. Saved to the asset, which has none yet, once the form is signed.",
   notes:
-    "Filled in from the asset's notes. Keep only the specifications. They're also saved to the asset, which has none yet.",
+    "Filled in from the asset's notes. Keep only the specifications. Saved to the asset, which has none yet, once the form is signed.",
 };
 
 const PAYROLL_HINTS = {
   asset: "The asset's Staff number.",
-  form: "From this person's last form. It's also saved as the asset's Staff number.",
+  form: "From this person's last form. Saved as the asset's Staff number once the form is signed.",
 };
 
 function errorMessage(err: unknown): string {
@@ -339,7 +339,7 @@ function IssueFormFields({
             <p className="text-muted-foreground text-xs">
               {prefill.specificationsSource
                 ? SPECIFICATIONS_HINTS[prefill.specificationsSource]
-                : "Also saved as the asset's Specifications."}
+                : "Saved as the asset's Specifications once the form is signed."}
             </p>
           </div>
           <div className="flex flex-col gap-1.5">
@@ -365,7 +365,7 @@ function IssueFormFields({
             <p className="text-muted-foreground text-xs">
               {prefill.payrollNumberSource
                 ? PAYROLL_HINTS[prefill.payrollNumberSource]
-                : "Also saved as the asset's Staff number."}
+                : "Saved as the asset's Staff number once the form is signed."}
             </p>
           </div>
           <div className="flex flex-col gap-1.5">
