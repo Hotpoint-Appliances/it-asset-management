@@ -147,6 +147,7 @@ interface AssetListRow {
   serial_number: string;
   image_path: string | null;
   category_name: string;
+  status_id: number;
   status_name: string;
   condition_name: string;
   location_id: number;
@@ -158,6 +159,8 @@ interface AssetListRow {
   assigned_user_email: string | null;
   owner_name: string | null;
   owner_email: string | null;
+  staff_number: string | null;
+  date_assigned: Date | string | null;
 }
 
 function mapAssetListItem(row: AssetListRow): AssetListItem {
@@ -168,6 +171,7 @@ function mapAssetListItem(row: AssetListRow): AssetListItem {
     serialNumber: row.serial_number,
     imagePath: row.image_path,
     categoryName: row.category_name,
+    statusId: row.status_id,
     statusName: row.status_name,
     conditionName: row.condition_name,
     locationId: row.location_id,
@@ -179,6 +183,8 @@ function mapAssetListItem(row: AssetListRow): AssetListItem {
     assignedUserEmail: row.assigned_user_email,
     ownerName: row.owner_name,
     ownerEmail: row.owner_email,
+    staffNumber: row.staff_number,
+    dateAssigned: toDateOnlyString(row.date_assigned),
   };
 }
 
@@ -276,10 +282,11 @@ export async function listAssets(
   const [rows, count] = await Promise.all([
     query<AssetListRow>(
       `SELECT a.id, a.asset_tag, a.name, a.serial_number, a.image_path,
-              c.name AS category_name, st.name AS status_name, cond.name AS condition_name,
+              c.name AS category_name, a.status_id, st.name AS status_name,
+              cond.name AS condition_name,
               a.location_id, l.name AS location_name, a.department_id, d.name AS department_name,
               a.assigned_user_id, au.full_name AS assigned_user_name, au.email AS assigned_user_email,
-              a.owner_name, a.owner_email
+              a.owner_name, a.owner_email, a.staff_number, a.date_assigned
        ${RELATIONS_JOIN}
        WHERE ${where}
        ORDER BY ${orderBy}
@@ -660,7 +667,7 @@ export async function updateAsset(
  * transaction), so only the touched fields generate audit rows. */
 async function patchAssetFields(
   id: string,
-  patch: Partial<AssetInput>,
+  patch: Partial<AssetInput> | ((before: Asset) => Partial<AssetInput>),
   performedBy: string,
   note?: string | null,
 ): Promise<AssetChange | null> {
@@ -668,7 +675,10 @@ async function patchAssetFields(
     updateAssetInternal(
       client,
       id,
-      (before) => ({ ...assetToInput(before), ...patch }),
+      (before) => ({
+        ...assetToInput(before),
+        ...(typeof patch === "function" ? patch(before) : patch),
+      }),
       performedBy,
       note,
     ),
@@ -681,6 +691,11 @@ export interface TransferInput {
   assignedUserId?: string | null;
   ownerName?: string | null;
   ownerEmail?: string | null;
+  /** Only applied when the owner changes: the new owner's details, blank unless given. */
+  staffNumber?: string | null;
+  dateAssigned?: string | null;
+  /** Optional status change in the same step (never disposed/lost/stolen, see the route). */
+  statusId?: number;
 }
 
 /** Transfer action (phase-5-asset-lifecycle Step 1): location/department/owner change in one
@@ -706,7 +721,62 @@ export async function transferAsset(
     patch.ownerEmail = input.ownerEmail ?? null;
     if (input.ownerName) patch.assignedUserId = null;
   }
-  return patchAssetFields(id, patch, performedBy);
+  if (input.statusId !== undefined) patch.statusId = input.statusId;
+  return patchAssetFields(
+    id,
+    (before) =>
+      // Staff number and date assigned describe the owner, so a new owner never inherits them.
+      ownerChanged(before, patch)
+        ? {
+            ...patch,
+            staffNumber: input.staffNumber ?? null,
+            dateAssigned: input.dateAssigned ?? null,
+          }
+        : patch,
+    performedBy,
+  );
+}
+
+/** Whether `patch` hands the asset to a different person: another system user, or an external
+ * owner with a different name (compared ignoring case and surrounding spaces). */
+function ownerChanged(before: Asset, patch: Partial<AssetInput>): boolean {
+  const assignedUserId =
+    patch.assignedUserId !== undefined
+      ? patch.assignedUserId
+      : before.assignedUserId;
+  if (assignedUserId) return assignedUserId !== before.assignedUserId;
+  if (before.assignedUserId) return true;
+  const ownerName =
+    patch.ownerName !== undefined ? patch.ownerName : before.ownerName;
+  return (
+    (ownerName ?? "").trim().toLowerCase() !==
+    (before.ownerName ?? "").trim().toLowerCase()
+  );
+}
+
+/** The staff number most recently recorded for a person, for the Transfer dialog: from another
+ * asset they own, else the payroll number on the latest issue form issued to them. A system user
+ * is matched by id, an external owner by email. "" when there is none. */
+export async function findStaffNumber(owner: {
+  userId: string | null;
+  email: string | null;
+}): Promise<string> {
+  if (!owner.userId && !owner.email) return "";
+  const result = await query<{ staff_number: string }>(
+    `SELECT staff_number FROM (
+       SELECT staff_number, updated_at AS at, 1 AS source FROM assets
+       WHERE deleted_at IS NULL AND btrim(coalesce(staff_number, '')) <> ''
+         AND CASE WHEN $1::uuid IS NOT NULL THEN assigned_user_id = $1::uuid
+                  ELSE assigned_user_id IS NULL AND lower(owner_email) = lower($2) END
+       UNION ALL
+       SELECT payroll_number, created_at, 2 FROM equipment_issue_forms
+       WHERE CASE WHEN $1::uuid IS NOT NULL THEN issued_to_user_id = $1::uuid
+                  ELSE issued_to_user_id IS NULL AND lower(recipient_email) = lower($2) END
+     ) s
+     ORDER BY source, at DESC LIMIT 1`,
+    [owner.userId, owner.email],
+  );
+  return result.rows[0]?.staff_number ?? "";
 }
 
 /** Condition change action (phase-5-asset-lifecycle Step 2). */
@@ -714,8 +784,13 @@ export async function changeAssetCondition(
   id: string,
   conditionId: number,
   performedBy: string,
+  statusId?: number,
 ): Promise<AssetChange | null> {
-  return patchAssetFields(id, { conditionId }, performedBy);
+  return patchAssetFields(
+    id,
+    statusId === undefined ? { conditionId } : { conditionId, statusId },
+    performedBy,
+  );
 }
 
 /** Status change action (phase-5-asset-lifecycle Step 3). Transition-rule enforcement (disposed
@@ -727,8 +802,14 @@ export async function changeAssetStatus(
   statusId: number,
   performedBy: string,
   note?: string | null,
+  conditionId?: number,
 ): Promise<AssetChange | null> {
-  return patchAssetFields(id, { statusId }, performedBy, note);
+  return patchAssetFields(
+    id,
+    conditionId === undefined ? { statusId } : { statusId, conditionId },
+    performedBy,
+    note,
+  );
 }
 
 /** Soft delete (phase-5-asset-lifecycle Step 7), data-entry correction only, never disposal.

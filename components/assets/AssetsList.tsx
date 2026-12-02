@@ -415,6 +415,7 @@ export function AssetsList({
                       canManage={canManage}
                       locations={locations}
                       departments={departments}
+                      statuses={statuses}
                     />
                   </TableCell>
                 </TableRow>

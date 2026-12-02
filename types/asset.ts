@@ -59,6 +59,7 @@ export interface AssetListItem {
   serialNumber: string;
   imagePath: string | null;
   categoryName: string;
+  statusId: number;
   statusName: string;
   conditionName: string;
   locationId: number;
@@ -70,6 +71,8 @@ export interface AssetListItem {
   assignedUserEmail: string | null;
   ownerName: string | null;
   ownerEmail: string | null;
+  staffNumber: string | null;
+  dateAssigned: string | null;
 }
 
 export interface AssetInput {

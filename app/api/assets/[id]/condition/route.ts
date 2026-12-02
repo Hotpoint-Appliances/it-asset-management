@@ -4,6 +4,8 @@ import { getAssetById, changeAssetCondition } from "@/lib/db/assets";
 import { isForeignKeyViolation } from "@/lib/db/query";
 import { requireNumber } from "@/lib/validation/helpers";
 import { scheduleAssetEventNotifications } from "@/lib/notifications/triggers";
+import { listAssetStatuses } from "@/lib/db/assetStatuses";
+import { statusAlongsideError } from "@/lib/assets/actionStatus";
 
 export async function POST(
   request: NextRequest,
@@ -37,13 +39,40 @@ export async function POST(
     );
   }
 
+  // Optional status change in the same step; unchanged means none.
+  const rawStatusId = (body as Record<string, unknown> | null)?.statusId;
+  let statusId: number | undefined;
+  if (rawStatusId !== undefined && rawStatusId !== null) {
+    statusId = requireNumber(rawStatusId);
+    if (statusId === undefined) {
+      return NextResponse.json(
+        { error: "statusId must be a number" },
+        { status: 400 },
+      );
+    }
+    if (statusId === existing.statusId) {
+      statusId = undefined;
+    } else {
+      const status = (await listAssetStatuses()).find((s) => s.id === statusId);
+      const error = status
+        ? statusAlongsideError(status.name)
+        : "That status does not exist";
+      if (error) return NextResponse.json({ error }, { status: 400 });
+    }
+  }
+
   let change;
   try {
-    change = await changeAssetCondition(id, conditionId, session.userId);
+    change = await changeAssetCondition(
+      id,
+      conditionId,
+      session.userId,
+      statusId,
+    );
   } catch (err) {
     if (isForeignKeyViolation(err)) {
       return NextResponse.json(
-        { error: "That condition does not exist" },
+        { error: "That condition or status does not exist" },
         { status: 400 },
       );
     }

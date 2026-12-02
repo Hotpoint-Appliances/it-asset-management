@@ -233,10 +233,13 @@ export const guideTopics: GuideTopic[] = [
         steps: [
           "Open the asset and choose **Actions → Transfer** (also in the row menu on the asset list).",
           "Choose the new owner: a **System user** (someone with an account) or **External / no login** (a name and optional email).",
-          "Change the location and department as needed, then save. Any combination can change in one transfer.",
+          "When the owner changes, check the new owner's **Staff number** (filled in from their other assets or issue forms when there is one) and, if you know it, the **Date assigned**.",
+          "Change the location, department and **Status** as needed, then save. Any combination can change in one transfer.",
         ],
         notes: [
           "Each changed field is written to the audit log with its old and new values.",
+          "A new owner never keeps the previous owner's staff number or date assigned. Left blank, **Date assigned** is filled in when they acknowledge an issue form.",
+          "**Status** is optional, for example **In storage** when the asset comes back to the IT store. Lost, stolen and disposed aren't offered: use **Change status** or **Dispose** for those.",
           "Accessories move with the asset.",
           "The new owner is told by email (and in the app, if they have an account). The previous owner is told it was unassigned, and you get an emailed receipt of what changed and who was told.",
         ],
@@ -351,6 +354,7 @@ export const guideTopics: GuideTopic[] = [
           "Pick the new status, add a note and save.",
         ],
         notes: [
+          "You can change the **Condition** in the same step, for example **Beyond repair** and **worse** together.",
           "A note is required when marking an asset lost or stolen.",
           "**Disposed** isn't offered here. Use **Dispose** so the disposal is recorded properly.",
           "Lost, stolen and disposed assets can't have an issue form, and any open form is voided.",
@@ -364,6 +368,7 @@ export const guideTopics: GuideTopic[] = [
           "Choose **Actions → Change condition**, pick the new condition and save.",
         ],
         notes: [
+          "You can change the **Status** in the same step, for example **bad** and **Faulty** together. Lost, stolen and disposed aren't offered: use **Change status** or **Dispose** for those.",
           "Condition (good, fair, bad, worse, or whatever your admin has set up) is separate from status. An asset in bad condition can still be active.",
           "Admins manage the list in **Settings → Conditions**.",
         ],

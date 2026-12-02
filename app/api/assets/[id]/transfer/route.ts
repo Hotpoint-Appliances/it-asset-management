@@ -4,6 +4,8 @@ import { getAssetById, transferAsset } from "@/lib/db/assets";
 import { validateTransferInput } from "@/lib/validation/assetLifecycle";
 import { isForeignKeyViolation } from "@/lib/db/query";
 import { scheduleAssetEventNotifications } from "@/lib/notifications/triggers";
+import { listAssetStatuses } from "@/lib/db/assetStatuses";
+import { statusAlongsideError } from "@/lib/assets/actionStatus";
 
 export async function POST(
   request: NextRequest,
@@ -30,6 +32,20 @@ export async function POST(
   const validated = validateTransferInput(body);
   if (!validated.success) {
     return NextResponse.json({ error: validated.error }, { status: 400 });
+  }
+
+  // A status picked alongside the transfer: unchanged means none.
+  if (validated.data.statusId === existing.statusId) {
+    delete validated.data.statusId;
+  }
+  if (validated.data.statusId !== undefined) {
+    const status = (await listAssetStatuses()).find(
+      (s) => s.id === validated.data.statusId,
+    );
+    const error = status
+      ? statusAlongsideError(status.name)
+      : "That status does not exist";
+    if (error) return NextResponse.json({ error }, { status: 400 });
   }
 
   let change;

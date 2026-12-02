@@ -381,20 +381,25 @@ export function AssetDetail({
             asset={asset}
             locations={locations}
             departments={departments}
+            statuses={statuses}
             open={activeDialog === "transfer"}
             onOpenChange={(open) => setActiveDialog(open ? "transfer" : null)}
           />
           <ConditionDialog
             assetId={asset.id}
             currentConditionId={asset.conditionId}
+            currentStatusId={asset.statusId}
             conditions={conditions}
+            statuses={statuses}
             open={activeDialog === "condition"}
             onOpenChange={(open) => setActiveDialog(open ? "condition" : null)}
           />
           <StatusDialog
             assetId={asset.id}
             currentStatusId={asset.statusId}
+            currentConditionId={asset.conditionId}
             statuses={statuses}
+            conditions={conditions}
             open={activeDialog === "status"}
             onOpenChange={(open) => setActiveDialog(open ? "status" : null)}
           />
