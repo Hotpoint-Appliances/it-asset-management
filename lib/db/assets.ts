@@ -30,6 +30,9 @@ export interface AssetRow {
   assigned_user_id: string | null;
   owner_name: string | null;
   owner_email: string | null;
+  staff_number: string | null;
+  date_assigned: Date | string | null;
+  specifications: string | null;
   condition_id: number;
   status_id: number;
   vendor_id: number | null;
@@ -63,6 +66,9 @@ export function mapAsset(row: AssetRow): Asset {
     assignedUserId: row.assigned_user_id,
     ownerName: row.owner_name,
     ownerEmail: row.owner_email,
+    staffNumber: row.staff_number,
+    dateAssigned: toDateOnlyString(row.date_assigned),
+    specifications: row.specifications,
     conditionId: row.condition_id,
     statusId: row.status_id,
     vendorId: row.vendor_id,
@@ -83,14 +89,15 @@ export function mapAsset(row: AssetRow): Asset {
 export const SELECT_COLUMNS = `id, asset_tag, name, category_id, model_number, serial_number,
   location_id, department_id, image_path, assigned_user_id, owner_name, owner_email,
   condition_id, status_id, vendor_id, invoice_number, purchase_date, purchase_cost, warranty_expiry,
-  depreciation_method, useful_life_months, salvage_value, notes, created_by, created_at, updated_at`;
+  depreciation_method, useful_life_months, salvage_value, notes, created_by, created_at, updated_at,
+  staff_number, date_assigned, specifications`;
 
 const RELATIONS_SELECT = `
   a.id, a.asset_tag, a.name, a.category_id, a.model_number, a.serial_number,
   a.location_id, a.department_id, a.image_path, a.assigned_user_id, a.owner_name, a.owner_email,
   a.condition_id, a.status_id, a.vendor_id, a.invoice_number, a.purchase_date, a.purchase_cost, a.warranty_expiry,
   a.depreciation_method, a.useful_life_months, a.salvage_value, a.notes, a.created_by,
-  a.created_at, a.updated_at,
+  a.created_at, a.updated_at, a.staff_number, a.date_assigned, a.specifications,
   c.name AS category_name, l.name AS location_name, d.name AS department_name,
   cond.name AS condition_name, st.name AS status_name, v.name AS vendor_name,
   au.full_name AS assigned_user_name, cb.full_name AS created_by_name
@@ -140,6 +147,7 @@ interface AssetListRow {
   serial_number: string;
   image_path: string | null;
   category_name: string;
+  status_id: number;
   status_name: string;
   condition_name: string;
   location_id: number;
@@ -151,6 +159,8 @@ interface AssetListRow {
   assigned_user_email: string | null;
   owner_name: string | null;
   owner_email: string | null;
+  staff_number: string | null;
+  date_assigned: Date | string | null;
 }
 
 function mapAssetListItem(row: AssetListRow): AssetListItem {
@@ -161,6 +171,7 @@ function mapAssetListItem(row: AssetListRow): AssetListItem {
     serialNumber: row.serial_number,
     imagePath: row.image_path,
     categoryName: row.category_name,
+    statusId: row.status_id,
     statusName: row.status_name,
     conditionName: row.condition_name,
     locationId: row.location_id,
@@ -172,6 +183,8 @@ function mapAssetListItem(row: AssetListRow): AssetListItem {
     assignedUserEmail: row.assigned_user_email,
     ownerName: row.owner_name,
     ownerEmail: row.owner_email,
+    staffNumber: row.staff_number,
+    dateAssigned: toDateOnlyString(row.date_assigned),
   };
 }
 
@@ -217,6 +230,7 @@ export function buildAssetFilterClause(
       OR a.name ILIKE '%' || $6 || '%'
       OR a.serial_number ILIKE '%' || $6 || '%'
       OR a.invoice_number ILIKE '%' || $6 || '%'
+      OR a.staff_number ILIKE '%' || $6 || '%'
       OR au.full_name ILIKE '%' || $6 || '%'
       OR au.email ILIKE '%' || $6 || '%'
       OR a.owner_name ILIKE '%' || $6 || '%'
@@ -268,10 +282,11 @@ export async function listAssets(
   const [rows, count] = await Promise.all([
     query<AssetListRow>(
       `SELECT a.id, a.asset_tag, a.name, a.serial_number, a.image_path,
-              c.name AS category_name, st.name AS status_name, cond.name AS condition_name,
+              c.name AS category_name, a.status_id, st.name AS status_name,
+              cond.name AS condition_name,
               a.location_id, l.name AS location_name, a.department_id, d.name AS department_name,
               a.assigned_user_id, au.full_name AS assigned_user_name, au.email AS assigned_user_email,
-              a.owner_name, a.owner_email
+              a.owner_name, a.owner_email, a.staff_number, a.date_assigned
        ${RELATIONS_JOIN}
        WHERE ${where}
        ORDER BY ${orderBy}
@@ -325,8 +340,10 @@ async function insertAsset(
          asset_tag, name, category_id, model_number, serial_number, location_id, department_id,
          assigned_user_id, owner_name, owner_email, condition_id, status_id, vendor_id,
          purchase_date, purchase_cost, warranty_expiry, depreciation_method, useful_life_months,
-         salvage_value, notes, created_by, invoice_number
-       ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22)
+         salvage_value, notes, created_by, invoice_number, staff_number, date_assigned,
+         specifications
+       ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,
+         $23,$24,$25)
        RETURNING ${SELECT_COLUMNS}`,
     [
       input.assetTag,
@@ -351,6 +368,9 @@ async function insertAsset(
       input.notes,
       createdBy,
       input.invoiceNumber,
+      input.staffNumber,
+      input.dateAssigned,
+      input.specifications,
     ],
   );
   const asset = mapAsset(result.rows[0]);
@@ -446,6 +466,9 @@ const TRACKED_FIELDS: { column: string; get: (i: AssetInput) => unknown }[] = [
   { column: "assigned_user_id", get: (i) => i.assignedUserId },
   { column: "owner_name", get: (i) => i.ownerName },
   { column: "owner_email", get: (i) => i.ownerEmail },
+  { column: "staff_number", get: (i) => i.staffNumber },
+  { column: "date_assigned", get: (i) => i.dateAssigned },
+  { column: "specifications", get: (i) => i.specifications },
   { column: "condition_id", get: (i) => i.conditionId },
   { column: "status_id", get: (i) => i.statusId },
   { column: "vendor_id", get: (i) => i.vendorId },
@@ -471,6 +494,9 @@ function fieldFromAsset(asset: Asset, column: string): unknown {
     assigned_user_id: asset.assignedUserId,
     owner_name: asset.ownerName,
     owner_email: asset.ownerEmail,
+    staff_number: asset.staffNumber,
+    date_assigned: asset.dateAssigned,
+    specifications: asset.specifications,
     condition_id: asset.conditionId,
     status_id: asset.statusId,
     vendor_id: asset.vendorId,
@@ -502,6 +528,9 @@ function assetToInput(asset: Asset): AssetInput {
     assignedUserId: asset.assignedUserId,
     ownerName: asset.ownerName,
     ownerEmail: asset.ownerEmail,
+    staffNumber: asset.staffNumber,
+    dateAssigned: asset.dateAssigned,
+    specifications: asset.specifications,
     conditionId: asset.conditionId,
     statusId: asset.statusId,
     vendorId: asset.vendorId,
@@ -545,7 +574,7 @@ async function updateAssetInternal(
          owner_email = $11, condition_id = $12, status_id = $13, vendor_id = $14,
          purchase_date = $15, purchase_cost = $16, warranty_expiry = $17,
          depreciation_method = $18, useful_life_months = $19, salvage_value = $20, notes = $21,
-         invoice_number = $22
+         invoice_number = $22, staff_number = $23, date_assigned = $24, specifications = $25
        WHERE id = $1
        RETURNING ${SELECT_COLUMNS}`,
     [
@@ -571,6 +600,9 @@ async function updateAssetInternal(
       input.salvageValue,
       input.notes,
       input.invoiceNumber,
+      input.staffNumber,
+      input.dateAssigned,
+      input.specifications,
     ],
   );
   const after = mapAsset(result.rows[0]);
@@ -635,7 +667,7 @@ export async function updateAsset(
  * transaction), so only the touched fields generate audit rows. */
 async function patchAssetFields(
   id: string,
-  patch: Partial<AssetInput>,
+  patch: Partial<AssetInput> | ((before: Asset) => Partial<AssetInput>),
   performedBy: string,
   note?: string | null,
 ): Promise<AssetChange | null> {
@@ -643,7 +675,10 @@ async function patchAssetFields(
     updateAssetInternal(
       client,
       id,
-      (before) => ({ ...assetToInput(before), ...patch }),
+      (before) => ({
+        ...assetToInput(before),
+        ...(typeof patch === "function" ? patch(before) : patch),
+      }),
       performedBy,
       note,
     ),
@@ -656,6 +691,11 @@ export interface TransferInput {
   assignedUserId?: string | null;
   ownerName?: string | null;
   ownerEmail?: string | null;
+  /** Only applied when the owner changes: the new owner's details, blank unless given. */
+  staffNumber?: string | null;
+  dateAssigned?: string | null;
+  /** Optional status change in the same step (never disposed/lost/stolen, see the route). */
+  statusId?: number;
 }
 
 /** Transfer action (phase-5-asset-lifecycle Step 1): location/department/owner change in one
@@ -681,7 +721,62 @@ export async function transferAsset(
     patch.ownerEmail = input.ownerEmail ?? null;
     if (input.ownerName) patch.assignedUserId = null;
   }
-  return patchAssetFields(id, patch, performedBy);
+  if (input.statusId !== undefined) patch.statusId = input.statusId;
+  return patchAssetFields(
+    id,
+    (before) =>
+      // Staff number and date assigned describe the owner, so a new owner never inherits them.
+      ownerChanged(before, patch)
+        ? {
+            ...patch,
+            staffNumber: input.staffNumber ?? null,
+            dateAssigned: input.dateAssigned ?? null,
+          }
+        : patch,
+    performedBy,
+  );
+}
+
+/** Whether `patch` hands the asset to a different person: another system user, or an external
+ * owner with a different name (compared ignoring case and surrounding spaces). */
+function ownerChanged(before: Asset, patch: Partial<AssetInput>): boolean {
+  const assignedUserId =
+    patch.assignedUserId !== undefined
+      ? patch.assignedUserId
+      : before.assignedUserId;
+  if (assignedUserId) return assignedUserId !== before.assignedUserId;
+  if (before.assignedUserId) return true;
+  const ownerName =
+    patch.ownerName !== undefined ? patch.ownerName : before.ownerName;
+  return (
+    (ownerName ?? "").trim().toLowerCase() !==
+    (before.ownerName ?? "").trim().toLowerCase()
+  );
+}
+
+/** The staff number most recently recorded for a person, for the Transfer dialog: from another
+ * asset they own, else the payroll number on the latest issue form issued to them. A system user
+ * is matched by id, an external owner by email. "" when there is none. */
+export async function findStaffNumber(owner: {
+  userId: string | null;
+  email: string | null;
+}): Promise<string> {
+  if (!owner.userId && !owner.email) return "";
+  const result = await query<{ staff_number: string }>(
+    `SELECT staff_number FROM (
+       SELECT staff_number, updated_at AS at, 1 AS source FROM assets
+       WHERE deleted_at IS NULL AND btrim(coalesce(staff_number, '')) <> ''
+         AND CASE WHEN $1::uuid IS NOT NULL THEN assigned_user_id = $1::uuid
+                  ELSE assigned_user_id IS NULL AND lower(owner_email) = lower($2) END
+       UNION ALL
+       SELECT payroll_number, created_at, 2 FROM equipment_issue_forms
+       WHERE CASE WHEN $1::uuid IS NOT NULL THEN issued_to_user_id = $1::uuid
+                  ELSE issued_to_user_id IS NULL AND lower(recipient_email) = lower($2) END
+     ) s
+     ORDER BY source, at DESC LIMIT 1`,
+    [owner.userId, owner.email],
+  );
+  return result.rows[0]?.staff_number ?? "";
 }
 
 /** Condition change action (phase-5-asset-lifecycle Step 2). */
@@ -689,8 +784,13 @@ export async function changeAssetCondition(
   id: string,
   conditionId: number,
   performedBy: string,
+  statusId?: number,
 ): Promise<AssetChange | null> {
-  return patchAssetFields(id, { conditionId }, performedBy);
+  return patchAssetFields(
+    id,
+    statusId === undefined ? { conditionId } : { conditionId, statusId },
+    performedBy,
+  );
 }
 
 /** Status change action (phase-5-asset-lifecycle Step 3). Transition-rule enforcement (disposed
@@ -702,8 +802,14 @@ export async function changeAssetStatus(
   statusId: number,
   performedBy: string,
   note?: string | null,
+  conditionId?: number,
 ): Promise<AssetChange | null> {
-  return patchAssetFields(id, { statusId }, performedBy, note);
+  return patchAssetFields(
+    id,
+    conditionId === undefined ? { statusId } : { statusId, conditionId },
+    performedBy,
+    note,
+  );
 }
 
 /** Soft delete (phase-5-asset-lifecycle Step 7), data-entry correction only, never disposal.

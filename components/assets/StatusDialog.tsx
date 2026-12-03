@@ -19,6 +19,7 @@ import { useUIStore } from "@/store";
 import { useSyncOnOpen } from "@/lib/hooks/useSyncOnOpen";
 import { formatLookupName } from "@/lib/badgeVariants";
 import type { AssetStatus } from "@/types/assetStatus";
+import type { AssetCondition } from "@/types/assetCondition";
 import { RequiredMark } from "@/components/shared/RequiredMark";
 import { FieldError } from "@/components/shared/FieldError";
 import { useFieldErrors } from "@/lib/hooks/useFieldErrors";
@@ -42,13 +43,17 @@ export const NOTE_REQUIRED_STATUSES = new Set(["lost", "stolen"]);
 export function StatusDialog({
   assetId,
   currentStatusId,
+  currentConditionId,
   statuses,
+  conditions,
   open,
   onOpenChange,
 }: {
   assetId: string;
   currentStatusId: number;
+  currentConditionId: number;
   statuses: AssetStatus[];
+  conditions: AssetCondition[];
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }) {
@@ -59,24 +64,31 @@ export function StatusDialog({
     [statuses],
   );
   const [statusId, setStatusId] = React.useState(currentStatusId);
+  const [conditionId, setConditionId] = React.useState(currentConditionId);
   const [note, setNote] = React.useState("");
   const [submitting, setSubmitting] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
   const fields = useFieldErrors<"note">();
   const statusFieldId = React.useId();
+  const conditionFieldId = React.useId();
   const noteFieldId = React.useId();
   const { confirm, dialog: confirmDialog } = useConfirm();
 
   useSyncOnOpen(open, () => {
     setStatusId(currentStatusId);
+    setConditionId(currentConditionId);
     setNote("");
     setError(null);
     fields.reset();
   });
 
   const targetStatus = statuses.find((s) => s.id === statusId);
+  const statusChanged = statusId !== currentStatusId;
+  const conditionChanged = conditionId !== currentConditionId;
   const noteRequired =
-    !!targetStatus && NOTE_REQUIRED_STATUSES.has(targetStatus.name);
+    statusChanged &&
+    !!targetStatus &&
+    NOTE_REQUIRED_STATUSES.has(targetStatus.name);
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -90,7 +102,18 @@ export function StatusDialog({
       e.currentTarget,
     );
     if (!ok) return;
+    if (!statusChanged && !conditionChanged) {
+      onOpenChange(false);
+      addToast({
+        title: "Nothing to change",
+        description: "The status and condition are unchanged.",
+        variant: "info",
+      });
+      return;
+    }
     const currentStatus = statuses.find((s) => s.id === currentStatusId);
+    const conditionName = (id: number) =>
+      conditions.find((c) => c.id === id)?.name;
     const confirmed = await confirm({
       title: "Change status?",
       description: (
@@ -98,6 +121,14 @@ export function StatusDialog({
           rows={[
             ["From", currentStatus && formatLookupName(currentStatus.name)],
             ["To", targetStatus && formatLookupName(targetStatus.name)],
+            ...(conditionChanged
+              ? ([
+                  [
+                    "Condition",
+                    `${conditionName(currentConditionId)} → ${conditionName(conditionId)}`,
+                  ],
+                ] as [string, string][])
+              : []),
             ["Note", note.trim()],
           ]}
         />
@@ -111,11 +142,20 @@ export function StatusDialog({
       await axios.post(`/api/assets/${assetId}/status`, {
         statusId,
         note: note || null,
+        ...(conditionChanged ? { conditionId } : {}),
       });
       onOpenChange(false);
       router.refresh(() => {
-        addToast({ title: "Status updated", variant: "success" });
-        if (targetStatus?.name === "in_repair") {
+        addToast({
+          title:
+            statusChanged && conditionChanged
+              ? "Status and condition updated"
+              : statusChanged
+                ? "Status updated"
+                : "Condition updated",
+          variant: "success",
+        });
+        if (statusChanged && targetStatus?.name === "in_repair") {
           addToast({
             title: "Consider logging a maintenance record",
             description: "Open the Maintenance tab to track the repair.",
@@ -156,9 +196,34 @@ export function StatusDialog({
                 {selectable.map((s) => (
                   <option key={s.id} value={s.id}>
                     {formatLookupName(s.name)}
+                    {s.id === currentStatusId ? " (current)" : ""}
                   </option>
                 ))}
               </Select>
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <label htmlFor={conditionFieldId} className="text-sm font-medium">
+                Condition
+              </label>
+              <Select
+                id={conditionFieldId}
+                value={conditionId}
+                aria-describedby={`${conditionFieldId}-hint`}
+                onChange={(e) => setConditionId(Number(e.target.value))}
+              >
+                {conditions.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name}
+                    {c.id === currentConditionId ? " (current)" : ""}
+                  </option>
+                ))}
+              </Select>
+              <p
+                id={`${conditionFieldId}-hint`}
+                className="text-muted-foreground text-xs"
+              >
+                Optional, e.g. Worse when it&apos;s beyond repair.
+              </p>
             </div>
 
             {noteRequired && (

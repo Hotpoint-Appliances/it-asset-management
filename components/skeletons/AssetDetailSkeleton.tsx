@@ -2,6 +2,7 @@ import { BuildingsIcon, MapPinIcon, UserIcon } from "@phosphor-icons/react/ssr";
 import { Card, CardContent } from "@/components/ui/Card";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { cn } from "@/lib/utils";
+import { RefreshButtonSkeleton } from "./PageHeaderSkeleton";
 
 const TABS = ["Overview", "Audit Log", "Attachments", "Maintenance"];
 
@@ -39,9 +40,11 @@ export function AssetDetailSkeleton() {
                 <Skeleton className="my-1 h-6 w-56" />
               </div>
               <div className="flex flex-wrap gap-2">
-                <Skeleton className="h-10 w-32" />
-                <Skeleton className="h-10 w-20" />
-                <Skeleton className="h-10 w-24" />
+                <RefreshButtonSkeleton />
+                {/* Print label, Edit, Actions */}
+                <Skeleton className="h-10 w-31" />
+                <Skeleton className="h-10 w-21" />
+                <Skeleton className="h-10 w-26" />
               </div>
             </div>
             <div className="flex flex-wrap gap-2">

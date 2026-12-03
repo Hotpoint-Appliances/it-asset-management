@@ -1,3 +1,4 @@
+import { ASSET_UPDATE_FIELDS, type AssetUpdateField } from "@/types/issueForm";
 import { optionalString, requireString } from "./helpers";
 import {
   REISSUE_REASONS,
@@ -72,6 +73,19 @@ export function validateIssueFormInput(body: unknown): Result<IssueFormInput> {
     return { success: false, error: "Choose a listed re-issue reason" };
   }
 
+  const updateAsset: AssetUpdateField[] = [];
+  if (b.updateAsset !== undefined && b.updateAsset !== null) {
+    if (!Array.isArray(b.updateAsset)) {
+      return { success: false, error: "Invalid request" };
+    }
+    for (const field of b.updateAsset) {
+      if (!ASSET_UPDATE_FIELDS.includes(field)) {
+        return { success: false, error: "Invalid request" };
+      }
+      if (!updateAsset.includes(field)) updateAsset.push(field);
+    }
+  }
+
   return {
     success: true,
     data: {
@@ -83,6 +97,7 @@ export function validateIssueFormInput(body: unknown): Result<IssueFormInput> {
       remarks,
       recipientEmail,
       reissueReason,
+      updateAsset,
     },
   };
 }

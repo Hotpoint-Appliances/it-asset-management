@@ -5,6 +5,7 @@ import {
   requireNumber,
 } from "./helpers";
 import type { TransferInput } from "@/lib/db/assets";
+import { STAFF_NUMBER_MAX_LENGTH, dateAssignedError } from "./assets";
 import type {
   MaintenanceInput,
   MaintenanceStatus,
@@ -63,6 +64,35 @@ export function validateTransferInput(body: unknown): Result<TransferInput> {
     data.assignedUserId = assignedUserId;
     data.ownerName = ownerName;
     data.ownerEmail = ownerEmail;
+  }
+
+  if (b.staffNumber !== undefined) {
+    const staffNumber = optionalString(b.staffNumber);
+    if (staffNumber === undefined) {
+      return { success: false, error: "staffNumber must be a string or null" };
+    }
+    if (staffNumber && staffNumber.length > STAFF_NUMBER_MAX_LENGTH) {
+      return {
+        success: false,
+        error: `Staff number must be at most ${STAFF_NUMBER_MAX_LENGTH} characters`,
+      };
+    }
+    data.staffNumber = staffNumber || null;
+  }
+  if (b.dateAssigned !== undefined) {
+    const dateAssigned = optionalString(b.dateAssigned);
+    if (dateAssigned === undefined) {
+      return { success: false, error: "dateAssigned must be a string or null" };
+    }
+    const error = dateAssigned ? dateAssignedError(dateAssigned) : null;
+    if (error) return { success: false, error };
+    data.dateAssigned = dateAssigned || null;
+  }
+  if (b.statusId !== undefined && b.statusId !== null) {
+    const statusId = requireNumber(b.statusId);
+    if (statusId === undefined)
+      return { success: false, error: "statusId must be a number" };
+    data.statusId = statusId;
   }
 
   if (

@@ -162,6 +162,10 @@ CREATE TABLE assets (
   assigned_user_id UUID REFERENCES users(id) ON DELETE SET NULL,
   owner_name VARCHAR(150),
   owner_email VARCHAR(150),
+  staff_number VARCHAR(50), -- the current owner's payroll/staff number (migration 011)
+  date_assigned DATE, -- when the current owner received it; a signed issue form's date of issue fills it if blank (migration 012)
+
+  specifications TEXT, -- prefills issue forms; filled from the first one raised if blank (migration 011)
 
   condition_id INT NOT NULL REFERENCES asset_conditions(id),
   status_id INT NOT NULL REFERENCES asset_statuses(id),
@@ -339,6 +343,8 @@ CREATE TABLE equipment_issue_forms (
   reissue_reason VARCHAR(200),
   disclaimer JSONB NOT NULL, -- the paragraphs the recipient agreed to
   content_hash CHAR(64) NOT NULL, -- hex SHA-256 of the frozen fields, printed on the PDF
+  -- Asset values to replace once signed: { column: the asset's value when raised } (migration 013)
+  asset_updates JSONB NOT NULL DEFAULT '{}'::jsonb,
 
   -- The emailed link
   token_hash CHAR(64) UNIQUE NOT NULL,

@@ -203,7 +203,7 @@ export function AssetsList({
             {total} asset{total === 1 ? "" : "s"}
           </p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <RefreshButton />
           <DownloadButton href={exportHref} variant="outline">
             Export
@@ -237,7 +237,7 @@ export function AssetsList({
             <Input
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search by tag, name, serial, invoice, owner or email…"
+              placeholder="Search by tag, name, serial, invoice, owner, email or staff no.…"
               className="pl-9"
             />
           </div>
@@ -415,6 +415,7 @@ export function AssetsList({
                       canManage={canManage}
                       locations={locations}
                       departments={departments}
+                      statuses={statuses}
                     />
                   </TableCell>
                 </TableRow>

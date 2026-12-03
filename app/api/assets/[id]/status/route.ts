@@ -46,6 +46,18 @@ export async function POST(
       { status: 400 },
     );
   }
+  // Optional condition change in the same step; unchanged means none.
+  let conditionId: number | undefined;
+  if (body?.conditionId !== undefined && body?.conditionId !== null) {
+    conditionId = requireNumber(body.conditionId);
+    if (conditionId === undefined) {
+      return NextResponse.json(
+        { error: "conditionId must be a number" },
+        { status: 400 },
+      );
+    }
+    if (conditionId === existing.conditionId) conditionId = undefined;
+  }
   const note = optionalString(body?.note);
   if (note === undefined) {
     return NextResponse.json(
@@ -68,7 +80,11 @@ export async function POST(
       { status: 400 },
     );
   }
-  if (NOTE_REQUIRED_STATUSES.has(targetStatus.name) && !note) {
+  if (
+    statusId !== existing.statusId &&
+    NOTE_REQUIRED_STATUSES.has(targetStatus.name) &&
+    !note
+  ) {
     return NextResponse.json(
       {
         error: `A note explaining the circumstances is required for ${targetStatus.name}`,
@@ -79,11 +95,17 @@ export async function POST(
 
   let change;
   try {
-    change = await changeAssetStatus(id, statusId, session.userId, note);
+    change = await changeAssetStatus(
+      id,
+      statusId,
+      session.userId,
+      note,
+      conditionId,
+    );
   } catch (err) {
     if (isForeignKeyViolation(err)) {
       return NextResponse.json(
-        { error: "That status does not exist" },
+        { error: "That status or condition does not exist" },
         { status: 400 },
       );
     }

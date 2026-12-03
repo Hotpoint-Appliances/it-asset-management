@@ -15,6 +15,9 @@ export function AssetFormSkeleton() {
         <Field label="Category" required />
         <Field label="Model number" />
         <Field label="Serial number" />
+        <Field label="Specifications" className="sm:col-span-2">
+          <Skeleton className="h-[4.75rem] w-full" />
+        </Field>
       </Section>
 
       <Section title="Assignment">
@@ -32,6 +35,8 @@ export function AssetFormSkeleton() {
         </div>
         <Field label="Owner name" required />
         <Field label="Owner email" />
+        <Field label="Staff number" />
+        <Field label="Date assigned" />
       </Section>
 
       <Section title="Condition & status">

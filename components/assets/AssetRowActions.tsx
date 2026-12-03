@@ -22,6 +22,7 @@ import { useRouteLoadingRouter } from "@/lib/hooks/useRouteLoadingRouter";
 import type { AssetListItem } from "@/types/asset";
 import type { Location } from "@/types/location";
 import type { Department } from "@/types/department";
+import type { AssetStatus } from "@/types/assetStatus";
 
 /** Asset list row actions (phase-5-asset-lifecycle, per itam-design-system's "row-level actions
  * via DropdownMenu (View, Edit, Transfer, Dispose)" and phase-4's note that the list gains
@@ -33,11 +34,13 @@ export function AssetRowActions({
   canManage,
   locations,
   departments,
+  statuses,
 }: {
   asset: AssetListItem;
   canManage: boolean;
   locations: Location[];
   departments: Department[];
+  statuses: AssetStatus[];
 }) {
   const [transferOpen, setTransferOpen] = React.useState(false);
   const [disposeOpen, setDisposeOpen] = React.useState(false);
@@ -110,6 +113,7 @@ export function AssetRowActions({
           asset={asset}
           locations={locations}
           departments={departments}
+          statuses={statuses}
           open={transferOpen}
           onOpenChange={setTransferOpen}
         />

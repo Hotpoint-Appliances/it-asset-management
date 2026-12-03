@@ -86,7 +86,7 @@ export interface IssueFormPrefill {
   model: string;
   specifications: string;
   /** Where `specifications` came from, so the dialog can say; null when it starts empty. */
-  specificationsSource: "form" | "notes" | null;
+  specificationsSource: "asset" | "form" | "notes" | null;
   serialNumber: string;
   financeAssetNo: string;
   physicalCondition: string;
@@ -97,14 +97,30 @@ export interface IssueFormPrefill {
   recipientEmail: string;
   /** The owner is a system user, so the address comes from their account. */
   recipientEmailLocked: boolean;
+  /** An external owner without an email on the asset: this is the address their last form for
+   * this asset went to. */
+  recipientEmailFromForm: boolean;
   payrollNumber: string;
+  /** Where `payrollNumber` came from: the asset's Staff number, or this person's last form. */
+  payrollNumberSource: "asset" | "form" | null;
   hods: Hod[];
   /** The list came from the last successful fetch, not the requisitions app just now. */
   hodsStale: boolean;
   defaultHodEmail: string;
   /** This person has already acknowledged a form for this asset. */
   hasPriorAcknowledgement: boolean;
+  /** What the asset itself holds ("" when blank), so the dialog can flag a differing value.
+   * ownerEmail is "" for a system user, whose address can't differ. */
+  assetValues: Record<AssetUpdateField, string>;
 }
+
+/** Asset fields a form may replace once signed, when the raiser asks for it. */
+export const ASSET_UPDATE_FIELDS = [
+  "staffNumber",
+  "specifications",
+  "ownerEmail",
+] as const;
+export type AssetUpdateField = (typeof ASSET_UPDATE_FIELDS)[number];
 
 export interface IssueFormInput {
   make: string;
@@ -116,4 +132,6 @@ export interface IssueFormInput {
   /** Only used when the owner has no system account. */
   recipientEmail: string | null;
   reissueReason: string | null;
+  /** Fields whose differing value should replace the asset's once the form is signed. */
+  updateAsset: AssetUpdateField[];
 }

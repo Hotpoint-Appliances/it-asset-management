@@ -123,7 +123,7 @@ export const guideTopics: GuideTopic[] = [
         title: "The asset list",
         steps: [
           "Open **Assets** from the sidebar.",
-          "Search by tag, name, serial number, **Invoice number**, owner or owner email, or narrow the list with the status, category, department, location and condition filters.",
+          "Search by tag, name, serial number, **Invoice number**, owner, owner email or **Staff number**, or narrow the list with the status, category, department, location and condition filters.",
           "Select a column heading to sort by it. Select it again to reverse the order, and a third time to go back to the default.",
           "Use the columns menu to choose which columns show, and **Export** to download the filtered list to Excel.",
           "Select any row to open that asset.",
@@ -172,11 +172,13 @@ export const guideTopics: GuideTopic[] = [
         steps: [
           "Go to **Assets** and select **New asset** (or use quick actions).",
           "Fill in the asset tag, name, category, location, department, condition and status. Procurement details (**Vendor**, **Invoice number**, purchase date and cost, warranty expiry), depreciation and owner details are optional but feed the reports and alerts.",
+          "Optionally record **Specifications** (under Basic information) and, under Assignment, the owner's **Staff number** and the **Date assigned**. Specifications and Staff number prefill the asset's issue forms.",
           "Optionally add an image and accessories, then save.",
         ],
         notes: [
           "Asset tags must be unique.",
           "Several assets can share one **Invoice number**, since a single supplier invoice often covers more than one item.",
+          "**Date assigned** can't be in the future. Left blank, it's filled in with the date of issue of the first issue form the owner acknowledges.",
           "Status defaults to **In storage**, or **Active** once you set an owner. You can pick any other status except **Disposed**, which only the dispose action sets.",
           "Creating the asset writes the first entry in its audit log. If you set an owner who has an account, they're notified.",
         ],
@@ -195,7 +197,8 @@ export const guideTopics: GuideTopic[] = [
           "It's all or nothing: nothing is saved until every row passes.",
           "Asset tags must be new, not already in the system and not repeated within the file.",
           "Each row needs an owner: an assigned user's email (someone with an account) or an owner name, not both.",
-          "The template keeps serial, model and invoice numbers as text, so leading zeros like 00123 stay. When pasting from another workbook, use **Paste Values** so the template's formatting isn't replaced.",
+          "**Specifications**, **Staff number** and **Date assigned** are optional columns. Use them to carry over who has each asset and since when from an existing register.",
+          "The template keeps serial, model, invoice and staff numbers as text, so leading zeros like 00123 stay. When pasting from another workbook, use **Paste Values** so the template's formatting isn't replaced.",
           "Images, attachments and accessories aren't imported. Add them on each asset afterwards.",
           "Imported assets don't send assignment notifications.",
         ],
@@ -230,10 +233,13 @@ export const guideTopics: GuideTopic[] = [
         steps: [
           "Open the asset and choose **Actions → Transfer** (also in the row menu on the asset list).",
           "Choose the new owner: a **System user** (someone with an account) or **External / no login** (a name and optional email).",
-          "Change the location and department as needed, then save. Any combination can change in one transfer.",
+          "When the owner changes, check the new owner's **Staff number** (filled in from their other assets or issue forms when there is one) and, if you know it, the **Date assigned**.",
+          "Change the location, department and **Status** as needed, then save. Any combination can change in one transfer.",
         ],
         notes: [
           "Each changed field is written to the audit log with its old and new values.",
+          "A new owner never keeps the previous owner's staff number or date assigned. Left blank, **Date assigned** is filled in with the date of issue of the first issue form they acknowledge.",
+          "**Status** is optional, for example **In storage** when the asset comes back to the IT store. Lost, stolen and disposed aren't offered: use **Change status** or **Dispose** for those.",
           "Accessories move with the asset.",
           "The new owner is told by email (and in the app, if they have an account). The previous owner is told it was unassigned, and you get an emailed receipt of what changed and who was told.",
         ],
@@ -261,13 +267,16 @@ export const guideTopics: GuideTopic[] = [
         title: "Issuing a form",
         who: MANAGERS,
         steps: [
-          "Make sure the asset is **Active** or **Reserved** and its owner has an email address.",
+          "Make sure the asset is **Active** or **Reserved**. An owner without a system account needs an email address: if the asset has none, type it on the form.",
           "Open the asset and choose **Actions → Issue form**.",
-          "Check the prefilled details: make, model, specifications, the owner's email and payroll number. Choose the head of department under **Approved by**, and add remarks if needed.",
+          "Check the prefilled details: make, model, **Specifications**, the owner's email and **Payroll no.** Choose the head of department under **Approved by**, and add remarks if needed.",
           "Send it. The owner gets an emailed link to review and acknowledge the form, and the head of department and you are copied.",
         ],
         notes: [
           "Forms are numbered EIF-000001, EIF-000002 and so on.",
+          "**Specifications** and **Payroll no.** come from the asset's **Specifications** and **Staff number**. While those are blank, they come from earlier forms (or the asset's notes).",
+          "When the owner acknowledges the form, the asset takes its details wherever it has none of its own: **Staff number** from the payroll number, **Specifications**, **Date assigned** set to the form's date of issue, and, for an owner without a system account, the email the form was sent to. A value already there (from an import, an edit, or an earlier form signed by the same owner) is kept, and a form that's voided before it's signed changes nothing on the asset.",
+          "If you change the **Payroll no.**, **Specifications** or (for an owner without a system account) the **Owner's email** so it no longer matches the asset, a note under the field shows the asset's value. Tick **Also update the asset once signed** to replace it when the owner signs; you're asked to confirm before the form is sent. Left unticked, the asset keeps its own value. If someone edits that field on the asset before the form is signed, their edit is kept.",
           "An asset can only have one pending form at a time. Re-send or void it before issuing another.",
           "The list of heads of department comes from the requisitions system. If that system can't be reached, the last list fetched is used.",
           "If the email fails, the form stays open: re-send it, or download the PDF and hand it over.",
@@ -346,6 +355,7 @@ export const guideTopics: GuideTopic[] = [
           "Pick the new status, add a note and save.",
         ],
         notes: [
+          "You can change the **Condition** in the same step, for example **Beyond repair** and **worse** together.",
           "A note is required when marking an asset lost or stolen.",
           "**Disposed** isn't offered here. Use **Dispose** so the disposal is recorded properly.",
           "Lost, stolen and disposed assets can't have an issue form, and any open form is voided.",
@@ -359,6 +369,7 @@ export const guideTopics: GuideTopic[] = [
           "Choose **Actions → Change condition**, pick the new condition and save.",
         ],
         notes: [
+          "You can change the **Status** in the same step, for example **bad** and **Faulty** together. Lost, stolen and disposed aren't offered: use **Change status** or **Dispose** for those.",
           "Condition (good, fair, bad, worse, or whatever your admin has set up) is separate from status. An asset in bad condition can still be active.",
           "Admins manage the list in **Settings → Conditions**.",
         ],

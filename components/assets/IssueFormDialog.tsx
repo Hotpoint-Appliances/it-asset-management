@@ -18,6 +18,7 @@ import {
   DialogTitle,
 } from "@/components/ui/Dialog";
 import { FieldError } from "@/components/shared/FieldError";
+import { ConfirmSummary, useConfirm } from "@/components/shared/ConfirmDialog";
 import { RequiredMark } from "@/components/shared/RequiredMark";
 import { useFieldErrors, looksLikeEmail } from "@/lib/hooks/useFieldErrors";
 import { useRouteLoadingRouter } from "@/lib/hooks/useRouteLoadingRouter";
@@ -27,7 +28,7 @@ import {
   SPECIFICATIONS_MAX_LENGTH,
 } from "@/lib/issueForms/rules";
 import { useUIStore } from "@/store";
-import type { IssueFormPrefill } from "@/types/issueForm";
+import type { AssetUpdateField, IssueFormPrefill } from "@/types/issueForm";
 
 type Field =
   "make" | "model" | "specifications" | "payroll" | "approver" | "email";
@@ -36,9 +37,74 @@ const TEXTAREA =
   "border-border bg-background focus-visible:ring-ring aria-invalid:border-destructive aria-invalid:focus-visible:ring-destructive flex w-full rounded-lg border px-3 py-2 text-sm focus-visible:ring-2 focus-visible:outline-none";
 
 const SPECIFICATIONS_HINTS = {
-  form: "Copied from this asset's last form. Update it if anything has changed.",
-  notes: "Filled in from the asset's notes. Keep only the specifications.",
+  asset: "From the asset's record.",
+  form: "Copied from this asset's last form. Update it if anything has changed. Saved to the asset, which has none yet, once the form is signed.",
+  notes:
+    "Filled in from the asset's notes. Keep only the specifications. Saved to the asset, which has none yet, once the form is signed.",
 };
+
+const PAYROLL_HINTS = {
+  asset: "The asset's Staff number.",
+  form: "From this person's last form. Saved as the asset's Staff number once the form is signed.",
+};
+
+const UPDATE_LABELS: Record<AssetUpdateField, string> = {
+  staffNumber: "Staff number",
+  specifications: "Specifications",
+  ownerEmail: "Owner email",
+};
+
+/** The asset's value for a field when this form's differs from it; null when they match or the
+ * asset has none (a blank is filled once signed anyway). */
+function differingAssetValue(
+  field: AssetUpdateField,
+  assetValue: string,
+  formValue: string,
+): string | null {
+  const a = assetValue.trim();
+  const b = formValue.trim();
+  if (!a || !b) return null;
+  const same =
+    field === "ownerEmail" ? a.toLowerCase() === b.toLowerCase() : a === b;
+  return same ? null : a;
+}
+
+/** Under a field whose value differs from the asset's: says so, and offers to replace the
+ * asset's value once the form is signed. */
+function AssetDifference({
+  id,
+  label,
+  assetValue,
+  checked,
+  onChange,
+}: {
+  id: string;
+  label: string;
+  assetValue: string;
+  checked: boolean;
+  onChange: (checked: boolean) => void;
+}) {
+  return (
+    <div className="border-warning/40 bg-warning/10 flex flex-col gap-1.5 rounded-lg border px-3 py-2 text-xs">
+      <p id={`${id}-diff`}>
+        Differs from the asset&apos;s {label}:{" "}
+        <span className="font-medium break-words whitespace-pre-line">
+          {assetValue}
+        </span>
+      </p>
+      <label className="flex min-h-6 items-center gap-2">
+        <input
+          type="checkbox"
+          checked={checked}
+          onChange={(e) => onChange(e.target.checked)}
+          aria-describedby={`${id}-diff`}
+          className="accent-primary h-4 w-4 shrink-0"
+        />
+        <span>Also update the asset once signed</span>
+      </label>
+    </div>
+  );
+}
 
 function errorMessage(err: unknown): string {
   if (axios.isAxiosError(err) && err.response?.data?.error)
@@ -145,6 +211,23 @@ function IssueFormFields({
   const [reissueReason, setReissueReason] = React.useState("");
   const [submitting, setSubmitting] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
+  const [updateAsset, setUpdateAsset] = React.useState<
+    Record<AssetUpdateField, boolean>
+  >({ staffNumber: false, specifications: false, ownerEmail: false });
+  const { confirm, dialog: confirmDialog } = useConfirm();
+  const formValues: Record<AssetUpdateField, string> = {
+    staffNumber: payroll,
+    specifications,
+    ownerEmail: prefill.recipientEmailLocked ? "" : email,
+  };
+  const differs = (field: AssetUpdateField) =>
+    differingAssetValue(field, prefill.assetValues[field], formValues[field]);
+  const toggle = (field: AssetUpdateField) => (checked: boolean) =>
+    setUpdateAsset((u) => ({ ...u, [field]: checked }));
+  // Only a ticked box whose value still differs counts.
+  const updates = (Object.keys(updateAsset) as AssetUpdateField[]).filter(
+    (field) => updateAsset[field] && differs(field) !== null,
+  );
 
   if (prefill.blockedReason) {
     return (
@@ -202,6 +285,22 @@ function IssueFormFields({
       event.currentTarget,
     );
     if (!ok) return;
+    if (updates.length) {
+      const confirmed = await confirm({
+        title: "Send issue form?",
+        description: (
+          <ConfirmSummary
+            intro={`Once ${prefill.issuedToName} signs, the asset is updated:`}
+            rows={updates.map((field) => [
+              UPDATE_LABELS[field],
+              `${prefill.assetValues[field]} → ${formValues[field].trim()}`,
+            ])}
+          />
+        ),
+        confirmLabel: "Send form",
+      });
+      if (!confirmed) return;
+    }
     setSubmitting(true);
     setError(null);
     try {
@@ -217,6 +316,7 @@ function IssueFormFields({
         remarks,
         recipientEmail: prefill.recipientEmailLocked ? null : email,
         reissueReason: reissueReason || null,
+        updateAsset: updates,
       });
       onDone();
       router.refresh(() =>
@@ -328,10 +428,19 @@ function IssueFormFields({
               id={fields.errorId("specifications")}
               message={fields.errors.specifications}
             />
-            {prefill.specificationsSource && (
-              <p className="text-muted-foreground text-xs">
-                {SPECIFICATIONS_HINTS[prefill.specificationsSource]}
-              </p>
+            <p className="text-muted-foreground text-xs">
+              {prefill.specificationsSource
+                ? SPECIFICATIONS_HINTS[prefill.specificationsSource]
+                : "Saved as the asset's Specifications once the form is signed."}
+            </p>
+            {differs("specifications") !== null && (
+              <AssetDifference
+                id={`${id}-specifications`}
+                label="Specifications"
+                assetValue={prefill.assetValues.specifications}
+                checked={updateAsset.specifications}
+                onChange={toggle("specifications")}
+              />
             )}
           </div>
           <div className="flex flex-col gap-1.5">
@@ -354,6 +463,20 @@ function IssueFormFields({
               id={fields.errorId("payroll")}
               message={fields.errors.payroll}
             />
+            <p className="text-muted-foreground text-xs">
+              {prefill.payrollNumberSource
+                ? PAYROLL_HINTS[prefill.payrollNumberSource]
+                : "Saved as the asset's Staff number once the form is signed."}
+            </p>
+            {differs("staffNumber") !== null && (
+              <AssetDifference
+                id={`${id}-payroll`}
+                label="Staff number"
+                assetValue={prefill.assetValues.staffNumber}
+                checked={updateAsset.staffNumber}
+                onChange={toggle("staffNumber")}
+              />
+            )}
           </div>
           <div className="flex flex-col gap-1.5">
             <label htmlFor={`${id}-approver`} className="text-sm font-medium">
@@ -416,6 +539,24 @@ function IssueFormFields({
             id={fields.errorId("email")}
             message={fields.errors.email}
           />
+          {!prefill.recipientEmailLocked && (
+            <p className="text-muted-foreground text-xs">
+              {prefill.assetValues.ownerEmail
+                ? "The asset's owner email."
+                : prefill.recipientEmailFromForm
+                  ? "From this asset's last form. Saved to the asset once the form is signed."
+                  : "Saved as the asset's owner email once the form is signed."}
+            </p>
+          )}
+          {differs("ownerEmail") !== null && (
+            <AssetDifference
+              id={`${id}-email`}
+              label="owner email"
+              assetValue={prefill.assetValues.ownerEmail}
+              checked={updateAsset.ownerEmail}
+              onChange={toggle("ownerEmail")}
+            />
+          )}
           {prefill.recipientEmailLocked && (
             <p className="text-muted-foreground text-xs">
               From the owner&apos;s user account.
@@ -477,6 +618,7 @@ function IssueFormFields({
           {submitting ? "Sending…" : "Send form"}
         </Button>
       </DialogFooter>
+      {confirmDialog}
     </form>
   );
 }

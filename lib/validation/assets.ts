@@ -5,6 +5,8 @@ import {
   requireNumber,
 } from "./helpers";
 import type { AssetInput } from "@/types/asset";
+import { SPECIFICATIONS_MAX_LENGTH } from "@/lib/issueForms/rules";
+import { todayIso } from "@/lib/format";
 
 export type AssetValidationResult =
   { success: true; data: AssetInput } | { success: false; error: string };
@@ -15,6 +17,20 @@ const DEPRECIATION_METHODS = new Set(["straight_line"]);
 
 /** assets.invoice_number is VARCHAR(100); checked here so an over-long value is a 400, not a 500. */
 export const INVOICE_NUMBER_MAX_LENGTH = 100;
+/** assets.staff_number is VARCHAR(50), the same as an issue form's payroll number. */
+export const STAFF_NUMBER_MAX_LENGTH = 50;
+export { SPECIFICATIONS_MAX_LENGTH };
+
+/** Why a date assigned ("YYYY-MM-DD") can't be stored, or null if it can. Shared with the import. */
+export function dateAssignedError(value: string): string | null {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+  const date = match && new Date(Date.UTC(+match[1], +match[2] - 1, +match[3]));
+  if (!match || !date || date.getUTCMonth() !== +match[2] - 1 || date.getUTCDate() !== +match[3]) {
+    return "Date assigned must be a valid date";
+  }
+  if (value > todayIso()) return "Date assigned can't be in the future";
+  return null;
+}
 
 export function validateAssetInput(body: unknown): AssetValidationResult {
   if (typeof body !== "object" || body === null) {
@@ -61,6 +77,34 @@ export function validateAssetInput(body: unknown): AssetValidationResult {
   const ownerEmail = optionalString(b.ownerEmail);
   if (ownerEmail === undefined) {
     return { success: false, error: "ownerEmail must be a string or null" };
+  }
+  const staffNumber = optionalString(b.staffNumber);
+  if (staffNumber === undefined) {
+    return { success: false, error: "staffNumber must be a string or null" };
+  }
+  if (staffNumber && staffNumber.length > STAFF_NUMBER_MAX_LENGTH) {
+    return {
+      success: false,
+      error: `Staff number must be at most ${STAFF_NUMBER_MAX_LENGTH} characters`,
+    };
+  }
+  const dateAssigned = optionalString(b.dateAssigned);
+  if (dateAssigned === undefined) {
+    return { success: false, error: "dateAssigned must be a string or null" };
+  }
+  if (dateAssigned) {
+    const error = dateAssignedError(dateAssigned);
+    if (error) return { success: false, error };
+  }
+  const specifications = optionalString(b.specifications);
+  if (specifications === undefined) {
+    return { success: false, error: "specifications must be a string or null" };
+  }
+  if (specifications && specifications.length > SPECIFICATIONS_MAX_LENGTH) {
+    return {
+      success: false,
+      error: `Specifications must be at most ${SPECIFICATIONS_MAX_LENGTH} characters`,
+    };
   }
   // chk_asset_owner: at least one of assigned_user_id / owner_name must be set, enforced here
   // too so the caller gets a clean 400 instead of a raw DB constraint failure.
@@ -146,6 +190,9 @@ export function validateAssetInput(body: unknown): AssetValidationResult {
       assignedUserId,
       ownerName,
       ownerEmail,
+      staffNumber: staffNumber || null,
+      dateAssigned: dateAssigned || null,
+      specifications: specifications || null,
       conditionId,
       statusId,
       vendorId,
@@ -187,6 +234,9 @@ export function assetInputFromFormData(
     assignedUserId: str("assignedUserId"),
     ownerName: str("ownerName"),
     ownerEmail: str("ownerEmail"),
+    staffNumber: str("staffNumber"),
+    dateAssigned: str("dateAssigned"),
+    specifications: str("specifications"),
     conditionId: num("conditionId"),
     statusId: num("statusId"),
     vendorId: num("vendorId"),

@@ -15,6 +15,10 @@ export interface Asset {
   assignedUserId: string | null;
   ownerName: string | null;
   ownerEmail: string | null;
+  staffNumber: string | null;
+  /** "YYYY-MM-DD" */
+  dateAssigned: string | null;
+  specifications: string | null;
   conditionId: number;
   statusId: number;
   vendorId: number | null;
@@ -55,6 +59,7 @@ export interface AssetListItem {
   serialNumber: string;
   imagePath: string | null;
   categoryName: string;
+  statusId: number;
   statusName: string;
   conditionName: string;
   locationId: number;
@@ -66,6 +71,8 @@ export interface AssetListItem {
   assignedUserEmail: string | null;
   ownerName: string | null;
   ownerEmail: string | null;
+  staffNumber: string | null;
+  dateAssigned: string | null;
 }
 
 export interface AssetInput {
@@ -79,6 +86,10 @@ export interface AssetInput {
   assignedUserId: string | null;
   ownerName: string | null;
   ownerEmail: string | null;
+  staffNumber: string | null;
+  /** "YYYY-MM-DD" */
+  dateAssigned: string | null;
+  specifications: string | null;
   conditionId: number;
   statusId: number;
   vendorId: number | null;

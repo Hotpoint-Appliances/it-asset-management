@@ -3,14 +3,17 @@
 import { useAssetColumns } from "@/lib/hooks/useAssetColumns";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { cn } from "@/lib/utils";
-import { PageHeaderSkeleton } from "./PageHeaderSkeleton";
+import {
+  PageHeaderSkeleton,
+  RefreshButtonSkeleton,
+} from "./PageHeaderSkeleton";
 import { TableSkeleton } from "./TableSkeleton";
 
 // Widths follow each MultiSelectFilter's label: Status, Category, Department, Location, Condition.
 const FILTER_WIDTHS = ["w-24", "w-28", "w-32", "w-28", "w-28"];
 
-/** Mirrors components/assets/AssetsList.tsx: header with Export / New Asset, search row,
- * filter pills, the asset table and pagination. */
+/** Mirrors components/assets/AssetsList.tsx: header with Refresh / Export / Import / New Asset (the
+ * admin / asset_manager set), search row, filter pills, the asset table and pagination. */
 export function AssetsListSkeleton() {
   const { isVisible } = useAssetColumns();
 
@@ -18,9 +21,13 @@ export function AssetsListSkeleton() {
     <div className="flex flex-col gap-4">
       <PageHeaderSkeleton
         title="Assets"
+        descriptionWidth="w-20"
         actions={
           <>
-            <Skeleton className="h-10 w-28" />
+            <RefreshButtonSkeleton />
+            <Skeleton className="h-10 w-25" />
+            {/* Import is icon-only below `sm`, like Refresh. */}
+            <Skeleton className="h-10 w-12 sm:w-25" />
             <Skeleton className="h-10 w-32" />
           </>
         }
