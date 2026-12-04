@@ -474,6 +474,7 @@ export const guideTopics: GuideTopic[] = [
           "**Audit trail**: every recorded change, optionally between two dates.",
           "**Disposal register** (admins and asset managers): disposed assets with method, value, approver and date.",
           "**Depreciation summary** (admins and asset managers): current book value using straight-line depreciation, floored at salvage value. Assets missing a purchase date, cost or useful life are listed with a note.",
+          "**Issue form register** (admins and asset managers): every equipment issue form with its asset, recipient, status and dates. For a filtered subset, filter on the Issue forms page and use **Export** there.",
           "Viewers' exports include their own department only.",
         ],
       },

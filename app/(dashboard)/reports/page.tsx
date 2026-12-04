@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import {
   ClipboardTextIcon,
+  SignatureIcon,
   TrashIcon,
   TrendDownIcon,
 } from "@phosphor-icons/react/ssr";
@@ -11,12 +12,13 @@ import { AuditTrailReportCard } from "@/components/reports/AuditTrailReportCard"
 export const metadata: Metadata = {
   title: "Reports",
   description:
-    "Excel exports of the asset register, audit trail, disposal register and depreciation summary.",
+    "Excel exports of the asset register, audit trail, disposal register, depreciation summary and issue form register.",
 };
 
 /** Reports hub (phase-6). Who sees what mirrors the export routes' own role checks: everyone
  * gets the register and audit trail (viewers scoped to their department by the query), while the
- * finance-flavoured disposal register and depreciation summary are admin / asset_manager only.
+ * finance-flavoured disposal register and depreciation summary, and the issue form register (forms
+ * carry payroll numbers), are admin / asset_manager only.
  * The routes enforce this independently, hiding a card here is convenience, not security. */
 export default async function ReportsPage() {
   const session = await requireSession();
@@ -56,6 +58,14 @@ export default async function ReportsPage() {
             title="Depreciation summary"
             description="Current book value per asset using the straight-line method, floored at salvage value. Assets missing a purchase date, cost or useful life are listed with a note instead of a value."
             href="/api/reports/depreciation"
+          />
+        )}
+        {canManage && (
+          <ReportCard
+            icon={SignatureIcon}
+            title="Issue form register"
+            description="Every equipment issue form with its asset, recipient, status and dates. To export a filtered subset, filter on the Issue forms page and use Export there."
+            href="/api/reports/issue-forms"
           />
         )}
       </div>
