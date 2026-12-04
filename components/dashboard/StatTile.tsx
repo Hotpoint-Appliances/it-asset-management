@@ -14,7 +14,8 @@ export function StatTile({
   tone = "default",
 }: {
   label: string;
-  value: number;
+  /** A count, or preformatted text (e.g. "1.5 days", or "–" when there's nothing to measure). */
+  value: number | string;
   /** A secondary count shown small after the number, e.g. "+ 37 disposed". */
   detail?: string;
   icon: PhosphorIcon;
@@ -29,7 +30,7 @@ export function StatTile({
           bottom, so a row of tiles keeps its numbers level when some labels wrap to two lines. */}
       <CardContent className="flex h-full flex-col gap-3 p-5">
         <div className="flex items-start justify-between gap-3">
-          <p className="text-muted-foreground min-w-0 text-xs font-medium tracking-wide uppercase">
+          <p className="text-muted-foreground min-w-0 text-xs font-medium tracking-wide break-words uppercase">
             {label}
           </p>
           <div
@@ -43,13 +44,14 @@ export function StatTile({
             <Icon weight="bold" className="h-5 w-5" />
           </div>
         </div>
-        {/* Wraps (detail under the number) only when a tile is too narrow for both. */}
-        <div className="mt-auto flex flex-wrap items-baseline justify-between gap-x-3">
+        {/* When a tile is too narrow for both, the detail wraps above the number (wrap-reverse),
+            so the number stays on the bottom line, level with its neighbours'. */}
+        <div className="mt-auto flex flex-wrap-reverse items-baseline justify-between gap-x-3">
           <p className="text-3xl font-semibold tracking-tight tabular-nums">
-            {value.toLocaleString("en-KE")}
+            {typeof value === "number" ? value.toLocaleString("en-KE") : value}
           </p>
           {detail && (
-            <p className="text-muted-foreground text-xs tabular-nums">
+            <p className="text-muted-foreground ml-auto text-xs tabular-nums">
               {detail}
             </p>
           )}
