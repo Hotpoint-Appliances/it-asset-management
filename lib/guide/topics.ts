@@ -212,6 +212,7 @@ export const guideTopics: GuideTopic[] = [
           "Saving the edit form replaces every detail with what the form shows, so a field you empty is cleared. If someone changed the asset after you opened the form (a transfer or status change, say), reload first, or saving will put back the old values.",
           "Changing the owner, department or condition, or marking the asset lost or stolen, voids an issue form still waiting for a signature.",
           "Add, change or remove accessories from the **Accessories** tab or the edit form. They can't be changed while the asset is disposed, lost or stolen.",
+          "Each accessory is tracked on its own, with a tag such as **ACC-00001**. Adding one takes it from stock (in storage, not in bad or worse condition): if there isn't enough, you're told how many are in stock. Removing one returns it to stock.",
           "Upload and remove files from the **Attachments** tab.",
           "Disposed assets can't be edited.",
         ],
@@ -556,7 +557,7 @@ export const guideTopics: GuideTopic[] = [
         notes: [
           "**Categories** and **Locations**: nested lists (for example site → building → floor → room).",
           "**Departments**, **Vendors**, **Conditions** and **Statuses**.",
-          "**Accessories**: the catalog of items that can be attached to assets. An accessory that has ever been attached can't be deleted, only retired.",
+          "**Accessories**: the catalog of accessory types that can be attached to assets. A type with accessories on record can't be deleted, only retired.",
           "Entries already in use can't be removed, so existing records stay valid.",
         ],
       },

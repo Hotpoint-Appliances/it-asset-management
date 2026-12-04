@@ -75,7 +75,7 @@ export async function DELETE(
       return NextResponse.json(
         {
           error:
-            "Cannot delete: attached to one or more assets. Retire it instead.",
+            "Cannot delete: accessories of this type are on record. Retire it instead.",
         },
         { status: 409 },
       );

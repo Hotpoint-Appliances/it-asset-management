@@ -22,10 +22,26 @@ function mapAssetAccessory(row: AssetAccessoryRow): AssetAccessory {
   };
 }
 
-const LIST_SQL = `SELECT aa.accessory_id, x.name, x.is_active, aa.quantity, aa.notes
-  FROM asset_accessories aa JOIN accessories x ON x.id = aa.accessory_id
-  WHERE aa.asset_id = $1
-  ORDER BY x.sort_order, x.name`;
+/** An asset's accessories grouped by type ("Charger × 2"), counted from its attached items
+ * (migration 014). Items of one type can carry different notes; the group shows them all. */
+const LIST_SQL = `SELECT x.type_id AS accessory_id, t.name, t.is_active,
+    count(*)::int AS quantity,
+    string_agg(DISTINCT x.notes, '; ') AS notes
+  FROM accessories x JOIN accessory_types t ON t.id = x.type_id
+  WHERE x.asset_id = $1 AND x.deleted_at IS NULL
+  GROUP BY x.type_id, t.name, t.is_active, t.sort_order
+  ORDER BY t.sort_order, t.name`;
+
+/** Items that can be attached: unattached, in storage, not in a bad or worse condition. The
+ * condition names are the seeded ones, like the lifecycle rules' status names. Oldest first. */
+const STOCK_SQL = `SELECT x.id FROM accessories x
+  JOIN asset_statuses s ON s.id = x.status_id
+  JOIN asset_conditions c ON c.id = x.condition_id
+  WHERE x.type_id = $1 AND x.asset_id IS NULL AND x.deleted_at IS NULL
+    AND s.name = 'in_storage' AND c.name NOT IN ('bad', 'worse')
+  ORDER BY x.created_at, x.tag
+  LIMIT $2
+  FOR UPDATE OF x SKIP LOCKED`;
 
 /** Callers check the asset itself is visible to the requester (getAssetById) first. */
 export async function listAssetAccessories(
@@ -52,8 +68,11 @@ export class AssetAccessoryError extends Error {
   }
 }
 
-/** Replaces an asset's accessory list with `items` inside the caller's transaction, writing one
- * accessory_added / accessory_removed / accessory_updated audit row per difference (values are
+/** Replaces an asset's accessory list with `items` inside the caller's transaction. A higher
+ * quantity takes items of that type from stock (set active; fails with how many are in stock
+ * when there aren't enough), a lower one returns the most recently attached to stock (in
+ * storage). Writes one accessory_added / accessory_removed / accessory_updated audit row per
+ * difference on the asset, and attached / detached rows on each item (values are
  * display snapshots, e.g. "Charger × 2", so history survives a later rename). Shared by asset
  * create, the full edit, and the detail tab's PUT, so the lock rule and the audit diffing live
  * once. The lock rule is checked against the asset's status as it stands in this transaction,
@@ -101,8 +120,8 @@ export async function syncAssetAccessories(
     );
   }
 
-  // Newly attached accessories must exist and be active; an already-attached retired one may
-  // stay (and have its quantity/notes edited) so retiring never forces a data change.
+  // Newly attached accessory types must exist and be active; an already-attached retired type
+  // may stay (and have its quantity/notes edited) so retiring never forces a data change.
   const names = new Map(current.map((a) => [a.accessoryId, a.name]));
   if (added.length > 0) {
     const found = await client.query<{
@@ -110,7 +129,7 @@ export async function syncAssetAccessories(
       name: string;
       is_active: boolean;
     }>(
-      `SELECT id, name, is_active FROM accessories WHERE id = ANY($1::int[])`,
+      `SELECT id, name, is_active FROM accessory_types WHERE id = ANY($1::int[])`,
       [added.map((a) => a.accessoryId)],
     );
     const byId = new Map(found.rows.map((r) => [r.id, r]));
@@ -126,6 +145,16 @@ export async function syncAssetAccessories(
     }
   }
 
+  const statusIds = await client.query<{ name: string; id: number }>(
+    `SELECT name, id FROM asset_statuses WHERE name IN ('active', 'in_storage')`,
+  );
+  const statusId = new Map(statusIds.rows.map((r) => [r.name, r.id]));
+  const activeId = statusId.get("active");
+  const inStorageId = statusId.get("in_storage");
+  if (activeId === undefined || inStorageId === undefined) {
+    throw new Error("The active and in_storage statuses are required");
+  }
+
   const audit = (
     actionType: string,
     oldValue: string | null,
@@ -136,33 +165,99 @@ export async function syncAssetAccessories(
        VALUES ($1, $2, 'accessory', $3, $4, $5)`,
       [assetId, actionType, oldValue, newValue, performedBy],
     );
+  const itemAudit = (ids: string[], actionType: string, note: string | null) =>
+    client.query(
+      `INSERT INTO accessory_audit_log (accessory_id, action_type, note, asset_id, performed_by)
+       SELECT id, $2, $3, $4, $5 FROM unnest($1::uuid[]) AS id`,
+      [ids, actionType, note, assetId, performedBy],
+    );
+
+  /** Takes `count` items of a type from stock and attaches them (set active, with the asset's
+   * note for that type), or explains how many are available. */
+  async function attachFromStock(
+    typeId: number,
+    count: number,
+    notes: string | null,
+  ) {
+    const stock = await client.query<{ id: string }>(STOCK_SQL, [
+      typeId,
+      count,
+    ]);
+    if (stock.rows.length < count) {
+      const name = names.get(typeId) ?? "this accessory";
+      throw new AssetAccessoryError(
+        stock.rows.length === 0
+          ? `No ${name} in stock. Receive stock before attaching it.`
+          : `Only ${stock.rows.length} ${name} in stock, ${count} needed.`,
+      );
+    }
+    const ids = stock.rows.map((r) => r.id);
+    await client.query(
+      `UPDATE accessories SET asset_id = $2, attached_at = now(), status_id = $3, notes = $4
+       WHERE id = ANY($1::uuid[])`,
+      [ids, assetId, activeId, notes],
+    );
+    await itemAudit(ids, "attached", null);
+  }
+
+  /** Detaches `count` of the asset's items of a type, most recently attached first, back to
+   * stock (in storage). null = all of them. */
+  async function detachToStock(typeId: number, count: number | null) {
+    const items = await client.query<{ id: string }>(
+      `SELECT id FROM accessories
+       WHERE asset_id = $1 AND type_id = $2 AND deleted_at IS NULL
+       ORDER BY attached_at DESC NULLS LAST, tag DESC
+       LIMIT $3
+       FOR UPDATE`,
+      [assetId, typeId, count],
+    );
+    const ids = items.rows.map((r) => r.id);
+    await client.query(
+      `UPDATE accessories SET asset_id = NULL, attached_at = NULL, status_id = $2
+       WHERE id = ANY($1::uuid[])`,
+      [ids, inStorageId],
+    );
+    await itemAudit(ids, "detached", "Returned to stock");
+  }
+
+  /** The asset's form sets one note for a type: it's written to every attached item of it. */
+  async function setNotes(typeId: number, notes: string | null) {
+    const changed = await client.query<{ id: string }>(
+      `UPDATE accessories SET notes = $3
+       WHERE asset_id = $1 AND type_id = $2 AND deleted_at IS NULL
+         AND notes IS DISTINCT FROM $3
+       RETURNING id`,
+      [assetId, typeId, notes],
+    );
+    if (changed.rows.length > 0) {
+      await client.query(
+        `INSERT INTO accessory_audit_log (accessory_id, action_type, field_name, new_value, asset_id, performed_by)
+         SELECT id, 'updated', 'notes', $2, $3, $4 FROM unnest($1::uuid[]) AS id`,
+        [changed.rows.map((r) => r.id), notes, assetId, performedBy],
+      );
+    }
+  }
 
   const changes: AccessoryChange[] = [];
   for (const a of removed) {
-    await client.query(
-      `DELETE FROM asset_accessories WHERE asset_id = $1 AND accessory_id = $2`,
-      [assetId, a.accessoryId],
-    );
+    await detachToStock(a.accessoryId, null);
     await audit("accessory_removed", formatAccessory(a), null);
     changes.push({ kind: "removed", before: formatAccessory(a), after: null });
   }
   for (const a of added) {
-    await client.query(
-      `INSERT INTO asset_accessories (asset_id, accessory_id, quantity, notes, created_by)
-       VALUES ($1, $2, $3, $4, $5)`,
-      [assetId, a.accessoryId, a.quantity, a.notes, performedBy],
-    );
+    await attachFromStock(a.accessoryId, a.quantity, a.notes);
     const label = formatAccessory({ ...a, name: names.get(a.accessoryId)! });
     await audit("accessory_added", null, label);
     changes.push({ kind: "added", before: null, after: label });
   }
   for (const a of updated) {
     const before = currentById.get(a.accessoryId)!;
-    await client.query(
-      `UPDATE asset_accessories SET quantity = $3, notes = $4
-       WHERE asset_id = $1 AND accessory_id = $2`,
-      [assetId, a.accessoryId, a.quantity, a.notes],
-    );
+    const delta = a.quantity - before.quantity;
+    if (delta > 0) await attachFromStock(a.accessoryId, delta, a.notes);
+    if (delta < 0) await detachToStock(a.accessoryId, -delta);
+    if ((before.notes ?? null) !== (a.notes ?? null)) {
+      await setNotes(a.accessoryId, a.notes);
+    }
     const from = formatAccessory(before);
     const to = formatAccessory({ ...a, name: before.name });
     await audit("accessory_updated", from, to);

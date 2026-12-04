@@ -323,8 +323,8 @@ export function AccessoriesManager({
         description={
           <>
             This will permanently delete <strong>{deleting?.name}</strong>. An
-            accessory that has ever been attached to an asset can&apos;t be
-            deleted; retire it instead.
+            accessory with items on record can&apos;t be deleted; retire it
+            instead.
           </>
         }
         confirmLabel="Delete"

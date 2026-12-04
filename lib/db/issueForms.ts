@@ -442,9 +442,12 @@ const CONTEXT_SQL = `SELECT a.id, a.asset_tag, a.name, a.model_number, a.serial_
   LEFT JOIN users u ON u.id = a.assigned_user_id
   WHERE a.id = $1 AND a.deleted_at IS NULL`;
 
-const ACCESSORIES_SQL = `SELECT x.name, aa.quantity, aa.notes
-  FROM asset_accessories aa JOIN accessories x ON x.id = aa.accessory_id
-  WHERE aa.asset_id = $1 ORDER BY x.sort_order, x.name`;
+/** The asset's attached items grouped by type, as frozen on the form ("Charger × 2"). */
+const ACCESSORIES_SQL = `SELECT t.name, count(*)::int AS quantity,
+    string_agg(DISTINCT x.notes, '; ') AS notes
+  FROM accessories x JOIN accessory_types t ON t.id = x.type_id
+  WHERE x.asset_id = $1 AND x.deleted_at IS NULL
+  GROUP BY t.id ORDER BY t.sort_order, t.name`;
 
 function issuedToName(ctx: ContextRow): string {
   return ctx.user_name ?? ctx.owner_name ?? "";
