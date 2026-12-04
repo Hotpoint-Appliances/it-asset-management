@@ -25,33 +25,34 @@ export function StatTile({
     <Card
       className={cn("h-full transition-colors", href && "hover:bg-muted/50")}
     >
-      {/* The number is pinned to the bottom of the tile, so a row of tiles keeps its numbers level
-          when some labels wrap to two lines and others do not. */}
-      <CardContent className="flex h-full items-center justify-between gap-3 p-5">
-        <div className="flex min-w-0 flex-col self-stretch">
-          <p className="text-muted-foreground text-xs font-medium tracking-wide uppercase">
+      {/* Two rows: label and icon on top, number (and any detail, bottom right) pinned to the
+          bottom, so a row of tiles keeps its numbers level when some labels wrap to two lines. */}
+      <CardContent className="flex h-full flex-col gap-3 p-5">
+        <div className="flex items-start justify-between gap-3">
+          <p className="text-muted-foreground min-w-0 text-xs font-medium tracking-wide uppercase">
             {label}
           </p>
-          {/* The detail sits under the label, not the number, so it never pushes this tile's
-              number out of line with its neighbours'. */}
+          <div
+            className={cn(
+              "flex h-10 w-10 shrink-0 items-center justify-center rounded-lg",
+              tone === "default" && "bg-muted text-muted-foreground",
+              tone === "warning" && "bg-warning/15 text-warning",
+              tone === "danger" && "bg-destructive/15 text-destructive",
+            )}
+          >
+            <Icon weight="bold" className="h-5 w-5" />
+          </div>
+        </div>
+        {/* Wraps (detail under the number) only when a tile is too narrow for both. */}
+        <div className="mt-auto flex flex-wrap items-baseline justify-between gap-x-3">
+          <p className="text-3xl font-semibold tracking-tight tabular-nums">
+            {value.toLocaleString("en-KE")}
+          </p>
           {detail && (
             <p className="text-muted-foreground text-xs tabular-nums">
               {detail}
             </p>
           )}
-          <p className="mt-auto pt-1 text-3xl font-semibold tracking-tight tabular-nums">
-            {value.toLocaleString("en-KE")}
-          </p>
-        </div>
-        <div
-          className={cn(
-            "flex h-10 w-10 shrink-0 items-center justify-center rounded-lg",
-            tone === "default" && "bg-muted text-muted-foreground",
-            tone === "warning" && "bg-warning/15 text-warning",
-            tone === "danger" && "bg-destructive/15 text-destructive",
-          )}
-        >
-          <Icon weight="bold" className="h-5 w-5" />
         </div>
       </CardContent>
     </Card>

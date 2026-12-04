@@ -1,5 +1,5 @@
 import {
-  CheckCircleIcon,
+  ArchiveIcon,
   PackageIcon,
   ShieldWarningIcon,
   WarningIcon,
@@ -27,7 +27,7 @@ export function DashboardSkeleton() {
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
         <StatTileSkeleton label="Total assets" icon={PackageIcon} />
-        <StatTileSkeleton label="In service" icon={CheckCircleIcon} />
+        <StatTileSkeleton label="In storage" icon={ArchiveIcon} />
         <StatTileSkeleton label="In repair" icon={WrenchIcon} />
         <StatTileSkeleton label="Needs attention" icon={WarningIcon} />
         {/* The warranty label carries the configured window, so it's data. */}
@@ -65,22 +65,20 @@ function StatTileSkeleton({
 }) {
   return (
     <Card className="h-full">
-      <CardContent className="flex h-full items-center justify-between gap-3 p-5">
-        <div className="flex min-w-0 flex-col self-stretch">
+      <CardContent className="flex h-full flex-col gap-3 p-5">
+        <div className="flex items-start justify-between gap-3">
           {label ? (
-            <p className="text-muted-foreground text-xs font-medium tracking-wide uppercase">
+            <p className="text-muted-foreground min-w-0 text-xs font-medium tracking-wide uppercase">
               {label}
             </p>
           ) : (
-            <Skeleton className="my-0.5 h-3 w-36" />
+            <Skeleton className="my-0.5 h-3 w-24" />
           )}
-          <div className="mt-auto pt-1">
-            <Skeleton className="h-9 w-16" />
+          <div className="bg-muted text-muted-foreground flex h-10 w-10 shrink-0 items-center justify-center rounded-lg">
+            <Icon weight="bold" className="h-5 w-5" />
           </div>
         </div>
-        <div className="bg-muted text-muted-foreground flex h-10 w-10 shrink-0 items-center justify-center rounded-lg">
-          <Icon weight="bold" className="h-5 w-5" />
-        </div>
+        <Skeleton className="mt-auto h-9 w-16" />
       </CardContent>
     </Card>
   );
@@ -93,9 +91,9 @@ function DonutSkeleton({ title }: { title: string }) {
       <CardHeader className="pb-3">
         <CardTitle className="text-base">{title}</CardTitle>
       </CardHeader>
-      <CardContent className="flex flex-col items-center gap-4 pt-0 sm:flex-row lg:flex-col xl:flex-row">
+      <CardContent className="flex flex-col items-center gap-4 pt-0">
         <div className="border-muted h-36 w-36 shrink-0 animate-pulse rounded-full border-[24px]" />
-        <ul className="flex w-full flex-col gap-1">
+        <ul className="grid w-full gap-x-6 gap-y-1 sm:grid-cols-2 lg:grid-cols-1">
           {NAME_WIDTHS.map((width, i) => (
             <li key={i} className="flex items-center gap-2 py-1">
               <Skeleton className="h-2.5 w-2.5 rounded-full" />
