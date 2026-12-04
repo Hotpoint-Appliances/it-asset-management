@@ -48,7 +48,7 @@ const ACCESS: {
     viewer: "no",
   },
   {
-    task: "Issue equipment forms",
+    task: "Issue equipment forms; the issue forms dashboard and register",
     admin: "yes",
     manager: "yes",
     viewer: "no",

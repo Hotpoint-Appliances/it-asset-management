@@ -231,7 +231,7 @@ export async function getIssueForm(
 
 /** A pending form past its link expiry reads as expired here, before the nightly check writes it,
  * so the register's status filter and counts never show a dead link as pending. */
-const EFFECTIVE_STATUS = `(CASE WHEN f.status = 'pending' AND f.expires_at <= now() THEN 'expired' ELSE f.status END)`;
+export const EFFECTIVE_STATUS = `(CASE WHEN f.status = 'pending' AND f.expires_at <= now() THEN 'expired' ELSE f.status END)`;
 
 const REGISTER_FROM = `${FORM_FROM} JOIN assets a ON a.id = f.asset_id`;
 

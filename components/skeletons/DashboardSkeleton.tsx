@@ -1,13 +1,19 @@
 import {
   ArchiveIcon,
+  CheckCircleIcon,
+  ClockIcon,
+  HourglassIcon,
   PackageIcon,
   ShieldWarningIcon,
+  TimerIcon,
+  WarningCircleIcon,
   WarningIcon,
   WrenchIcon,
 } from "@phosphor-icons/react/ssr";
 import type { Icon as PhosphorIcon } from "@phosphor-icons/react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/Card";
 import { Skeleton } from "@/components/ui/Skeleton";
+import { DashboardTabs } from "@/components/dashboard/DashboardTabs";
 import { cn } from "@/lib/utils";
 import {
   PageHeaderSkeleton,
@@ -19,11 +25,7 @@ import {
 export function DashboardSkeleton() {
   return (
     <div className="flex flex-col gap-6">
-      <PageHeaderSkeleton
-        title="Dashboard"
-        align="start"
-        actions={<RefreshButtonSkeleton />}
-      />
+      <DashboardHeaderSkeleton />
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
         <StatTileSkeleton label="Total assets" icon={PackageIcon} />
@@ -42,7 +44,7 @@ export function DashboardSkeleton() {
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
         <BarBreakdownSkeleton title="Assets by location" />
-        <TrendSkeleton />
+        <TrendSkeleton title="Added vs disposed" />
       </div>
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
@@ -68,7 +70,7 @@ function StatTileSkeleton({
       <CardContent className="flex h-full flex-col gap-3 p-5">
         <div className="flex items-start justify-between gap-3">
           {label ? (
-            <p className="text-muted-foreground min-w-0 text-xs font-medium tracking-wide uppercase">
+            <p className="text-muted-foreground min-w-0 text-xs font-medium tracking-wide break-words uppercase">
               {label}
             </p>
           ) : (
@@ -107,12 +109,55 @@ function DonutSkeleton({ title }: { title: string }) {
   );
 }
 
-function TrendSkeleton() {
+/** The page header plus the real tab bar (it renders from the session, no data needed). */
+function DashboardHeaderSkeleton() {
+  return (
+    <div className="flex flex-col gap-4">
+      <PageHeaderSkeleton
+        title="Dashboard"
+        align="start"
+        actions={<RefreshButtonSkeleton />}
+      />
+      <DashboardTabs />
+    </div>
+  );
+}
+
+/** Mirrors app/(dashboard)/dashboard/issue-forms/page.tsx: five tiles, the status donut and
+ * trend, then the pending, disputes and department cards. */
+export function IssueFormsDashboardSkeleton() {
+  return (
+    <div className="flex flex-col gap-6">
+      <DashboardHeaderSkeleton />
+
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
+        <StatTileSkeleton label="Awaiting signature" icon={HourglassIcon} />
+        <StatTileSkeleton label="Signed this month" icon={CheckCircleIcon} />
+        <StatTileSkeleton label="Disputed" icon={WarningCircleIcon} />
+        <StatTileSkeleton label="Expired links" icon={ClockIcon} />
+        <StatTileSkeleton label="Median time to sign" icon={TimerIcon} />
+      </div>
+
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+        <DonutSkeleton title="Forms by status" />
+        <TrendSkeleton title="Issued vs signed" />
+      </div>
+
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+        <ListCardSkeleton title="Waiting longest to sign" rows={4} />
+        <ListCardSkeleton title="Open disputes" rows={3} />
+        <BarBreakdownSkeleton title="Forms by department" />
+      </div>
+    </div>
+  );
+}
+
+function TrendSkeleton({ title }: { title: string }) {
   return (
     <Card className="lg:col-span-2">
       <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-x-4 gap-y-2 pb-3">
         <div className="flex flex-col gap-1.5">
-          <CardTitle className="text-base">Added vs disposed</CardTitle>
+          <CardTitle className="text-base">{title}</CardTitle>
           <p className="text-muted-foreground text-xs">Last 12 months</p>
         </div>
         <Skeleton className="h-5 w-48" />

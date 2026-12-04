@@ -17,6 +17,7 @@ import {
   listMonthlyMovement,
 } from "@/lib/db/dashboard";
 import { getWarrantyWindows } from "@/lib/db/systemSettings";
+import { DashboardTabs } from "@/components/dashboard/DashboardTabs";
 import { StatTile } from "@/components/dashboard/StatTile";
 import {
   BarBreakdown,
@@ -111,16 +112,19 @@ export default async function DashboardPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex items-start justify-between gap-2">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Dashboard</h1>
-          <p className="text-muted-foreground text-sm">
-            {session.roleName === "viewer"
-              ? "Fleet overview for your department."
-              : "Fleet overview across all departments."}
-          </p>
+      <div className="flex flex-col gap-4">
+        <div className="flex items-start justify-between gap-2">
+          <div>
+            <h1 className="text-2xl font-semibold tracking-tight">Dashboard</h1>
+            <p className="text-muted-foreground text-sm">
+              {session.roleName === "viewer"
+                ? "Fleet overview for your department."
+                : "Fleet overview across all departments."}
+            </p>
+          </div>
+          <RefreshButton />
         </div>
-        <RefreshButton />
+        <DashboardTabs />
       </div>
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">

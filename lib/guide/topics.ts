@@ -466,6 +466,20 @@ export const guideTopics: GuideTopic[] = [
         ],
       },
       {
+        id: "issue-forms-dashboard",
+        title: "Issue forms on the dashboard",
+        who: MANAGERS,
+        intro:
+          "Admins and asset managers see two tabs under the dashboard heading: **Assets** and **Issue forms**. The **Issue forms** tab shows:",
+        notes: [
+          "**Awaiting signature**, **Disputed** and **Expired links**: click one to open those forms in the issue forms register. **Awaiting signature** also counts forms whose email failed.",
+          "**Signed this month**, with last month's count beside it.",
+          "**Median time to sign**: from raising a form to its signature, over the last 12 months, and how many were signed before the first reminder (3 days).",
+          "Forms by status, forms issued vs signed per month, and forms by department (voided and superseded forms left out).",
+          "**Waiting longest to sign** lists pending forms, oldest first, with their reminders; **Open disputes** lists disputed forms not yet replaced, with the reason given. Click a row to open the form.",
+        ],
+      },
+      {
         id: "reports",
         title: "Excel reports",
         intro: "Open **Reports** and download any of these:",

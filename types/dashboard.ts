@@ -77,3 +77,45 @@ export interface MonthlyMovement {
   added: number;
   disposed: number;
 }
+
+/** Issue forms raised and signed in one calendar month ("YYYY-MM"). */
+export interface MonthlyIssueForms {
+  month: string;
+  issued: number;
+  signed: number;
+}
+
+/** How quickly recipients sign, over forms signed in the last 12 months. */
+export interface TimeToSign {
+  signedCount: number;
+  /** Days from the form being raised to it being signed; null when nothing was signed. */
+  medianDays: number | null;
+  averageDays: number | null;
+  /** Signed before the first reminder went out. */
+  beforeReminderCount: number;
+  firstReminderDays: number;
+}
+
+/** A pending form, oldest first: the ones most worth chasing. */
+export interface PendingIssueFormItem {
+  id: string;
+  assetId: string;
+  formNumber: string;
+  assetTag: string;
+  issuedToName: string;
+  createdAt: string;
+  expiresAt: string;
+  reminderCount: number;
+  emailFailed: boolean;
+}
+
+/** A form the recipient disputed that hasn't been replaced yet. */
+export interface DisputedIssueFormItem {
+  id: string;
+  assetId: string;
+  formNumber: string;
+  assetTag: string;
+  issuedToName: string;
+  disputeReason: string | null;
+  disputedAt: string;
+}
