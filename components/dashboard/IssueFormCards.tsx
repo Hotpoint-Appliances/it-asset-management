@@ -55,7 +55,7 @@ export function PendingFormsCard({
                     <span className="block truncate font-medium">
                       {form.issuedToName}
                     </span>
-                    <span className="text-muted-foreground block truncate text-xs">
+                    <span className="text-muted-foreground block text-xs">
                       {form.formNumber} · {form.assetTag} · raised{" "}
                       {formatRelativeTime(form.createdAt)}
                       {form.reminderCount > 0 &&
@@ -108,7 +108,7 @@ export function DisputedFormsCard({
                     <span className="block truncate font-medium">
                       {form.issuedToName}
                     </span>
-                    <span className="text-muted-foreground block truncate text-xs">
+                    <span className="text-muted-foreground block text-xs">
                       {form.formNumber} · {form.assetTag} · disputed{" "}
                       {formatRelativeTime(form.disputedAt)}
                     </span>
