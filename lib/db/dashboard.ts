@@ -71,7 +71,7 @@ export async function getFleetOverview(
   const disposed = byStatus.find((s) => s.name === "disposed")?.count ?? 0;
   return {
     total,
-    inService: total - disposed,
+    disposed,
     byStatus,
     byCategory: toCounts(category.rows),
     byDepartment: toCounts(department.rows),

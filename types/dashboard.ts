@@ -7,8 +7,8 @@ export interface CountByName {
 export interface FleetOverview {
   /** Every non-deleted asset, disposed included. */
   total: number;
-  /** Total minus disposed: the assets still on the books. */
-  inService: number;
+  /** Disposed assets, shown apart from the rest of the fleet. */
+  disposed: number;
   byStatus: CountByName[];
   /** Disposed assets are excluded from the breakdowns below. */
   byCategory: CountByName[];

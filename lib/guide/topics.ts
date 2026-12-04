@@ -458,7 +458,8 @@ export const guideTopics: GuideTopic[] = [
         id: "dashboard",
         title: "The dashboard",
         notes: [
-          "Totals by status, category, department and location.",
+          "**Total assets** counts the assets still in the fleet, with disposed assets shown apart (**+ N disposed**). **In storage** counts assets ready to issue.",
+          "Totals by status, category, department and location. Click a card or a bar to open the matching assets.",
           "Assets added and disposed per month, asset age and refresh due.",
           "Assets in repair, warranties expiring soon and recent activity.",
           "Viewers see their own department only. **Refresh** reloads the figures.",

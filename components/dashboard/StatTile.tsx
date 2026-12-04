@@ -9,11 +9,14 @@ export function StatTile({
   label,
   value,
   icon: Icon,
+  detail,
   href,
   tone = "default",
 }: {
   label: string;
   value: number;
+  /** A secondary count shown small after the number, e.g. "+ 37 disposed". */
+  detail?: string;
   icon: PhosphorIcon;
   href?: string;
   tone?: "default" | "warning" | "danger";
@@ -29,6 +32,13 @@ export function StatTile({
           <p className="text-muted-foreground text-xs font-medium tracking-wide uppercase">
             {label}
           </p>
+          {/* The detail sits under the label, not the number, so it never pushes this tile's
+              number out of line with its neighbours'. */}
+          {detail && (
+            <p className="text-muted-foreground text-xs tabular-nums">
+              {detail}
+            </p>
+          )}
           <p className="mt-auto pt-1 text-3xl font-semibold tracking-tight tabular-nums">
             {value.toLocaleString("en-KE")}
           </p>

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import {
-  CheckCircleIcon,
+  ArchiveIcon,
   PackageIcon,
   ShieldWarningIcon,
   WarningIcon,
@@ -36,7 +36,7 @@ import { RefreshButton } from "@/components/shared/RefreshButton";
 export const metadata: Metadata = {
   title: "Dashboard",
   description:
-    "Asset totals by status, category, department and location, assets added vs disposed per month, asset age and refresh due, assets in repair, warranties expiring soon and recent activity.",
+    "Asset totals (disposed shown apart), assets in storage, totals by status, category, department and location, assets added vs disposed per month, asset age and refresh due, assets in repair, warranties expiring soon and recent activity.",
 };
 
 /** Donut color per status, defined once here (like lib/badgeVariants.ts for badges) as theme
@@ -72,6 +72,12 @@ export default async function DashboardPage() {
 
   const inRepair =
     overview.byStatus.find((s) => s.name === "in_repair")?.count ?? 0;
+  // The headline total leaves disposed assets out, like the category, department and location
+  // breakdowns, so it links to the same set: every status but disposed.
+  const fleetStatusIds = overview.byStatus
+    .filter((s) => s.name !== "disposed")
+    .map((s) => s.id);
+  const inStorage = overview.byStatus.find((s) => s.name === "in_storage");
   const needsAttentionStatuses = overview.byStatus.filter((s) =>
     NEEDS_ATTENTION_STATUSES.has(statusKey(s.name)),
   );
@@ -120,14 +126,20 @@ export default async function DashboardPage() {
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
         <StatTile
           label="Total assets"
-          value={overview.total}
+          value={overview.total - overview.disposed}
+          detail={
+            overview.disposed > 0
+              ? `+ ${overview.disposed.toLocaleString("en-KE")} disposed`
+              : undefined
+          }
           icon={PackageIcon}
-          href="/assets"
+          href={`/assets?statusId=${fleetStatusIds.join(",")}`}
         />
         <StatTile
-          label="In service"
-          value={overview.inService}
-          icon={CheckCircleIcon}
+          label="In storage"
+          value={inStorage?.count ?? 0}
+          icon={ArchiveIcon}
+          href={inStorage ? `/assets?statusId=${inStorage.id}` : undefined}
         />
         <StatTile
           label="In repair"
