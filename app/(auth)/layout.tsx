@@ -47,14 +47,11 @@ export default function AuthLayout({ children }: { children: ReactNode }) {
             </Link>
           </div>
           <div className="flex flex-1 flex-col justify-center gap-8 px-12 pb-16 xl:px-16">
-            <div className="flex flex-col gap-4">
+            <div className="flex flex-col gap-2">
               <p className="text-primary text-sm font-medium">
                 Hotpoint Appliances · ICT department
               </p>
-              <h2 className="max-w-lg text-3xl font-bold tracking-tight xl:text-4xl">
-                The register of every laptop, desktop and phone we own.
-              </h2>
-              <p className="text-muted-foreground max-w-md text-base">
+              <p className="max-w-md text-lg font-medium xl:text-xl">
                 Sign in to look up an asset, see who it&apos;s issued to, and
                 follow its history from purchase to disposal.
               </p>
