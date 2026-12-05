@@ -199,8 +199,18 @@ export default async function DashboardPage() {
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
         <LifecycleCard data={lifecycle} />
-        <WarrantyExpiringCard items={warranty} windows={windows} />
-        <InRepairCard items={repairs} />
+        <WarrantyExpiringCard
+          items={warranty}
+          windows={windows}
+          counts={warrantyCounts}
+        />
+        <InRepairCard
+          items={repairs}
+          total={inRepair}
+          href={
+            inRepairStatus ? `/assets?statusId=${inRepairStatus.id}` : undefined
+          }
+        />
       </div>
 
       <RecentActivityCard items={activity} />

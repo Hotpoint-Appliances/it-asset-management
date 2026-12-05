@@ -4,14 +4,25 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
 import { formatRelativeTime } from "@/lib/format";
 import type { AssetInRepairItem } from "@/types/dashboard";
+import { ViewAll } from "./ListFooter";
 
-export function InRepairCard({ items }: { items: AssetInRepairItem[] }) {
+/** The most recent in-repair assets; `total` (the "In repair" tile's count) adds a "View all" link
+ * to the assets list filtered to `href` when the list is cut short. */
+export function InRepairCard({
+  items,
+  total,
+  href,
+}: {
+  items: AssetInRepairItem[];
+  total: number;
+  href?: string;
+}) {
   return (
     <Card>
       <CardHeader className="pb-3">
         <CardTitle className="text-base">Assets in repair</CardTitle>
       </CardHeader>
-      <CardContent className="pt-0">
+      <CardContent className="flex flex-col pt-0">
         {items.length === 0 ? (
           <div className="text-muted-foreground flex items-center gap-2 text-sm">
             <WrenchIcon weight="bold" className="h-4 w-4" />
@@ -49,6 +60,7 @@ export function InRepairCard({ items }: { items: AssetInRepairItem[] }) {
             ))}
           </ul>
         )}
+        {href && total > items.length && <ViewAll href={href} total={total} />}
       </CardContent>
     </Card>
   );

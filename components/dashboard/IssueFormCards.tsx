@@ -3,6 +3,7 @@ import { CheckCircleIcon, WarningCircleIcon } from "@phosphor-icons/react/ssr";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
 import { formatRelativeTime } from "@/lib/format";
+import { ViewAll } from "./ListFooter";
 import type {
   DisputedIssueFormItem,
   PendingIssueFormItem,
@@ -13,18 +14,6 @@ const ROW_LINK =
 
 function formHref(form: { assetId: string; id: string }) {
   return `/assets/${form.assetId}/issue-forms/${form.id}`;
-}
-
-/** "View all 12" under a list that shows only its first few rows. */
-function ViewAll({ href, total }: { href: string; total: number }) {
-  return (
-    <Link
-      href={href}
-      className="text-primary focus-visible:ring-ring mt-2 self-start rounded-sm text-sm font-medium hover:underline focus-visible:ring-2 focus-visible:outline-none"
-    >
-      View all {total.toLocaleString("en-KE")}
-    </Link>
-  );
 }
 
 /** Pending forms whose link still works, longest waiting first: who to chase. */
