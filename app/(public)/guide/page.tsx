@@ -48,7 +48,7 @@ const ACCESS: {
     viewer: "no",
   },
   {
-    task: "Receive, import, edit and track accessory stock",
+    task: "Receive, import, edit and export accessory stock; the accessories register",
     admin: "yes",
     manager: "yes",
     viewer: "no",

@@ -24,6 +24,7 @@ import {
 } from "@/components/ui/Table";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { MultiSelectFilter } from "@/components/shared/MultiSelectFilter";
+import { DownloadButton } from "@/components/shared/DownloadButton";
 import { RefreshButton } from "@/components/shared/RefreshButton";
 import { SortableHead } from "@/components/shared/SortableHead";
 import { useRouteLoadingRouter } from "@/lib/hooks/useRouteLoadingRouter";
@@ -177,6 +178,13 @@ export function AccessoriesList({
       ? `/accessories/receive?type=${selectedTypes[0]}`
       : "/accessories/receive";
 
+  // The register export takes this page's filters (minus pagination), so what downloads is the
+  // filtered set on screen, all pages of it.
+  const exportParams = new URLSearchParams(searchParams.toString());
+  exportParams.delete("page");
+  exportParams.delete("pageSize");
+  const exportHref = `/api/reports/accessories${exportParams.size ? `?${exportParams.toString()}` : ""}`;
+
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -189,6 +197,9 @@ export function AccessoriesList({
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <RefreshButton />
+          <DownloadButton href={exportHref} variant="outline">
+            Export
+          </DownloadButton>
           <Button variant="outline" asChild>
             <Link href="/accessories/import" aria-label="Import accessories">
               <UploadSimpleIcon weight="bold" className="h-4 w-4" />

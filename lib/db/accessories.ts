@@ -141,19 +141,23 @@ function whereSql(
   return { sql: clauses.join(" AND "), params };
 }
 
-export async function listAccessoryItems(
-  filters: AccessoryFilters,
-  limit: number,
-  offset: number,
-): Promise<{ items: AccessoryItem[]; total: number }> {
-  const { sql, params } = whereSql(filters);
-  const order = filters.sort
+function orderSql(filters: AccessoryFilters): string {
+  return filters.sort
     ? SORT_SQL[filters.sort.key].replaceAll(
         "{dir}",
         filters.sort.dir === "desc" ? "DESC" : "ASC",
       )
     : // Newest first: what was just received is what you're looking for.
       "i.created_at DESC, length(i.tag) DESC, i.tag DESC";
+}
+
+export async function listAccessoryItems(
+  filters: AccessoryFilters,
+  limit: number,
+  offset: number,
+): Promise<{ items: AccessoryItem[]; total: number }> {
+  const { sql, params } = whereSql(filters);
+  const order = orderSql(filters);
   const [rows, count] = await Promise.all([
     query<AccessoryItemRow>(
       `${SELECT_SQL} WHERE ${sql} ORDER BY ${order}
@@ -169,6 +173,18 @@ export async function listAccessoryItems(
     items: rows.rows.map(mapItem),
     total: Number(count.rows[0].count),
   };
+}
+
+/** Every item matching the filters, in the list's order: the accessories register export. */
+export async function listAccessoryRegister(
+  filters: AccessoryFilters,
+): Promise<AccessoryItem[]> {
+  const { sql, params } = whereSql(filters);
+  const rows = await query<AccessoryItemRow>(
+    `${SELECT_SQL} WHERE ${sql} ORDER BY ${orderSql(filters)}`,
+    params,
+  );
+  return rows.rows.map(mapItem);
 }
 
 /** The availability chips' counts, under every other filter. */

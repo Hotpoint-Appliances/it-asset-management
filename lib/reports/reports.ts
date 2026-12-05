@@ -8,6 +8,12 @@ import {
   type AuditExportFilters,
 } from "@/lib/db/reports";
 import { listIssueForms } from "@/lib/db/issueForms";
+import {
+  listAccessoryFilterOptions,
+  listAccessoryRegister,
+} from "@/lib/db/accessories";
+import { listAccessoryTypes } from "@/lib/db/accessoryTypes";
+import type { AccessoryFilters } from "@/lib/accessories/register";
 import { ISSUE_FORM_STATUS_LABELS } from "@/lib/issueForms/rules";
 import type { IssueFormFilters } from "@/lib/issueForms/register";
 import { computeStraightLine } from "./depreciation";
@@ -362,6 +368,131 @@ export async function buildIssueFormRegisterWorkbook(
     [
       "Equipment issue forms",
       `Generated ${todayIso()} · ${items.length} form${items.length === 1 ? "" : "s"}${active.length ? ` · ${active.join(" · ")}` : ""}`,
+    ],
+  );
+  return workbook;
+}
+
+/** The accessories register: every item matching the /accessories filters (the list's Export,
+ * or all of them from Reports), plus a "Stock by type" sheet across the whole catalog. */
+export async function buildAccessoryRegisterWorkbook(
+  filters: AccessoryFilters,
+) {
+  const [items, types, options] = await Promise.all([
+    listAccessoryRegister(filters),
+    listAccessoryTypes(),
+    listAccessoryFilterOptions(),
+  ]);
+  const names = (
+    list: { id: number; name: string }[],
+    ids: number[],
+    lookupName = false,
+  ) =>
+    list
+      .filter((o) => ids.includes(o.id))
+      .map((o) => (lookupName ? lookupCell(o.name) : o.name))
+      .join(", ");
+  const active = [
+    filters.availability === "in_stock" && "In stock",
+    filters.availability === "attached" && "On an asset",
+    filters.typeIds.length && `Type: ${names(options.types, filters.typeIds)}`,
+    filters.statusIds.length &&
+      `Status: ${names(options.statuses, filters.statusIds, true)}`,
+    filters.conditionIds.length &&
+      `Condition: ${names(options.conditions, filters.conditionIds, true)}`,
+    filters.vendorIds.length &&
+      `Vendor: ${names(options.vendors, filters.vendorIds)}`,
+    filters.search && `Search: "${filters.search}"`,
+  ].filter(Boolean);
+
+  const workbook = createWorkbook();
+  addSheet(
+    workbook,
+    "Accessories",
+    [
+      { header: "Tag", key: "tag", width: 13 },
+      { header: "Type", key: "typeName", width: 20 },
+      { header: "Serial number", key: "serialNumber", width: 20 },
+      { header: "Status", key: "statusName", width: 12 },
+      { header: "Condition", key: "conditionName", width: 12 },
+      { header: "In stock", key: "inStock", width: 10 },
+      { header: "Asset tag", key: "assetTag", width: 18 },
+      { header: "Asset name", key: "assetName", width: 26 },
+      {
+        header: "Added to asset",
+        key: "attachedAt",
+        width: 18,
+        numFmt: DATETIME_FORMAT,
+      },
+      { header: "Vendor", key: "vendorName", width: 20 },
+      { header: "Invoice number", key: "invoiceNumber", width: 18 },
+      {
+        header: "Purchase date",
+        key: "purchaseDate",
+        width: 14,
+        numFmt: DATE_FORMAT,
+      },
+      {
+        header: "Unit cost",
+        key: "purchaseCost",
+        width: 16,
+        numFmt: KES_FORMAT,
+      },
+      {
+        header: "Warranty expiry",
+        key: "warrantyExpiry",
+        width: 15,
+        numFmt: DATE_FORMAT,
+      },
+      { header: "Notes", key: "notes", width: 32 },
+      { header: "Received by", key: "createdByName", width: 20 },
+      {
+        header: "Received",
+        key: "createdAt",
+        width: 18,
+        numFmt: DATETIME_FORMAT,
+      },
+    ],
+    items.map((i) => ({
+      ...i,
+      statusName: lookupCell(i.statusName),
+      conditionName: lookupCell(i.conditionName),
+      inStock: i.inStock ? "Yes" : "No",
+      attachedAt: dateTimeCell(i.attachedAt),
+      purchaseDate: dateCell(i.purchaseDate),
+      warrantyExpiry: dateCell(i.warrantyExpiry),
+      createdAt: dateTimeCell(i.createdAt),
+    })),
+    [
+      "Accessories register",
+      `Generated ${todayIso()} · ${items.length} item${items.length === 1 ? "" : "s"}${active.length ? ` · ${active.join(" · ")}` : ""}`,
+    ],
+  );
+  addSheet(
+    workbook,
+    "Stock by type",
+    [
+      { header: "Type", key: "name", width: 22 },
+      { header: "Active", key: "active", width: 9 },
+      { header: "In stock", key: "inStock", width: 10 },
+      { header: "On an asset", key: "attached", width: 12 },
+      { header: "Reorder level", key: "reorderLevel", width: 14 },
+      { header: "Low", key: "low", width: 8 },
+    ],
+    types.map((t) => ({
+      name: t.name,
+      active: t.isActive ? "Yes" : "Retired",
+      inStock: t.inStock,
+      attached: t.attached,
+      reorderLevel: t.reorderLevel,
+      low:
+        t.isActive && t.reorderLevel !== null && t.inStock <= t.reorderLevel
+          ? "Low"
+          : null,
+    })),
+    [
+      "Stock by type",
+      `Generated ${todayIso()} · every type, whatever the filters · In stock: in storage, not on an asset and not in bad or worse condition`,
     ],
   );
   return workbook;
