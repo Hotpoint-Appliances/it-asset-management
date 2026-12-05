@@ -20,7 +20,7 @@ export function InRepairCard({ items }: { items: AssetInRepairItem[] }) {
         ) : (
           <ul className="divide-border flex flex-col divide-y">
             {items.map((item) => (
-              <li key={item.maintenanceId}>
+              <li key={item.assetId}>
                 <Link
                   href={`/assets/${item.assetId}`}
                   className="hover:bg-muted/50 focus-visible:ring-ring -mx-2 flex items-center justify-between gap-3 rounded-md px-2 py-2 text-sm focus-visible:ring-2 focus-visible:outline-none"
@@ -32,12 +32,18 @@ export function InRepairCard({ items }: { items: AssetInRepairItem[] }) {
                     <span className="text-muted-foreground block truncate text-xs">
                       {item.assetTag}
                       {item.vendorName ? ` · ${item.vendorName}` : ""} · started{" "}
-                      {formatRelativeTime(item.startedAt)}
+                      {formatRelativeTime(item.since)}
                     </span>
                   </span>
-                  <Badge variant="warning" className="shrink-0 capitalize">
-                    {item.maintenanceType}
-                  </Badge>
+                  {item.maintenanceType ? (
+                    <Badge variant="warning" className="shrink-0 capitalize">
+                      {item.maintenanceType}
+                    </Badge>
+                  ) : (
+                    <Badge variant="neutral" className="shrink-0">
+                      No record
+                    </Badge>
+                  )}
                 </Link>
               </li>
             ))}

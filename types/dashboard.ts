@@ -37,14 +37,16 @@ export interface RecentActivityItem {
   performedAt: string;
 }
 
+/** An asset whose status is in_repair, with its open maintenance record if there is one. */
 export interface AssetInRepairItem {
-  maintenanceId: number;
   assetId: string;
   assetTag: string;
   assetName: string;
-  maintenanceType: string;
+  /** Null when no maintenance record is in progress. */
+  maintenanceType: string | null;
   vendorName: string | null;
-  startedAt: string;
+  /** When the asset last moved into in_repair. */
+  since: string;
 }
 
 /** Non-disposed assets bucketed by age since purchase, plus the refresh outlook from each

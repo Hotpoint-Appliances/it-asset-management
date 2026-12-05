@@ -71,8 +71,9 @@ export default async function DashboardPage() {
       listMonthlyMovement(session),
     ]);
 
-  const inRepair =
-    overview.byStatus.find((s) => s.name === "in_repair")?.count ?? 0;
+  // The tile and the "Assets in repair" card both mean assets whose status is in_repair.
+  const inRepairStatus = overview.byStatus.find((s) => s.name === "in_repair");
+  const inRepair = inRepairStatus?.count ?? 0;
   // The headline total leaves disposed assets out, like the category, department and location
   // breakdowns, so it links to the same set: every status but disposed.
   const fleetStatusIds = overview.byStatus
@@ -149,6 +150,9 @@ export default async function DashboardPage() {
           label="In repair"
           value={inRepair}
           icon={WrenchIcon}
+          href={
+            inRepairStatus ? `/assets?statusId=${inRepairStatus.id}` : undefined
+          }
           tone={inRepair > 0 ? "warning" : "default"}
         />
         <StatTile

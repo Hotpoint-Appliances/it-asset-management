@@ -167,36 +167,49 @@ export async function listRecentActivity(
   }));
 }
 
+/** Assets whose status is in_repair, the same set the dashboard's "In repair" tile counts, most
+ * recently sent to repair first. Each carries its open maintenance record, if one is in progress
+ * (an asset can be set to in_repair by hand, or a service can be under way without the status).
+ * `since` is when the asset last moved into in_repair, from the audit log, or when it was
+ * registered if it was created in that status. */
 export async function listAssetsInRepair(
   requester: AssetRequester,
   limit = 20,
 ): Promise<AssetInRepairItem[]> {
   const result = await query<{
-    maintenance_id: number;
     asset_id: string;
     asset_tag: string;
     asset_name: string;
-    maintenance_type: string;
+    maintenance_type: string | null;
     vendor_name: string | null;
-    started_at: Date | string;
+    since: Date | string;
   }>(
-    `SELECT m.id AS maintenance_id, a.id AS asset_id, a.asset_tag, a.name AS asset_name,
-            m.maintenance_type, v.name AS vendor_name, m.updated_at AS started_at
-     FROM asset_maintenance m
-     JOIN assets a ON a.id = m.asset_id
+    `SELECT a.id AS asset_id, a.asset_tag, a.name AS asset_name,
+            m.maintenance_type, v.name AS vendor_name,
+            COALESCE(
+              (SELECT max(l.performed_at) FROM asset_audit_log l
+               WHERE l.asset_id = a.id AND l.action_type = 'status_change'
+                 AND l.new_value = a.status_id::text),
+              a.created_at) AS since
+     FROM assets a
+     JOIN asset_statuses st ON st.id = a.status_id
+     LEFT JOIN LATERAL (
+       SELECT mm.maintenance_type, mm.vendor_id FROM asset_maintenance mm
+       WHERE mm.asset_id = a.id AND mm.status = 'in_progress'
+       ORDER BY (mm.maintenance_type = 'repair') DESC, mm.updated_at DESC LIMIT 1
+     ) m ON true
      LEFT JOIN vendors v ON v.id = m.vendor_id
-     WHERE m.status = 'in_progress' AND a.deleted_at IS NULL AND ${SCOPE}
-     ORDER BY m.updated_at DESC LIMIT $3`,
+     WHERE st.name = 'in_repair' AND a.deleted_at IS NULL AND ${SCOPE}
+     ORDER BY since DESC, a.asset_tag LIMIT $3`,
     [...scopeParams(requester), limit],
   );
   return result.rows.map((r) => ({
-    maintenanceId: r.maintenance_id,
     assetId: r.asset_id,
     assetTag: r.asset_tag,
     assetName: r.asset_name,
     maintenanceType: r.maintenance_type,
     vendorName: r.vendor_name,
-    startedAt: toIsoString(r.started_at)!,
+    since: toIsoString(r.since)!,
   }));
 }
 
