@@ -543,9 +543,10 @@ export const guideTopics: GuideTopic[] = [
         title: "The dashboard",
         notes: [
           "**Total assets** counts the assets still in the fleet, with disposed assets shown apart (**+ N disposed**). **In storage** counts assets ready to issue.",
-          "Totals by status, category, department and location. Click a card or a bar to open the matching assets.",
+          "Totals by status, category, department and location. Every category, department and location is listed, including those with no assets, and a long list scrolls inside its card. A location or category inside another is shown with its parent, e.g. **Sarit › Server Room**. Click a card or a bar to open the matching assets.",
           "Assets added and disposed per month, asset age and refresh due.",
-          "Assets in repair, warranties expiring soon and recent activity.",
+          "Assets in repair (every asset whose status is **In repair**, with its open repair or service if there is one), warranties expiring soon and recent activity.",
+          "A list that shows only its first few rows says so: **View all** opens the full list, or **Showing X of Y** gives the total.",
           "Viewers see their own department only. **Refresh** reloads the figures.",
         ],
       },
