@@ -13,7 +13,11 @@ import type {
 import type { RoleName } from "@/lib/auth/session";
 import type { AssetSort } from "@/lib/assetSort";
 import type { AssetAccessoryInput } from "@/types/accessory";
-import { syncAssetAccessories, type AccessoryChange } from "./assetAccessories";
+import {
+  accessoriesFollowAssetStatus,
+  syncAssetAccessories,
+  type AccessoryChange,
+} from "./assetAccessories";
 import { findExistingSerialNumbers } from "./assetImport";
 import { voidIssueFormAfterAssetChange, voidOpenIssueForm } from "./issueForms";
 
@@ -556,6 +560,7 @@ async function updateAssetInternal(
   inputOrMerge: AssetInput | ((before: Asset) => AssetInput),
   performedBy: string,
   note?: string | null,
+  accessoriesInHand?: string[],
 ): Promise<AssetChange | null> {
   const existingResult = await client.query<AssetRow>(
     `SELECT ${SELECT_COLUMNS} FROM assets WHERE id = $1 AND deleted_at IS NULL FOR UPDATE`,
@@ -629,13 +634,33 @@ async function updateAssetInternal(
 
   await voidIssueFormAfterAssetChange(client, before, after, performedBy);
 
-  return { before, after };
+  // Accessories follow the asset into and out of lost / stolen.
+  let accessoryChanges: AccessoryChange[] | undefined;
+  if (before.statusId !== after.statusId || accessoriesInHand?.length) {
+    const names = await client.query<{ id: number; name: string }>(
+      `SELECT id, name FROM asset_statuses WHERE id = ANY($1::int[])`,
+      [[before.statusId, after.statusId]],
+    );
+    const nameOf = (statusId: number) =>
+      names.rows.find((r) => r.id === statusId)?.name ?? "";
+    const changes = await accessoriesFollowAssetStatus(
+      client,
+      after,
+      nameOf(before.statusId),
+      nameOf(after.statusId),
+      performedBy,
+      accessoriesInHand,
+    );
+    if (changes.length > 0) accessoryChanges = changes;
+  }
+
+  return { before, after, accessoryChanges };
 }
 
 /** The row as the update's own `FOR UPDATE` read found it, and as written. Returned by every
  * asset write so the notification triggers diff against the locked pre-update state rather
  * than a separate, racy read. `accessoryChanges` is set when the same save also changed the
- * accessory list (the full edit). */
+ * accessory list (the full edit), or a lost / stolen report returned some to stock. */
 export interface AssetChange {
   before: Asset;
   after: Asset;
@@ -653,9 +678,15 @@ export async function updateAsset(
   return withTransaction(async (client) => {
     const change = await updateAssetInternal(client, id, input, performedBy);
     if (change && accessories) {
-      change.accessoryChanges =
-        (await syncAssetAccessories(client, id, accessories, performedBy)) ??
-        [];
+      change.accessoryChanges = [
+        ...(change.accessoryChanges ?? []),
+        ...((await syncAssetAccessories(
+          client,
+          id,
+          accessories,
+          performedBy,
+        )) ?? []),
+      ];
     }
     return change;
   });
@@ -670,6 +701,7 @@ async function patchAssetFields(
   patch: Partial<AssetInput> | ((before: Asset) => Partial<AssetInput>),
   performedBy: string,
   note?: string | null,
+  accessoriesInHand?: string[],
 ): Promise<AssetChange | null> {
   return withTransaction((client) =>
     updateAssetInternal(
@@ -681,6 +713,7 @@ async function patchAssetFields(
       }),
       performedBy,
       note,
+      accessoriesInHand,
     ),
   );
 }
@@ -803,12 +836,15 @@ export async function changeAssetStatus(
   performedBy: string,
   note?: string | null,
   conditionId?: number,
+  /** Into lost / stolen: the asset's accessories still in hand, returned to stock. */
+  accessoriesInHand?: string[],
 ): Promise<AssetChange | null> {
   return patchAssetFields(
     id,
     conditionId === undefined ? { statusId } : { statusId, conditionId },
     performedBy,
     note,
+    accessoriesInHand,
   );
 }
 

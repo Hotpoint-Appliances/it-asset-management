@@ -392,6 +392,7 @@ export function AssetDetail({
             currentConditionId={asset.conditionId}
             statuses={statuses}
             conditions={conditions}
+            accessories={accessories}
             open={activeDialog === "status"}
             onOpenChange={(open) => setActiveDialog(open ? "status" : null)}
           />

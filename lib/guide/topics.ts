@@ -419,6 +419,8 @@ export const guideTopics: GuideTopic[] = [
         notes: [
           "You can change the **Condition** in the same step, for example **Beyond repair** and **worse** together.",
           "A note is required when marking an asset lost or stolen.",
+          "Marking an asset lost or stolen lists its accessories under **Accessories still in hand**. Tick any you still have: they go back to stock. The rest are marked lost or stolen with the asset and stay on it.",
+          "When a lost or stolen asset is recovered (any status change except **Disposed**), the accessories lost with it become active again. If it's disposed instead, they're disposed of with it.",
           "**Disposed** isn't offered here. Use **Dispose** so the disposal is recorded properly.",
           "Lost, stolen and disposed assets can't have an issue form, and any open form is voided.",
         ],
@@ -489,7 +491,7 @@ export const guideTopics: GuideTopic[] = [
         steps: [
           "Open the asset and choose **Actions → Dispose**.",
           "Enter the disposal date, method (sold, scrapped, donated, lost, stolen or other), disposal value and notes, and attach supporting paperwork if you have it.",
-          "If the asset has accessories, choose what happens to them under **Accessories**: **Return to stock** (the default) puts them back in storage for other assets; **Dispose of with the asset** keeps them listed on the asset, marked disposed.",
+          "If the asset has accessories, choose what happens to them under **Accessories**: **Return to stock** (the default) puts them back in storage for other assets; **Dispose of with the asset** keeps them listed on the asset, marked disposed. Accessories lost or stolen with the asset are always disposed of with it.",
           "Confirm. You're recorded as the approver.",
         ],
         notes: [

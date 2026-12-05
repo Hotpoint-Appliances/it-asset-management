@@ -137,12 +137,14 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 /** Most items one asset can carry, a sanity bound for the editor's PUT. */
 export const MAX_ASSET_ITEMS = 200;
 
-/** The asset Accessories editor's PUT: the ids of every item that should be on the asset. */
+/** A list of item ids: the asset Accessories editor's PUT (every item that should be on the
+ * asset), or a lost / stolen report's items still in hand. */
 export function validateAssetAccessoryItems(
   value: unknown,
+  field = "itemIds",
 ): { success: true; data: string[] } | { success: false; error: string } {
   if (!Array.isArray(value)) {
-    return { success: false, error: "itemIds must be an array" };
+    return { success: false, error: `${field} must be an array` };
   }
   if (value.length > MAX_ASSET_ITEMS) {
     return {

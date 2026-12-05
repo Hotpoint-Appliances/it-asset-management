@@ -26,6 +26,7 @@ import { RequiredMark } from "@/components/shared/RequiredMark";
 import { FieldError } from "@/components/shared/FieldError";
 import { useFieldErrors } from "@/lib/hooks/useFieldErrors";
 import { todayIso } from "@/lib/format";
+import { formatLookupName } from "@/lib/badgeVariants";
 
 function errorMessage(err: unknown): string {
   if (axios.isAxiosError(err) && err.response?.data?.error)
@@ -34,6 +35,9 @@ function errorMessage(err: unknown): string {
 }
 
 const NO_ITEMS: AttachedAccessory[] = [];
+const MISSING = new Set(["lost", "stolen"]);
+const describe = (items: AttachedAccessory[]) =>
+  items.map((a) => `${a.tag} ${a.typeName}`).join(", ");
 
 const METHODS: { value: DisposalMethod; label: string }[] = [
   { value: "sold", label: "Sold" },
@@ -79,6 +83,9 @@ export function DisposalDialog({
   // Until they load (or if that fails) the field isn't shown and the server's default applies:
   // back to stock.
   const accessories = accessoriesProp ?? loaded.data ?? NO_ITEMS;
+  // Items lost or stolen with the asset can't go back to stock: the server disposes of them.
+  const missing = accessories.filter((a) => MISSING.has(a.statusName));
+  const inHand = accessories.filter((a) => !MISSING.has(a.statusName));
   const addToast = useUIStore((s) => s.addToast);
   const [disposalDate, setDisposalDate] = React.useState("");
   const [disposalMethod, setDisposalMethod] =
@@ -127,7 +134,7 @@ export function DisposalDialog({
       formData.set("disposalValue", disposalValue);
       formData.set("notes", notes);
       if (attachment) formData.set("attachment", attachment);
-      if (accessories.length > 0) formData.set("accessories", accessoryChoice);
+      if (inHand.length > 0) formData.set("accessories", accessoryChoice);
       await axios.post(`/api/assets/${assetId}/dispose`, formData);
       onOpenChange(false);
       router.refresh(() =>
@@ -241,13 +248,13 @@ export function DisposalDialog({
                 />
               </div>
             </div>
-            {accessories.length > 0 && (
+            {inHand.length > 0 && (
               <div className="flex flex-col gap-1.5">
                 <label
                   htmlFor={`${fieldId}-accessories`}
                   className="text-sm font-medium"
                 >
-                  {`Accessories (${accessories.length})`}
+                  {`Accessories (${inHand.length})`}
                 </label>
                 <Select
                   id={`${fieldId}-accessories`}
@@ -266,12 +273,21 @@ export function DisposalDialog({
                   id={`${fieldId}-accessories-hint`}
                   className="text-muted-foreground text-xs"
                 >
-                  {accessories.map((a) => `${a.tag} ${a.typeName}`).join(", ")}.{" "}
+                  {describe(inHand)}.{" "}
                   {accessoryChoice === "return"
                     ? "They go back into storage, available for other assets."
                     : "They stay listed on this asset, marked disposed."}
                 </p>
               </div>
+            )}
+            {missing.length > 0 && (
+              <p className="text-muted-foreground text-xs">
+                {describe(missing)} {missing.length === 1 ? "was" : "were"}{" "}
+                {/* lost or stolen, as the asset was. */}
+                {formatLookupName(missing[0].statusName).toLowerCase()} with the
+                asset, so {missing.length === 1 ? "it is" : "they are"} disposed
+                of with it.
+              </p>
             )}
             <div className="flex flex-col gap-1.5">
               <label
