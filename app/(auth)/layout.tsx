@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { ArrowRightIcon } from "@phosphor-icons/react/ssr";
+import { IconPattern } from "@/components/auth/IconPattern";
 import { AppLogo } from "@/components/shared/AppLogo";
 import { Footer } from "@/components/layout/Footer";
 import { ThemeToggle } from "@/components/layout/ThemeToggle";
@@ -39,7 +40,8 @@ export default function AuthLayout({ children }: { children: ReactNode }) {
       <div className="grid min-h-full lg:grid-cols-2">
         {/* Intro panel on the left from `lg` up, on the shell canvas so the indigo logo in its
           corner stays visible. Below `lg` it's hidden and the logo moves into the form header. */}
-        <div className="bg-canvas text-foreground hidden flex-col lg:flex">
+        <div className="bg-canvas text-foreground relative isolate hidden flex-col lg:flex">
+          <IconPattern />
           <div className="flex items-center gap-2 p-6">
             <Link href="/" className={homeLinkClass}>
               <AppLogo />
