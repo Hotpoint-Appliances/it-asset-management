@@ -25,7 +25,7 @@ import type { Department } from "@/types/department";
 import type { Vendor } from "@/types/vendor";
 import type { AssetCondition } from "@/types/assetCondition";
 import type { AssetStatus } from "@/types/assetStatus";
-import type { Accessory, AssetAccessory } from "@/types/accessory";
+import type { AccessoryType, AssetAccessory } from "@/types/accessory";
 import { canEditAccessories } from "@/lib/assetAccessories";
 import { formatLookupName } from "@/lib/badgeVariants";
 import { formatCurrency, todayIso } from "@/lib/format";
@@ -246,8 +246,8 @@ export function AssetForm({
   vendors: Vendor[];
   conditions: AssetCondition[];
   statuses: AssetStatus[];
-  /** Active catalog entries for the picker (Settings > Accessories). */
-  accessoryCatalog: Accessory[];
+  /** Active catalog entries for the picker (Settings > Accessory types). */
+  accessoryCatalog: AccessoryType[];
   /** The asset's current accessories (edit mode). */
   accessories?: AssetAccessory[];
 }) {

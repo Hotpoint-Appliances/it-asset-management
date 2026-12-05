@@ -39,7 +39,7 @@ import { EmptyState } from "@/components/shared/EmptyState";
 import { useUIStore } from "@/store";
 import { usePagination } from "@/lib/hooks/usePagination";
 import { Pagination } from "@/components/shared/Pagination";
-import type { Accessory } from "@/types/accessory";
+import type { AccessoryType } from "@/types/accessory";
 import { RequiredMark } from "@/components/shared/RequiredMark";
 import { FieldError } from "@/components/shared/FieldError";
 import { useFieldErrors } from "@/lib/hooks/useFieldErrors";
@@ -52,43 +52,50 @@ function errorMessage(err: unknown): string {
 
 const PAGE_SIZE = 10;
 
-export function AccessoriesManager({
-  initialAccessories,
+function isLowStock(type: AccessoryType): boolean {
+  return type.reorderLevel !== null && type.inStock <= type.reorderLevel;
+}
+
+export function AccessoryTypesManager({
+  initialTypes,
 }: {
-  initialAccessories: Accessory[];
+  initialTypes: AccessoryType[];
 }) {
   const router = useRouteLoadingRouter();
   const addToast = useUIStore((s) => s.addToast);
   const [dialogOpen, setDialogOpen] = React.useState(false);
-  const [editing, setEditing] = React.useState<Accessory | null>(null);
-  const [deleting, setDeleting] = React.useState<Accessory | null>(null);
+  const [editing, setEditing] = React.useState<AccessoryType | null>(null);
+  const [deleting, setDeleting] = React.useState<AccessoryType | null>(null);
   const [name, setName] = React.useState("");
   const [description, setDescription] = React.useState("");
   const [isActive, setIsActive] = React.useState(true);
   const [sortOrder, setSortOrder] = React.useState(0);
+  const [reorderLevel, setReorderLevel] = React.useState("");
   const [submitting, setSubmitting] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
-  const pagination = usePagination(initialAccessories, PAGE_SIZE);
+  const pagination = usePagination(initialTypes, PAGE_SIZE);
   const { confirm, dialog: confirmDialog } = useConfirm();
-  const fields = useFieldErrors<"name">();
+  const fields = useFieldErrors<"name" | "reorderLevel">();
 
   function openCreate() {
     setEditing(null);
     setName("");
     setDescription("");
     setIsActive(true);
-    setSortOrder(initialAccessories.length + 1);
+    setSortOrder(initialTypes.length + 1);
+    setReorderLevel("");
     setError(null);
     fields.reset();
     setDialogOpen(true);
   }
 
-  function openEdit(accessory: Accessory) {
+  function openEdit(accessory: AccessoryType) {
     setEditing(accessory);
     setName(accessory.name);
     setDescription(accessory.description ?? "");
     setIsActive(accessory.isActive);
     setSortOrder(accessory.sortOrder);
+    setReorderLevel(accessory.reorderLevel?.toString() ?? "");
     setError(null);
     fields.reset();
     setDialogOpen(true);
@@ -98,26 +105,38 @@ export function AccessoriesManager({
     e.preventDefault();
     const ok = fields.validate(
       {
-        name: !name.trim() && "Enter an accessory name.",
+        name: !name.trim() && "Enter an accessory type name.",
+        reorderLevel:
+          reorderLevel.trim() !== "" &&
+          !/^\d+$/.test(reorderLevel.trim()) &&
+          "Enter a whole number, 0 or more, or leave it blank.",
       },
       e.currentTarget,
     );
     if (!ok) return;
-    if (!(await confirm(recordSaveConfirm("accessory", name, editing?.name))))
+    if (
+      !(await confirm(recordSaveConfirm("accessory type", name, editing?.name)))
+    )
       return;
     setSubmitting(true);
     setError(null);
     try {
-      const payload = { name, description, isActive, sortOrder };
+      const payload = {
+        name,
+        description,
+        isActive,
+        sortOrder,
+        reorderLevel: reorderLevel.trim() === "" ? null : Number(reorderLevel),
+      };
       if (editing) {
-        await axios.patch(`/api/accessories/${editing.id}`, payload);
+        await axios.patch(`/api/accessory-types/${editing.id}`, payload);
       } else {
-        await axios.post("/api/accessories", payload);
+        await axios.post("/api/accessory-types", payload);
       }
       setDialogOpen(false);
       router.refresh(() =>
         addToast({
-          title: editing ? "Accessory updated" : "Accessory created",
+          title: editing ? "Accessory type updated" : "Accessory type created",
           variant: "success",
         }),
       );
@@ -132,14 +151,14 @@ export function AccessoriesManager({
     if (!deleting) return;
     setSubmitting(true);
     try {
-      await axios.delete(`/api/accessories/${deleting.id}`);
+      await axios.delete(`/api/accessory-types/${deleting.id}`);
       setDeleting(null);
       router.refresh(() =>
-        addToast({ title: "Accessory deleted", variant: "success" }),
+        addToast({ title: "Accessory type deleted", variant: "success" }),
       );
     } catch (err) {
       addToast({
-        title: "Could not delete accessory",
+        title: "Could not delete accessory type",
         description: errorMessage(err),
         variant: "error",
       });
@@ -154,16 +173,16 @@ export function AccessoriesManager({
       <div className="flex justify-end">
         <Button onClick={openCreate}>
           <PlusIcon weight="bold" className="h-4 w-4" />
-          New Accessory
+          New accessory type
         </Button>
       </div>
 
-      {initialAccessories.length === 0 ? (
+      {initialTypes.length === 0 ? (
         <EmptyState
           icon={PlugIcon}
-          title="No accessories yet"
-          description="Define the accessories that can be attached to assets (e.g. charger, mouse, docking station)."
-          action={<Button onClick={openCreate}>New Accessory</Button>}
+          title="No accessory types yet"
+          description="Define the kinds of accessory you stock and attach to assets (e.g. charger, mouse, docking station)."
+          action={<Button onClick={openCreate}>New accessory type</Button>}
         />
       ) : (
         <Table>
@@ -172,7 +191,8 @@ export function AccessoriesManager({
               <TableHead>Name</TableHead>
               <TableHead>Description</TableHead>
               <TableHead>Status</TableHead>
-              <TableHead>In use</TableHead>
+              <TableHead>In stock</TableHead>
+              <TableHead>Attached</TableHead>
               <TableHead className="text-right">Actions</TableHead>
             </TableRow>
           </TableHeader>
@@ -189,8 +209,20 @@ export function AccessoriesManager({
                   </Badge>
                 </TableCell>
                 <TableCell>
-                  {accessory.assetCount} asset
-                  {accessory.assetCount === 1 ? "" : "s"}
+                  <div className="flex items-center gap-2 whitespace-nowrap">
+                    <span className="tabular-nums">{accessory.inStock}</span>
+                    {isLowStock(accessory) && (
+                      <Badge variant="warning">Low</Badge>
+                    )}
+                  </div>
+                  {accessory.reorderLevel !== null && (
+                    <span className="text-muted-foreground block text-xs whitespace-nowrap">
+                      Reorder at {accessory.reorderLevel}
+                    </span>
+                  )}
+                </TableCell>
+                <TableCell className="tabular-nums">
+                  {accessory.attached}
                 </TableCell>
                 <TableCell className="text-right">
                   <Button
@@ -215,13 +247,13 @@ export function AccessoriesManager({
           </TableBody>
         </Table>
       )}
-      <Pagination {...pagination} noun="accessories" />
+      <Pagination {...pagination} noun="accessory types" />
 
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
         <DialogContent>
           <DialogHeader>
             <DialogTitle>
-              {editing ? "Edit accessory" : "New accessory"}
+              {editing ? "Edit accessory type" : "New accessory type"}
             </DialogTitle>
           </DialogHeader>
           <form
@@ -278,8 +310,39 @@ export function AccessoriesManager({
                   <option value="retired">Retired</option>
                 </Select>
                 <p className="text-muted-foreground text-xs">
-                  Retired accessories stay on the assets they&apos;re attached
-                  to but can no longer be added.
+                  Retired types stay on the assets and items that have them, but
+                  no new stock can be received or attached.
+                </p>
+              </div>
+              <div className="flex flex-col gap-1.5">
+                <label
+                  htmlFor="accessory-reorder-level"
+                  className="text-sm font-medium"
+                >
+                  Reorder level
+                </label>
+                <Input
+                  id="accessory-reorder-level"
+                  type="number"
+                  inputMode="numeric"
+                  min={0}
+                  step={1}
+                  {...fields.invalid("reorderLevel")}
+                  onInput={() => fields.clear("reorderLevel")}
+                  value={reorderLevel}
+                  onChange={(e) => setReorderLevel(e.target.value)}
+                  aria-describedby="accessory-reorder-level-hint"
+                />
+                <FieldError
+                  id={fields.errorId("reorderLevel")}
+                  message={fields.errors.reorderLevel}
+                />
+                <p
+                  id="accessory-reorder-level-hint"
+                  className="text-muted-foreground text-xs"
+                >
+                  Stock at or below this is flagged as low. Leave blank for no
+                  alert.
                 </p>
               </div>
               <div className="flex flex-col gap-1.5">
@@ -322,9 +385,8 @@ export function AccessoriesManager({
         title="Delete accessory"
         description={
           <>
-            This will permanently delete <strong>{deleting?.name}</strong>. An
-            accessory with items on record can&apos;t be deleted; retire it
-            instead.
+            This will permanently delete <strong>{deleting?.name}</strong>. A
+            type with items on record can&apos;t be deleted; retire it instead.
           </>
         }
         confirmLabel="Delete"

@@ -62,7 +62,7 @@ import type { Department } from "@/types/department";
 import type { Vendor } from "@/types/vendor";
 import type { AssetCondition } from "@/types/assetCondition";
 import type { AssetStatus } from "@/types/assetStatus";
-import type { Accessory, AssetAccessory } from "@/types/accessory";
+import type { AccessoryType, AssetAccessory } from "@/types/accessory";
 import type { IssueForm } from "@/types/issueForm";
 import { withBasePath } from "@/lib/basePath";
 
@@ -97,7 +97,7 @@ export function AssetDetail({
   attachments: AssetAttachment[];
   accessories: AssetAccessory[];
   /** Active catalog entries for the Accessories tab's picker. */
-  accessoryCatalog: Accessory[];
+  accessoryCatalog: AccessoryType[];
   auditLog: AssetAuditLogEntry[];
   maintenance: AssetMaintenance[];
   /** Present only for a disposed asset. */

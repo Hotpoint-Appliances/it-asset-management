@@ -60,7 +60,7 @@ proxy.ts                        # Next.js 16 renamed middleware.ts to proxy.ts â
                                 # keeps its skeleton off the sub-pages below
   /(dashboard)/settings/{categories,locations,departments,vendors,conditions,statuses,users}/
                                  # lookup-table CRUD (Phase 3) â€” page.tsx + a client *Manager.tsx;
-                                 # accessories/ (AccessoriesManager) added with migration 002
+                                 # accessory-types/ (AccessoryTypesManager): migration 002, renamed in 014
   /(dashboard)/assets/           # Phase 4, renders inside the same (dashboard) group â€” (list)/page.tsx
                                 # (list), new/page.tsx (create), [id]/(detail)/page.tsx (detail),
                                 # [id]/edit/page.tsx, [id]/label/page.tsx (print view â€” stays
@@ -93,8 +93,8 @@ proxy.ts                        # Next.js 16 renamed middleware.ts to proxy.ts â
   /api/assets/[id]/maintenance/route.ts               # GET/POST (Phase 5)
   /api/assets/[id]/maintenance/[maintenanceId]/route.ts       # PATCH (Phase 5)
   /api/assets/[id]/dispose/attachment/route.ts        # GET, serves the disposal document (Phase 5 fix)
-  /api/accessories/route.ts, /api/accessories/[id]/route.ts   # catalog GET (?active=1) / POST,
-                                # PATCH/DELETE (admin; DELETE 409s once attached anywhere)
+  /api/accessory-types/route.ts, /api/accessory-types/[id]/route.ts   # catalog GET (?active=1) /
+                                # POST, PATCH/DELETE (admin; DELETE 409s once any item exists)
   /api/assets/[id]/accessories/route.ts   # GET, PUT (replace the whole list; admin + asset_manager).
                                 # Asset POST/PATCH also accept an `accessories` JSON form field
   /api/reports/{asset-register,audit-trail,disposal-register,depreciation}/route.ts

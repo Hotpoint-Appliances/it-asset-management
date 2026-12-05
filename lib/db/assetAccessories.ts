@@ -1,5 +1,6 @@
 import type { PoolClient } from "pg";
 import { query, withTransaction } from "./query";
+import { IN_STOCK_SQL } from "./accessoryTypes";
 import { canEditAccessories, formatAccessory } from "@/lib/assetAccessories";
 import { formatLookupName } from "@/lib/badgeVariants";
 import type { AssetAccessory, AssetAccessoryInput } from "@/types/accessory";
@@ -32,16 +33,13 @@ const LIST_SQL = `SELECT x.type_id AS accessory_id, t.name, t.is_active,
   GROUP BY x.type_id, t.name, t.is_active, t.sort_order
   ORDER BY t.sort_order, t.name`;
 
-/** Items that can be attached: unattached, in storage, not in a bad or worse condition. The
- * condition names are the seeded ones, like the lifecycle rules' status names. Oldest first. */
-const STOCK_SQL = `SELECT x.id FROM accessories x
-  JOIN asset_statuses s ON s.id = x.status_id
-  JOIN asset_conditions c ON c.id = x.condition_id
-  WHERE x.type_id = $1 AND x.asset_id IS NULL AND x.deleted_at IS NULL
-    AND s.name = 'in_storage' AND c.name NOT IN ('bad', 'worse')
-  ORDER BY x.created_at, x.tag
+/** Items that can be attached (IN_STOCK_SQL: unattached, in storage, not in a bad or worse
+ * condition), oldest first. */
+const STOCK_SQL = `SELECT i.id FROM accessories i
+  WHERE i.type_id = $1 AND ${IN_STOCK_SQL}
+  ORDER BY i.created_at, i.tag
   LIMIT $2
-  FOR UPDATE OF x SKIP LOCKED`;
+  FOR UPDATE OF i SKIP LOCKED`;
 
 /** Callers check the asset itself is visible to the requester (getAssetById) first. */
 export async function listAssetAccessories(

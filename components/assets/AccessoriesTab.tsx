@@ -37,7 +37,7 @@ import {
   rowsFromAccessories,
   type AccessoryRow,
 } from "./AccessoriesEditor";
-import type { Accessory, AssetAccessory } from "@/types/accessory";
+import type { AccessoryType, AssetAccessory } from "@/types/accessory";
 
 function errorMessage(err: unknown): string {
   if (axios.isAxiosError(err) && err.response?.data?.error)
@@ -60,7 +60,7 @@ export function AccessoriesTab({
   statusName: string;
   accessories: AssetAccessory[];
   /** Active catalog entries for the picker. */
-  catalog: Accessory[];
+  catalog: AccessoryType[];
   canManage: boolean;
 }) {
   const router = useRouteLoadingRouter();

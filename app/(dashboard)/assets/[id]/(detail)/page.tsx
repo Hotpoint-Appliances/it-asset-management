@@ -11,7 +11,7 @@ import { listDepartments } from "@/lib/db/departments";
 import { listVendors } from "@/lib/db/vendors";
 import { listAssetConditions } from "@/lib/db/assetConditions";
 import { listAssetStatuses } from "@/lib/db/assetStatuses";
-import { listAccessories } from "@/lib/db/accessories";
+import { listAccessoryTypes } from "@/lib/db/accessoryTypes";
 import { listAssetAccessories } from "@/lib/db/assetAccessories";
 import { listIssueFormsForAsset } from "@/lib/db/issueForms";
 import { AssetDetail } from "@/components/assets/AssetDetail";
@@ -73,7 +73,7 @@ export default async function AssetDetailPage({
     listAssetConditions(),
     listAssetStatuses(),
     listAssetAccessories(id),
-    listAccessories({ activeOnly: true }),
+    listAccessoryTypes({ activeOnly: true }),
     canManage ? listIssueFormsForAsset(id) : Promise.resolve([]),
   ]);
 

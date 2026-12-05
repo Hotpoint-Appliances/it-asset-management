@@ -8,7 +8,7 @@ import { listDepartments } from "@/lib/db/departments";
 import { listVendors } from "@/lib/db/vendors";
 import { listAssetConditions } from "@/lib/db/assetConditions";
 import { listAssetStatuses } from "@/lib/db/assetStatuses";
-import { listAccessories } from "@/lib/db/accessories";
+import { listAccessoryTypes } from "@/lib/db/accessoryTypes";
 import { listAssetAccessories } from "@/lib/db/assetAccessories";
 import { AssetForm } from "@/components/assets/AssetForm";
 import { EditAssetNotice } from "@/components/assets/EditAssetNotice";
@@ -55,7 +55,7 @@ export default async function EditAssetPage({
     listVendors(500, 0),
     listAssetConditions(),
     listAssetStatuses(),
-    listAccessories({ activeOnly: true }),
+    listAccessoryTypes({ activeOnly: true }),
     listAssetAccessories(id),
   ]);
 

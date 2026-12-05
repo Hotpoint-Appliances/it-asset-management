@@ -557,7 +557,7 @@ export const guideTopics: GuideTopic[] = [
         notes: [
           "**Categories** and **Locations**: nested lists (for example site → building → floor → room).",
           "**Departments**, **Vendors**, **Conditions** and **Statuses**.",
-          "**Accessories**: the catalog of accessory types that can be attached to assets. A type with accessories on record can't be deleted, only retired.",
+          "**Accessory types**: the kinds of accessory you stock and attach to assets. Set a **Reorder level** to have a type flagged **Low** when its stock falls to that number or below. A type with items on record can't be deleted, only retired.",
           "Entries already in use can't be removed, so existing records stay valid.",
         ],
       },

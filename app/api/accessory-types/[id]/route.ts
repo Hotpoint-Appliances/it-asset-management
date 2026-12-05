@@ -1,11 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getApiSession, requireApiRole } from "@/lib/auth/api";
 import {
-  updateAccessory,
-  deleteAccessory,
-  AccessoryInUseError,
-} from "@/lib/db/accessories";
-import { validateAccessoryInput } from "@/lib/validation/accessories";
+  updateAccessoryType,
+  deleteAccessoryType,
+  AccessoryTypeInUseError,
+} from "@/lib/db/accessoryTypes";
+import { validateAccessoryTypeInput } from "@/lib/validation/accessories";
 import { isUniqueViolation } from "@/lib/db/query";
 
 export async function PATCH(
@@ -23,24 +23,24 @@ export async function PATCH(
   }
 
   const body = await request.json().catch(() => null);
-  const validated = validateAccessoryInput(body);
+  const validated = validateAccessoryTypeInput(body);
   if (!validated.success) {
     return NextResponse.json({ error: validated.error }, { status: 400 });
   }
 
   try {
-    const accessory = await updateAccessory(id, validated.data);
-    if (!accessory) {
+    const accessoryType = await updateAccessoryType(id, validated.data);
+    if (!accessoryType) {
       return NextResponse.json(
-        { error: "Accessory not found" },
+        { error: "Accessory type not found" },
         { status: 404 },
       );
     }
-    return NextResponse.json({ accessory });
+    return NextResponse.json({ accessoryType });
   } catch (err) {
     if (isUniqueViolation(err)) {
       return NextResponse.json(
-        { error: "An accessory with this name already exists" },
+        { error: "An accessory type with this name already exists" },
         { status: 409 },
       );
     }
@@ -63,15 +63,15 @@ export async function DELETE(
   }
 
   try {
-    const deleted = await deleteAccessory(id);
+    const deleted = await deleteAccessoryType(id);
     if (!deleted) {
       return NextResponse.json(
-        { error: "Accessory not found" },
+        { error: "Accessory type not found" },
         { status: 404 },
       );
     }
   } catch (err) {
-    if (err instanceof AccessoryInUseError) {
+    if (err instanceof AccessoryTypeInUseError) {
       return NextResponse.json(
         {
           error:

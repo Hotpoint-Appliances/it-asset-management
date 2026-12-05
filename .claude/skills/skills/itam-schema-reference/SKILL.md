@@ -88,7 +88,7 @@ ORM): apply with `psql "$DATABASE_URL" -f <file>`.
 | `asset_attachments` | Multiple files per asset (invoices, warranty cards, extra photos) beyond `assets.image_path`     |
 | `asset_maintenance` | Repair/service/inspection events                                                                 |
 | `asset_disposals`   | One row per disposed asset — required before status can become `disposed`                        |
-| `accessory_types`   | Admin-managed accessory catalog (Settings > Accessories); `reorder_level` for low stock; retire via `is_active`, never delete once it has items |
+| `accessory_types`   | Admin-managed accessory catalog (Settings > Accessory types); `reorder_level` for low stock; retire via `is_active`, never delete once it has items |
 | `accessories`       | One row per physical accessory: auto tag `ACC-00001`, optional serial, status/condition (asset lookups), vendor/invoice/purchase, `asset_id` while attached; soft-deleted |
 | `accessory_audit_log` | Per-item history (created, attached, detached, updated), with the asset involved             |
 | `notifications`     | In-app notifications + email-sent flag (Graph email); `dedupe_key` makes scheduled alerts idempotent (Phase 7) |

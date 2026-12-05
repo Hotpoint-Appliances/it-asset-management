@@ -1,21 +1,27 @@
-/** Catalog entry, managed under Settings > Accessories. */
-export interface Accessory {
+/** Catalog entry, managed under Settings > Accessory types. Each physical item is an
+ * `AccessoryItem` of a type. */
+export interface AccessoryType {
   id: number;
   name: string;
   description: string | null;
   /** Retired accessories stay on the assets they're attached to but leave every picker. */
   isActive: boolean;
   sortOrder: number;
-  /** Number of live (non-soft-deleted) assets it's attached to, which blocks deleting it. */
-  assetCount: number;
+  /** Stock at or below this is low; null = no alert. */
+  reorderLevel: number | null;
+  /** Items that can be attached now (see IN_STOCK_SQL). */
+  inStock: number;
+  /** Live items attached to live assets. */
+  attached: number;
   createdAt: string;
 }
 
-export interface AccessoryInput {
+export interface AccessoryTypeInput {
   name: string;
   description: string | null;
   isActive: boolean;
   sortOrder: number;
+  reorderLevel: number | null;
 }
 
 /** One accessory attached to an asset (an `asset_accessories` row plus the catalog name). */
@@ -33,3 +39,4 @@ export interface AssetAccessoryInput {
   quantity: number;
   notes: string | null;
 }
+

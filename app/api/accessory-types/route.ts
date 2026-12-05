@@ -1,7 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getApiSession, requireApiRole } from "@/lib/auth/api";
-import { listAccessories, createAccessory } from "@/lib/db/accessories";
-import { validateAccessoryInput } from "@/lib/validation/accessories";
+import {
+  listAccessoryTypes,
+  createAccessoryType,
+} from "@/lib/db/accessoryTypes";
+import { validateAccessoryTypeInput } from "@/lib/validation/accessories";
 import { isUniqueViolation } from "@/lib/db/query";
 
 /** ?active=1 returns only the entries pickers may offer. */
@@ -10,8 +13,8 @@ export async function GET(request: NextRequest) {
   if (session instanceof NextResponse) return session;
 
   const activeOnly = request.nextUrl.searchParams.get("active") === "1";
-  const accessories = await listAccessories({ activeOnly });
-  return NextResponse.json({ accessories });
+  const accessoryTypes = await listAccessoryTypes({ activeOnly });
+  return NextResponse.json({ accessoryTypes });
 }
 
 export async function POST(request: NextRequest) {
@@ -21,18 +24,18 @@ export async function POST(request: NextRequest) {
   if (forbidden) return forbidden;
 
   const body = await request.json().catch(() => null);
-  const validated = validateAccessoryInput(body);
+  const validated = validateAccessoryTypeInput(body);
   if (!validated.success) {
     return NextResponse.json({ error: validated.error }, { status: 400 });
   }
 
   try {
-    const accessory = await createAccessory(validated.data);
-    return NextResponse.json({ accessory }, { status: 201 });
+    const accessoryType = await createAccessoryType(validated.data);
+    return NextResponse.json({ accessoryType }, { status: 201 });
   } catch (err) {
     if (isUniqueViolation(err)) {
       return NextResponse.json(
-        { error: "An accessory with this name already exists" },
+        { error: "An accessory type with this name already exists" },
         { status: 409 },
       );
     }

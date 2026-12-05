@@ -1,13 +1,17 @@
 import { requireString, optionalString, optionalNumber } from "./helpers";
 import { MAX_ACCESSORY_QUANTITY } from "@/lib/assetAccessories";
-import type { AccessoryInput, AssetAccessoryInput } from "@/types/accessory";
+import type {
+  AccessoryTypeInput,
+  AssetAccessoryInput,
+} from "@/types/accessory";
 
-export type AccessoryValidationResult =
-  { success: true; data: AccessoryInput } | { success: false; error: string };
+export type AccessoryTypeValidationResult =
+  | { success: true; data: AccessoryTypeInput }
+  | { success: false; error: string };
 
-export function validateAccessoryInput(
+export function validateAccessoryTypeInput(
   body: unknown,
-): AccessoryValidationResult {
+): AccessoryTypeValidationResult {
   if (typeof body !== "object" || body === null) {
     return { success: false, error: "Invalid request body" };
   }
@@ -33,6 +37,18 @@ export function validateAccessoryInput(
     return { success: false, error: "sortOrder must be a number" };
   }
 
+  const reorderLevel = optionalNumber(b.reorderLevel);
+  if (
+    reorderLevel === undefined ||
+    (reorderLevel !== null &&
+      (!Number.isInteger(reorderLevel) || reorderLevel < 0))
+  ) {
+    return {
+      success: false,
+      error: "Reorder level must be a whole number, 0 or more",
+    };
+  }
+
   return {
     success: true,
     data: {
@@ -40,6 +56,7 @@ export function validateAccessoryInput(
       description,
       isActive: b.isActive ?? true,
       sortOrder: sortOrder ?? 0,
+      reorderLevel,
     },
   };
 }
@@ -111,3 +128,4 @@ export function assetAccessoriesFromFormData(
   }
   return validateAssetAccessories(parsed);
 }
+
