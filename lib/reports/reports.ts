@@ -13,6 +13,7 @@ import {
   listAccessoryRegister,
 } from "@/lib/db/accessories";
 import { listAccessoryTypes } from "@/lib/db/accessoryTypes";
+import { isLowStock } from "@/lib/accessories/stock";
 import type { AccessoryFilters } from "@/lib/accessories/register";
 import { ISSUE_FORM_STATUS_LABELS } from "@/lib/issueForms/rules";
 import type { IssueFormFilters } from "@/lib/issueForms/register";
@@ -485,10 +486,7 @@ export async function buildAccessoryRegisterWorkbook(
       inStock: t.inStock,
       attached: t.attached,
       reorderLevel: t.reorderLevel,
-      low:
-        t.isActive && t.reorderLevel !== null && t.inStock <= t.reorderLevel
-          ? "Low"
-          : null,
+      low: t.isActive && isLowStock(t) ? "Low" : null,
     })),
     [
       "Stock by type",

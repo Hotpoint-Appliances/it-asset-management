@@ -43,6 +43,7 @@ import type { AccessoryType } from "@/types/accessory";
 import { RequiredMark } from "@/components/shared/RequiredMark";
 import { FieldError } from "@/components/shared/FieldError";
 import { useFieldErrors } from "@/lib/hooks/useFieldErrors";
+import { isLowStock } from "@/lib/accessories/stock";
 
 function errorMessage(err: unknown): string {
   if (axios.isAxiosError(err) && err.response?.data?.error)
@@ -51,10 +52,6 @@ function errorMessage(err: unknown): string {
 }
 
 const PAGE_SIZE = 10;
-
-function isLowStock(type: AccessoryType): boolean {
-  return type.reorderLevel !== null && type.inStock <= type.reorderLevel;
-}
 
 export function AccessoryTypesManager({
   initialTypes,

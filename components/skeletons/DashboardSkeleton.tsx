@@ -2,8 +2,10 @@ import {
   ArchiveIcon,
   CheckCircleIcon,
   ClockIcon,
+  CoinsIcon,
   HourglassIcon,
   PackageIcon,
+  PlugIcon,
   ShieldWarningIcon,
   TimerIcon,
   WarningCircleIcon,
@@ -147,6 +149,62 @@ export function IssueFormsDashboardSkeleton() {
         <ListCardSkeleton title="Waiting longest to sign" rows={4} />
         <ListCardSkeleton title="Open disputes" rows={3} />
         <BarBreakdownSkeleton title="Forms by department" />
+      </div>
+    </div>
+  );
+}
+
+/** Mirrors app/(dashboard)/dashboard/accessories/page.tsx: four tiles, stock levels and the
+ * status donut, then the trend and the condition bars. */
+export function AccessoriesDashboardSkeleton() {
+  return (
+    <div className="flex flex-col gap-6">
+      <DashboardHeaderSkeleton />
+
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <StatTileSkeleton label="In stock" icon={PackageIcon} />
+        <StatTileSkeleton label="On an asset" icon={PlugIcon} />
+        <StatTileSkeleton label="Low-stock types" icon={WarningIcon} />
+        <StatTileSkeleton label="Stock value" icon={CoinsIcon} />
+      </div>
+
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+        <Card className="lg:col-span-2">
+          <CardHeader className="pb-3">
+            <CardTitle className="text-base">Stock vs reorder level</CardTitle>
+            <p className="text-muted-foreground text-xs">
+              In stock: in storage, not on an asset, and not in bad or worse
+              condition. The tick marks the reorder level.
+            </p>
+          </CardHeader>
+          <CardContent className="pt-0">
+            <ul className="flex flex-col gap-1">
+              {BAR_WIDTHS.map((barWidth, i) => (
+                <li
+                  key={i}
+                  className="grid grid-cols-[minmax(0,8rem)_1fr_auto] items-center gap-3 py-1.5 sm:grid-cols-[minmax(0,10rem)_1fr_auto]"
+                >
+                  <Skeleton className={cn("h-4", NAME_WIDTHS[i])} />
+                  <div className="bg-muted h-2.5 overflow-clip rounded-full">
+                    <div
+                      className={cn(
+                        "bg-muted-foreground/20 h-full animate-pulse rounded-full",
+                        barWidth,
+                      )}
+                    />
+                  </div>
+                  <Skeleton className="h-4 w-20" />
+                </li>
+              ))}
+            </ul>
+          </CardContent>
+        </Card>
+        <DonutSkeleton title="Items by status" />
+      </div>
+
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+        <TrendSkeleton title="Received vs added to assets" />
+        <BarBreakdownSkeleton title="Items by condition" />
       </div>
     </div>
   );

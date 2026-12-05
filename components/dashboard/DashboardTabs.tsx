@@ -15,6 +15,11 @@ const TABS: { label: string; href: string; roles?: RoleName[] }[] = [
     href: "/dashboard/issue-forms",
     roles: ["admin", "asset_manager"],
   },
+  {
+    label: "Accessories",
+    href: "/dashboard/accessories",
+    roles: ["admin", "asset_manager"],
+  },
 ];
 
 /** Link tabs under the dashboard header, styled like components/ui/Tabs. Renders nothing when the
