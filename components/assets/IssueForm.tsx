@@ -2,21 +2,9 @@
 
 import * as React from "react";
 import axios from "axios";
-import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Select } from "@/components/ui/Select";
-import { Skeleton } from "@/components/ui/Skeleton";
-import {
-  Dialog,
-  DialogBody,
-  DialogClose,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/Dialog";
 import { FieldError } from "@/components/shared/FieldError";
 import { ConfirmSummary, useConfirm } from "@/components/shared/ConfirmDialog";
 import { RequiredMark } from "@/components/shared/RequiredMark";
@@ -112,88 +100,14 @@ function errorMessage(err: unknown): string {
   return "Something went wrong. Please try again.";
 }
 
-/** Triggers an equipment issue form. Its fields are seeded from a fresh prefill each time it
- * opens, so the inner form is only mounted once that has arrived. */
-export function IssueFormDialog({
-  assetId,
-  open,
-  onOpenChange,
-}: {
-  assetId: string;
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-}) {
-  const prefill = useQuery({
-    queryKey: ["issue-form-prefill", assetId],
-    queryFn: async () =>
-      (
-        await axios.get<IssueFormPrefill>(
-          `/api/assets/${assetId}/issue-forms/prefill`,
-        )
-      ).data,
-    enabled: open,
-    gcTime: 0,
-    staleTime: 0,
-    retry: false,
-    // A refetch re-keys the form below, which would throw away whatever has been typed.
-    refetchOnWindowFocus: false,
-    refetchOnReconnect: false,
-  });
-
-  return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-2xl">
-        <DialogHeader>
-          <DialogTitle>Issue equipment form</DialogTitle>
-          <DialogDescription>
-            The owner gets an emailed link to review and acknowledge this form.
-          </DialogDescription>
-        </DialogHeader>
-        {prefill.data ? (
-          <IssueFormFields
-            key={prefill.dataUpdatedAt}
-            assetId={assetId}
-            prefill={prefill.data}
-            onDone={() => onOpenChange(false)}
-          />
-        ) : prefill.isError ? (
-          <>
-            <DialogBody>
-              <p role="alert" className="text-destructive text-sm">
-                {errorMessage(prefill.error)}
-              </p>
-            </DialogBody>
-            <DialogFooter>
-              <DialogClose asChild>
-                <Button type="button" variant="outline">
-                  Close
-                </Button>
-              </DialogClose>
-            </DialogFooter>
-          </>
-        ) : (
-          <DialogBody>
-            <div aria-busy="true" className="flex flex-col gap-3">
-              <Skeleton className="h-24 w-full" />
-              <Skeleton className="h-10 w-full" />
-              <Skeleton className="h-10 w-full" />
-              <Skeleton className="h-10 w-full" />
-            </div>
-          </DialogBody>
-        )}
-      </DialogContent>
-    </Dialog>
-  );
-}
-
-function IssueFormFields({
+/** The equipment issue form page (/assets/[id]/issue-forms/new). Its fields are seeded from the
+ * prefill read on the server for this request. */
+export function IssueForm({
   assetId,
   prefill,
-  onDone,
 }: {
   assetId: string;
   prefill: IssueFormPrefill;
-  onDone: () => void;
 }) {
   const router = useRouteLoadingRouter();
   const addToast = useUIStore((s) => s.addToast);
@@ -229,22 +143,12 @@ function IssueFormFields({
     (field) => updateAsset[field] && differs(field) !== null,
   );
 
+  // The page's back link is right above, so the reason is all this needs.
   if (prefill.blockedReason) {
     return (
-      <>
-        <DialogBody>
-          <p role="alert" className="text-sm">
-            {prefill.blockedReason}
-          </p>
-        </DialogBody>
-        <DialogFooter>
-          <DialogClose asChild>
-            <Button type="button" variant="outline">
-              Close
-            </Button>
-          </DialogClose>
-        </DialogFooter>
-      </>
+      <p role="alert" className="text-sm">
+        {prefill.blockedReason}
+      </p>
     );
   }
 
@@ -318,8 +222,8 @@ function IssueFormFields({
         reissueReason: reissueReason || null,
         updateAsset: updates,
       });
-      onDone();
-      router.refresh(() =>
+      // The asset's Issue Forms tab lists the new form at the top.
+      router.pushFresh(`/assets/${assetId}?tab=issue-forms`, () =>
         addToast(
           data.emailSent
             ? {
@@ -336,18 +240,13 @@ function IssueFormFields({
       );
     } catch (err) {
       setError(errorMessage(err));
-    } finally {
       setSubmitting(false);
     }
   }
 
   return (
-    <form
-      onSubmit={handleSubmit}
-      noValidate
-      className="flex min-h-0 flex-1 flex-col"
-    >
-      <DialogBody>
+    <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-6">
+      <div className="flex flex-col gap-4">
         <dl className="bg-muted/50 grid grid-cols-1 gap-x-6 gap-y-2 rounded-lg p-4 sm:grid-cols-2">
           {summary.map(([label, value]) => (
             <div key={label} className="flex min-w-0 flex-col gap-0.5">
@@ -607,17 +506,15 @@ function IssueFormFields({
             {error}
           </p>
         )}
-      </DialogBody>
-      <DialogFooter>
-        <DialogClose asChild>
-          <Button type="button" variant="outline">
-            Cancel
-          </Button>
-        </DialogClose>
+      </div>
+      <div className="flex justify-end gap-2">
+        <Button type="button" variant="outline" onClick={() => router.back()}>
+          Cancel
+        </Button>
         <Button type="submit" loading={submitting}>
           {submitting ? "Sending…" : "Send form"}
         </Button>
-      </DialogFooter>
+      </div>
       {confirmDialog}
     </form>
   );

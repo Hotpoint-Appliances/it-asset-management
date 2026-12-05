@@ -329,9 +329,9 @@ export const guideTopics: GuideTopic[] = [
         who: MANAGERS,
         steps: [
           "Make sure the asset is **Active** or **Reserved**. An owner without a system account needs an email address: if the asset has none, type it on the form.",
-          "Open the asset and choose **Actions → Issue form**.",
+          "Open the asset and choose **Actions → Issue form**. The form opens on its own page.",
           "Check the prefilled details: make, model, **Specifications**, the owner's email and **Payroll no.** Choose the head of department under **Approved by**, and add remarks if needed.",
-          "Send it. The owner gets an emailed link to review and acknowledge the form, and the head of department and you are copied.",
+          "Choose **Send form**. The owner gets an emailed link to review and acknowledge the form, and the head of department and you are copied. You're taken back to the asset's **Issue Forms** tab, where the new form is listed.",
         ],
         notes: [
           "Forms are numbered EIF-000001, EIF-000002 and so on.",

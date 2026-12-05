@@ -42,7 +42,6 @@ import { DisposalDialog } from "./DisposalDialog";
 import { AuditLogTimeline } from "./AuditLogTimeline";
 import { MaintenanceTab } from "./MaintenanceTab";
 import { AccessoriesTab } from "./AccessoriesTab";
-import { IssueFormDialog } from "./IssueFormDialog";
 import { IssueFormsTab } from "./IssueFormsTab";
 import { canIssueForm } from "@/lib/issueForms/rules";
 import { useUIStore } from "@/store";
@@ -73,7 +72,7 @@ function errorMessage(err: unknown): string {
 }
 
 type ActiveDialog =
-  "transfer" | "condition" | "status" | "dispose" | "delete" | "issue" | null;
+  "transfer" | "condition" | "status" | "dispose" | "delete" | null;
 
 export function AssetDetail({
   asset,
@@ -200,14 +199,16 @@ export function AssetDetail({
                       {hasLifecycleActions && (
                         <>
                           {canIssueForm(asset.statusName) && (
-                            <DropdownMenuItem
-                              onSelect={() => setActiveDialog("issue")}
-                            >
-                              <SignatureIcon
-                                weight="bold"
-                                className="h-4 w-4"
-                              />
-                              Issue form
+                            <DropdownMenuItem asChild>
+                              <Link
+                                href={`/assets/${asset.id}/issue-forms/new`}
+                              >
+                                <SignatureIcon
+                                  weight="bold"
+                                  className="h-4 w-4"
+                                />
+                                Issue form
+                              </Link>
                             </DropdownMenuItem>
                           )}
                           <DropdownMenuItem
@@ -372,11 +373,6 @@ export function AssetDetail({
 
       {hasLifecycleActions && (
         <>
-          <IssueFormDialog
-            assetId={asset.id}
-            open={activeDialog === "issue"}
-            onOpenChange={(open) => setActiveDialog(open ? "issue" : null)}
-          />
           <TransferDialog
             asset={asset}
             locations={locations}
