@@ -7,6 +7,7 @@ import { parseAccessoryImportFile } from "@/lib/import/accessoryImport";
 import { MAX_IMPORT_BYTES } from "@/lib/import/columns";
 import type { ImportCheckResult } from "@/types/assetImport";
 import type { AccessoryImportPreviewRow } from "@/types/accessory";
+import { scheduleLowStockCheck } from "@/lib/notifications/triggers";
 
 type Result = ImportCheckResult<AccessoryImportPreviewRow>;
 
@@ -81,6 +82,7 @@ export async function POST(request: NextRequest) {
     throw err;
   }
 
+  scheduleLowStockCheck();
   const imported: Result = { ...result, imported: inputs.length };
   return NextResponse.json(imported, { status: 201 });
 }

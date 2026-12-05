@@ -43,9 +43,7 @@ export function NotificationBell() {
 
   function open(n: Notification) {
     if (!n.isRead) setRead.mutate({ id: n.id, isRead: true });
-    if (n.relatedAssetId && n.assetViewable) {
-      router.push(`/assets/${n.relatedAssetId}`);
-    }
+    if (n.href) router.push(n.href);
   }
 
   return (

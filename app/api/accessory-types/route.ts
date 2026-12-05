@@ -6,6 +6,7 @@ import {
 } from "@/lib/db/accessoryTypes";
 import { validateAccessoryTypeInput } from "@/lib/validation/accessories";
 import { isUniqueViolation } from "@/lib/db/query";
+import { scheduleLowStockCheck } from "@/lib/notifications/triggers";
 
 /** ?active=1 returns only the entries pickers may offer. */
 export async function GET(request: NextRequest) {
@@ -31,6 +32,7 @@ export async function POST(request: NextRequest) {
 
   try {
     const accessoryType = await createAccessoryType(validated.data);
+    scheduleLowStockCheck();
     return NextResponse.json({ accessoryType }, { status: 201 });
   } catch (err) {
     if (isUniqueViolation(err)) {

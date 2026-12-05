@@ -108,16 +108,16 @@ export function NotificationsList({
           description={
             unreadOnly
               ? "You're all caught up."
-              : "Asset assignments, transfers, warranty and maintenance alerts will appear here."
+              : "Asset assignments, transfers, warranty, maintenance and low-stock alerts will appear here."
           }
         />
       ) : (
         <Card className="divide-border divide-y p-0">
           {data.items.map((n) => (
             <div key={n.id} className="flex items-start gap-2 p-3 sm:p-4">
-              {n.relatedAssetId && n.assetViewable ? (
+              {n.href ? (
                 <Link
-                  href={`/assets/${n.relatedAssetId}`}
+                  href={n.href}
                   onClick={() => openAsset(n)}
                   className="hover:bg-muted/50 focus-visible:ring-ring -m-2 min-w-0 flex-1 rounded-md p-2 focus-visible:ring-2 focus-visible:outline-none"
                 >

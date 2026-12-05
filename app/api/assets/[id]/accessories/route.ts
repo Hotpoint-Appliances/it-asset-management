@@ -8,7 +8,10 @@ import {
   AssetAccessoryError,
 } from "@/lib/db/assetAccessories";
 import { validateAssetAccessoryItems } from "@/lib/validation/accessories";
-import { scheduleAssetEventNotifications } from "@/lib/notifications/triggers";
+import {
+  scheduleAssetEventNotifications,
+  scheduleLowStockCheck,
+} from "@/lib/notifications/triggers";
 
 export async function GET(
   _request: NextRequest,
@@ -66,6 +69,7 @@ export async function PUT(
     }
     // The accessory sync doesn't touch the asset's own fields, so the pre-save read stands in
     // for both sides of the change.
+    scheduleLowStockCheck();
     scheduleAssetEventNotifications(
       { before: asset, after: asset, accessoryChanges: changes },
       session.userId,

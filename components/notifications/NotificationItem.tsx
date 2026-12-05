@@ -5,6 +5,7 @@ import {
   ClockCountdownIcon,
   FileXIcon,
   HammerIcon,
+  PackageIcon,
   PencilLineIcon,
   SealCheckIcon,
   ShieldWarningIcon,
@@ -31,6 +32,7 @@ const TYPE_ICONS: Record<NotificationType, PhosphorIcon> = {
   issue_form_acknowledged: SealCheckIcon,
   issue_form_disputed: FileXIcon,
   issue_form_expired: ClockCountdownIcon,
+  accessory_low_stock: PackageIcon,
 };
 
 /** Presentational body shared by the bell dropdown and the /notifications page; the caller

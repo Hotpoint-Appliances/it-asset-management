@@ -253,6 +253,7 @@ CREATE TABLE accessory_types (
   is_active BOOLEAN NOT NULL DEFAULT TRUE, -- retired types stay on existing items, hidden from pickers
   sort_order INT NOT NULL DEFAULT 0,
   reorder_level INT CHECK (reorder_level IS NULL OR reorder_level >= 0), -- stock at or below = low; NULL = no alert
+  low_stock_alerted_at TIMESTAMPTZ, -- set when the low-stock alert goes out, cleared once restocked (migration 015)
   created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
@@ -428,6 +429,7 @@ CREATE TABLE notifications (
   title VARCHAR(200) NOT NULL,
   message TEXT,
   related_asset_id UUID REFERENCES assets(id) ON DELETE SET NULL,
+  link VARCHAR(300), -- app path to open instead of the asset (e.g. a low-stock alert); migration 015
   is_read BOOLEAN NOT NULL DEFAULT FALSE,
   email_sent BOOLEAN NOT NULL DEFAULT FALSE,
   -- Idempotency key for scheduled alerts (warranty_expiring / maintenance_due) so a daily run

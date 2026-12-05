@@ -605,6 +605,7 @@ export const guideTopics: GuideTopic[] = [
           "An asset is assigned to you, taken off you, or changed while it's yours (moved, updated, sent for maintenance, disposed).",
           "A warranty is about to expire (admins and asset managers, at each configured look-ahead window).",
           "Scheduled maintenance is due (admins, asset managers and whoever scheduled it).",
+          "An accessory type's stock falls to its reorder level or below (admins and asset managers). It's sent once, as soon as it happens; after the type is restocked above its level, the next drop sends a new one. Opening it shows that type's items in stock.",
           "An issue form you're involved with is acknowledged, disputed or expires.",
           "When you make a change that affects someone else's asset, you get an emailed receipt of what changed and who was told.",
         ],
@@ -653,7 +654,7 @@ export const guideTopics: GuideTopic[] = [
         notes: [
           "**Categories** and **Locations**: nested lists (for example site → building → floor → room).",
           "**Departments**, **Vendors**, **Conditions** and **Statuses**.",
-          "**Accessory types**: the kinds of accessory you stock and attach to assets. Set a **Reorder level** to have a type flagged **Low** when its stock falls to that number or below. A type with items on record can't be deleted, only retired.",
+          "**Accessory types**: the kinds of accessory you stock and attach to assets. Set a **Reorder level** to have a type flagged **Low** when its stock falls to that number or below, and to alert admins and asset managers when it does. A type with items on record can't be deleted, only retired.",
           "Entries already in use can't be removed, so existing records stay valid.",
         ],
       },

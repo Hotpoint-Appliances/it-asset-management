@@ -4,7 +4,10 @@ import { getAssetById, changeAssetStatus } from "@/lib/db/assets";
 import { listAssetStatuses } from "@/lib/db/assetStatuses";
 import { isForeignKeyViolation } from "@/lib/db/query";
 import { requireNumber, optionalString } from "@/lib/validation/helpers";
-import { scheduleAssetEventNotifications } from "@/lib/notifications/triggers";
+import {
+  scheduleAssetEventNotifications,
+  scheduleLowStockCheck,
+} from "@/lib/notifications/triggers";
 import { AssetAccessoryError } from "@/lib/db/assetAccessories";
 import { validateAssetAccessoryItems } from "@/lib/validation/accessories";
 
@@ -138,5 +141,6 @@ export async function POST(
     return NextResponse.json({ error: "Asset not found" }, { status: 404 });
   }
   scheduleAssetEventNotifications({ ...change, note }, session.userId);
+  scheduleLowStockCheck();
   return NextResponse.json({ asset: change.after });
 }

@@ -17,6 +17,7 @@ import { formatDate } from "@/lib/format";
 import {
   assetLabel,
   scheduleAssetEventNotifications,
+  scheduleLowStockCheck,
 } from "@/lib/notifications/triggers";
 
 /** Disposal flow (phase-5-asset-lifecycle Step 5), a dedicated action, not a status-dropdown
@@ -110,6 +111,7 @@ export async function POST(
   }
 
   const method = result.disposal.disposalMethod.replace(/_/g, " ");
+  scheduleLowStockCheck();
   scheduleAssetEventNotifications(
     {
       before: existing,

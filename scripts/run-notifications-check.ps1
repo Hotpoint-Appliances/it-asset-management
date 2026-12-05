@@ -93,7 +93,7 @@
          $principal = New-ScheduledTaskPrincipal -UserId 'SYSTEM' -LogonType ServiceAccount -RunLevel Limited
          Register-ScheduledTask -TaskName 'ITAM Notifications Check' -TaskPath '\ITAM\' `
              -Action $action -Trigger $trigger -Settings $settings -Principal $principal `
-             -Description 'Daily warranty/maintenance notification check for the IT Asset Manager (POST /api/cron/notifications-check).'
+             -Description 'Daily warranty/maintenance/low-stock notification check for the IT Asset Manager (POST /api/cron/notifications-check).'
 
        -StartWhenAvailable runs a missed 07:00 (server off/rebooting) as soon as possible.
        Retrying while the app is down is done by this script itself (see DESCRIPTION);
@@ -225,9 +225,10 @@ try {
 
     $w = $response.warrantyExpiring
     $m = $response.maintenanceDue
+    $l = $response.lowStock
     $e = $response.email
-    Write-Log 'INFO' ("OK in {0} ms: warranty {1} matched / {2} new; maintenance {3} matched / {4} new; email configured={5}, sent to {6} of {7} recipient(s), {8} failed" -f `
-        $response.durationMs, $w.matched, $w.created, $m.matched, $m.created, $e.configured, $e.sent, $e.recipients, $e.failed)
+    Write-Log 'INFO' ("OK in {0} ms: warranty {1} matched / {2} new; maintenance {3} matched / {4} new; low stock {5} type(s) / {6} new; email configured={7}, sent to {8} of {9} recipient(s), {10} failed" -f `
+        $response.durationMs, $w.matched, $w.created, $m.matched, $m.created, $l.matched, $l.created, $e.configured, $e.sent, $e.recipients, $e.failed)
     if ($e.failed -gt 0) {
         Write-Log 'WARN' 'Some emails failed; they stay unsent and are retried on the next run. See the app server log for the Graph error.'
     }

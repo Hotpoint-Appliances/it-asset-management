@@ -15,7 +15,7 @@ export default function NotificationsLoading() {
     <div className="flex flex-col gap-6">
       <PageHeaderSkeleton
         title="Notifications"
-        description="Assignments, transfers, and warranty and maintenance alerts."
+        description="Assignments, transfers, and warranty, maintenance and low-stock alerts."
         align="start"
         actions={<RefreshButtonSkeleton />}
       />

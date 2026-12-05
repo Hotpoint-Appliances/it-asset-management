@@ -5,6 +5,7 @@ import {
   type AccessoryChange,
 } from "@/lib/db/assetAccessories";
 import { listWarrantyExpiring } from "@/lib/db/dashboard";
+import { claimLowStockAlerts } from "@/lib/db/accessoryTypes";
 import { listMaintenanceDue } from "@/lib/db/maintenance";
 import { getWarrantyWindows } from "@/lib/db/systemSettings";
 import {
@@ -38,7 +39,8 @@ import { formatAccessory } from "@/lib/assetAccessories";
 //    the asset routes *after* their transaction commits. The work runs in
 //    Next's after(), once the response is sent, so a slow or failing Graph call can never delay
 //    or roll back the asset change itself.
-//  - runScheduledChecks(): warranty_expiring / maintenance_due plus the email catch-up, called by
+//  - scheduleLowStockCheck(): accessory_low_stock, after anything that changes accessory stock.
+//  - runScheduledChecks(): low stock / warranty_expiring / maintenance_due plus the email catch-up, called by
 //    POST /api/cron/notifications-check (triggered daily by scripts/run-notifications-check.ps1).
 // Email is always best-effort: failures are logged, the row keeps email_sent = false, and the
 // next scheduled run retries it (within EMAIL_RETRY_DAYS).
@@ -57,6 +59,7 @@ const SCHEDULED_TYPES: NotificationType[] = [
   "warranty_expiring",
   "maintenance_due",
   "issue_form_expired",
+  "accessory_low_stock",
 ];
 /** How far back the scheduled run retries unsent emails; older ones are left in-app only. */
 const EMAIL_RETRY_DAYS = 3;
@@ -116,10 +119,7 @@ async function deliverPendingEmails(
       rows.map((r) => ({
         title: r.title,
         message: r.message,
-        link:
-          r.relatedAssetId && r.assetViewable
-            ? appUrl(`/assets/${r.relatedAssetId}`)
-            : null,
+        link: r.href ? appUrl(r.href) : null,
       })),
     );
     try {
@@ -586,7 +586,56 @@ export async function runMaintenanceDueCheck(
   return { matched: items.length, created: created.length };
 }
 
+// ---------------------------------------------------------------------------------------------
+// Low stock: accessory_low_stock
+// ---------------------------------------------------------------------------------------------
+
+/** Alerts admins and asset managers about each accessory type that has just become low (at or
+ * below its reorder level), once per low spell: claimLowStockAlerts() marks the type and clears
+ * the mark once it's restocked. The alert opens the type's in-stock items. Returns the ids of the
+ * notifications created. */
+async function createLowStockAlerts(
+  recipients: Recipient[],
+): Promise<{ matched: number; ids: number[] }> {
+  const low = await claimLowStockAlerts();
+  if (!low.length) return { matched: 0, ids: [] };
+  const drafts: NotificationDraft[] = [];
+  for (const t of low) {
+    const title = `Low stock: ${t.name}`;
+    const message = `${t.inStock === 0 ? "None" : t.inStock} in stock, at or below the reorder level of ${t.reorderLevel}. Receive stock to top it up.`;
+    for (const r of recipients) {
+      drafts.push({
+        userId: r.id,
+        type: "accessory_low_stock",
+        title,
+        message,
+        relatedAssetId: null,
+        link: `/accessories?type=${t.typeId}&availability=in_stock`,
+        dedupeKey: `accessory_low_stock:${t.typeId}:${t.alertedAt}`,
+      });
+    }
+  }
+  return { matched: low.length, ids: await insertNotifications(drafts) };
+}
+
+/** Route-handler entry point for anything that changes accessory stock (receiving, importing,
+ * adding to or removing from an asset, editing or deleting an item, a type's reorder level,
+ * disposal): after the response, alert on types that just became low and email at once. Call it
+ * only once the write has committed. */
+export function scheduleLowStockCheck(): void {
+  after(async () => {
+    try {
+      const { ids } = await createLowStockAlerts(await listAlertRecipients());
+      if (ids.length)
+        await deliverPendingEmails(await listPendingEmails({ ids }));
+    } catch (err) {
+      console.error(`${LOG} low-stock check failed`, err);
+    }
+  });
+}
+
 export interface ScheduledRunSummary {
+  lowStock: CheckSummary;
   warrantyExpiring: CheckSummary;
   maintenanceDue: CheckSummary;
   issueForms: IssueFormCheckSummary;
@@ -598,6 +647,10 @@ export interface ScheduledRunSummary {
  * (event-driven ones included) whose email failed within the last EMAIL_RETRY_DAYS. */
 export async function runScheduledChecks(): Promise<ScheduledRunSummary> {
   const recipients = await listAlertRecipients();
+  // Backstop for the event-driven check (scheduleLowStockCheck): catches stock that changed some
+  // other way, and clears the mark on types restocked since.
+  const low = await createLowStockAlerts(recipients);
+  const lowStock = { matched: low.matched, created: low.ids.length };
   const warrantyExpiring = await runWarrantyExpiringCheck(recipients);
   const maintenanceDue = await runMaintenanceDueCheck(recipients);
   const issueForms = await runIssueFormChecks();
@@ -608,5 +661,5 @@ export async function runScheduledChecks(): Promise<ScheduledRunSummary> {
       immediateTypes: SCHEDULED_TYPES,
     }),
   );
-  return { warrantyExpiring, maintenanceDue, issueForms, email };
+  return { lowStock, warrantyExpiring, maintenanceDue, issueForms, email };
 }

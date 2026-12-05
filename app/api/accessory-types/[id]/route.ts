@@ -7,6 +7,7 @@ import {
 } from "@/lib/db/accessoryTypes";
 import { validateAccessoryTypeInput } from "@/lib/validation/accessories";
 import { isUniqueViolation } from "@/lib/db/query";
+import { scheduleLowStockCheck } from "@/lib/notifications/triggers";
 
 export async function PATCH(
   request: NextRequest,
@@ -36,6 +37,7 @@ export async function PATCH(
         { status: 404 },
       );
     }
+    scheduleLowStockCheck();
     return NextResponse.json({ accessoryType });
   } catch (err) {
     if (isUniqueViolation(err)) {

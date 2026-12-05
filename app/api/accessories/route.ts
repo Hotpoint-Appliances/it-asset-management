@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getApiSession, requireApiRole } from "@/lib/auth/api";
 import { AccessoryItemError, receiveAccessories } from "@/lib/db/accessories";
 import { validateReceiveAccessories } from "@/lib/validation/accessories";
+import { scheduleLowStockCheck } from "@/lib/notifications/triggers";
 
 /** Receive stock: creates the items of one delivery. Admin and asset manager. */
 export async function POST(request: NextRequest) {
@@ -18,6 +19,7 @@ export async function POST(request: NextRequest) {
 
   try {
     const items = await receiveAccessories(validated.data, session.userId);
+    scheduleLowStockCheck();
     return NextResponse.json({ items }, { status: 201 });
   } catch (err) {
     if (err instanceof AccessoryItemError) {

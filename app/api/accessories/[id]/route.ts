@@ -6,6 +6,7 @@ import {
   updateAccessoryItem,
 } from "@/lib/db/accessories";
 import { validateAccessoryItemUpdate } from "@/lib/validation/accessories";
+import { scheduleLowStockCheck } from "@/lib/notifications/triggers";
 
 const UUID = /^[0-9a-f-]{36}$/i;
 
@@ -44,6 +45,7 @@ export async function PATCH(
       validated.data,
       session.userId,
     );
+    scheduleLowStockCheck();
     return NextResponse.json({ accessory });
   } catch (err) {
     return errorResponse(err);
@@ -64,6 +66,7 @@ export async function DELETE(
   if (!UUID.test(id)) return notFound();
   try {
     await deleteAccessoryItem(id, session.userId);
+    scheduleLowStockCheck();
     return NextResponse.json({ success: true });
   } catch (err) {
     return errorResponse(err);

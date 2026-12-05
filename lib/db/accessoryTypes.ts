@@ -129,3 +129,52 @@ export async function deleteAccessoryType(id: number): Promise<boolean> {
     throw err;
   }
 }
+
+export interface LowStockAlert {
+  typeId: number;
+  name: string;
+  inStock: number;
+  reorderLevel: number;
+  /** When this low spell's alert was claimed; part of the alert's dedupe key. */
+  alertedAt: string;
+}
+
+/** The low-stock alert's bookkeeping, in one statement (migration 015): clears the mark on types
+ * no longer low (restocked, level removed or raised past, or retired), which re-arms them, and
+ * claims the mark on active types that are low and not yet alerted, returning those. The claim
+ * is `WHERE low_stock_alerted_at IS NULL`, so of two checks running at once only one gets a type.
+ * "Low" is lib/accessories/stock.ts's isLowStock, in SQL. */
+export async function claimLowStockAlerts(): Promise<LowStockAlert[]> {
+  const result = await query<{
+    id: number;
+    name: string;
+    in_stock: string;
+    reorder_level: number;
+    low_stock_alerted_at: Date | string;
+  }>(
+    `WITH stock AS (
+       SELECT x.id, x.name, x.reorder_level,
+         x.is_active AND x.reorder_level IS NOT NULL
+           AND (SELECT count(*) FROM accessories i WHERE i.type_id = x.id AND ${IN_STOCK_SQL})
+               <= x.reorder_level AS low,
+         (SELECT count(*) FROM accessories i WHERE i.type_id = x.id AND ${IN_STOCK_SQL}) AS in_stock
+       FROM accessory_types x
+     ),
+     cleared AS (
+       UPDATE accessory_types t SET low_stock_alerted_at = NULL
+       FROM stock s
+       WHERE t.id = s.id AND t.low_stock_alerted_at IS NOT NULL AND NOT s.low
+     )
+     UPDATE accessory_types t SET low_stock_alerted_at = now()
+     FROM stock s
+     WHERE t.id = s.id AND t.low_stock_alerted_at IS NULL AND s.low
+     RETURNING t.id, s.name, s.in_stock, s.reorder_level, t.low_stock_alerted_at`,
+  );
+  return result.rows.map((r) => ({
+    typeId: r.id,
+    name: r.name,
+    inStock: Number(r.in_stock),
+    reorderLevel: r.reorder_level,
+    alertedAt: toIsoString(r.low_stock_alerted_at)!,
+  }));
+}
