@@ -1,8 +1,11 @@
 import { requireString, optionalString, optionalNumber } from "./helpers";
 import { MAX_ACCESSORY_QUANTITY } from "@/lib/assetAccessories";
+import { todayIso } from "@/lib/format";
 import type {
+  AccessoryItemUpdate,
   AccessoryTypeInput,
   AssetAccessoryInput,
+  ReceiveAccessoriesInput,
 } from "@/types/accessory";
 
 export type AccessoryTypeValidationResult =
@@ -129,3 +132,148 @@ export function assetAccessoriesFromFormData(
   return validateAssetAccessories(parsed);
 }
 
+/** Most items one Receive stock creates: one delivery, not a migration (that's the import). */
+export const MAX_RECEIVE_QUANTITY = 200;
+
+type Fail = { success: false; error: string };
+
+function fail(error: string): Fail {
+  return { success: false, error };
+}
+
+/** "YYYY-MM-DD" that is a real calendar date. */
+function isDateOnly(value: string): boolean {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+  if (!m) return false;
+  const d = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3]));
+  return d.getUTCMonth() === +m[2] - 1 && d.getUTCDate() === +m[3];
+}
+
+/** The purchase and vendor fields Receive stock and Edit share. */
+function purchaseFields(b: Record<string, unknown>):
+  | Fail
+  | {
+      success: true;
+      data: Omit<
+        ReceiveAccessoriesInput,
+        "typeId" | "quantity" | "serialNumbers"
+      >;
+    } {
+  if (!Number.isInteger(b.conditionId)) return fail("Select a condition");
+  if (b.vendorId != null && !Number.isInteger(b.vendorId)) {
+    return fail("Select a vendor from the list");
+  }
+  const strings: Record<string, string | null> = {};
+  for (const [key, label, max] of [
+    ["invoiceNumber", "Invoice number", 100],
+    ["purchaseDate", "Purchase date", 10],
+    ["warrantyExpiry", "Warranty expiry", 10],
+    ["notes", "Notes", 2000],
+  ] as const) {
+    const value = optionalString(b[key]);
+    if (value === undefined) return fail(`${label} must be text`);
+    if (value !== null && value.length > max) {
+      return fail(`${label} must be ${max} characters or fewer`);
+    }
+    strings[key] = value;
+  }
+  if (strings.purchaseDate !== null) {
+    if (!isDateOnly(strings.purchaseDate))
+      return fail("Purchase date must be a valid date");
+    if (strings.purchaseDate > todayIso())
+      return fail("Purchase date can't be in the future");
+  }
+  if (strings.warrantyExpiry !== null && !isDateOnly(strings.warrantyExpiry)) {
+    return fail("Warranty expiry must be a valid date");
+  }
+  const cost = optionalNumber(b.purchaseCost);
+  if (cost === undefined || (cost !== null && (cost < 0 || cost > 1e10))) {
+    return fail("Unit cost must be a number, 0 or more");
+  }
+  return {
+    success: true,
+    data: {
+      conditionId: b.conditionId as number,
+      vendorId: (b.vendorId as number | null | undefined) ?? null,
+      invoiceNumber: strings.invoiceNumber,
+      purchaseDate: strings.purchaseDate,
+      purchaseCost: cost === null ? null : Math.round(cost * 100) / 100,
+      warrantyExpiry: strings.warrantyExpiry,
+      notes: strings.notes,
+    },
+  };
+}
+
+function serial(value: unknown): string | null | undefined {
+  const s = optionalString(value);
+  if (s === undefined || (s !== null && s.length > 100)) return undefined;
+  return s;
+}
+
+export function validateReceiveAccessories(
+  body: unknown,
+): { success: true; data: ReceiveAccessoriesInput } | Fail {
+  if (typeof body !== "object" || body === null)
+    return fail("Invalid request body");
+  const b = body as Record<string, unknown>;
+  if (!Number.isInteger(b.typeId)) return fail("Select an accessory type");
+  const quantity = b.quantity;
+  if (
+    !Number.isInteger(quantity) ||
+    (quantity as number) < 1 ||
+    (quantity as number) > MAX_RECEIVE_QUANTITY
+  ) {
+    return fail(
+      `Quantity must be a whole number from 1 to ${MAX_RECEIVE_QUANTITY}`,
+    );
+  }
+  const raw = b.serialNumbers ?? [];
+  if (!Array.isArray(raw)) return fail("Serial numbers must be a list");
+  const serialNumbers: string[] = [];
+  const seen = new Set<string>();
+  for (const value of raw) {
+    const s = serial(value);
+    if (s === undefined)
+      return fail("Each serial number must be text of 100 characters or fewer");
+    if (s === null) continue;
+    if (seen.has(s.toLowerCase()))
+      return fail(`Serial number ${s} is listed twice`);
+    seen.add(s.toLowerCase());
+    serialNumbers.push(s);
+  }
+  if (serialNumbers.length > (quantity as number)) {
+    return fail(
+      `${serialNumbers.length} serial numbers for ${quantity} item${quantity === 1 ? "" : "s"}: enter one per item, or raise the quantity`,
+    );
+  }
+  const purchase = purchaseFields(b);
+  if (!purchase.success) return purchase;
+  return {
+    success: true,
+    data: {
+      typeId: b.typeId as number,
+      quantity: quantity as number,
+      serialNumbers,
+      ...purchase.data,
+    },
+  };
+}
+
+export function validateAccessoryItemUpdate(
+  body: unknown,
+): { success: true; data: AccessoryItemUpdate } | Fail {
+  if (typeof body !== "object" || body === null)
+    return fail("Invalid request body");
+  const b = body as Record<string, unknown>;
+  const serialNumber = serial(b.serialNumber);
+  if (serialNumber === undefined) {
+    return fail("Serial number must be text of 100 characters or fewer");
+  }
+  if (!Number.isInteger(b.statusId)) return fail("Select a status");
+  const purchase = purchaseFields(b);
+  if (!purchase.success) return purchase;
+  return {
+    success: true,
+    data: { serialNumber, statusId: b.statusId as number, ...purchase.data },
+  };
+}

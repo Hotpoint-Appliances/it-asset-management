@@ -5,6 +5,7 @@ import {
   ChartBarIcon,
   GearIcon,
   MagnifyingGlassIcon,
+  PlugIcon,
   PlusCircleIcon,
   RepeatIcon,
   SignatureIcon,
@@ -212,7 +213,7 @@ export const guideTopics: GuideTopic[] = [
           "Saving the edit form replaces every detail with what the form shows, so a field you empty is cleared. If someone changed the asset after you opened the form (a transfer or status change, say), reload first, or saving will put back the old values.",
           "Changing the owner, department or condition, or marking the asset lost or stolen, voids an issue form still waiting for a signature.",
           "Add, change or remove accessories from the **Accessories** tab or the edit form. They can't be changed while the asset is disposed, lost or stolen.",
-          "Each accessory is tracked on its own, with a tag such as **ACC-00001**. Adding one takes it from stock (in storage, not in bad or worse condition): if there isn't enough, you're told how many are in stock. Removing one returns it to stock.",
+          "Each accessory is tracked on its own, with a tag such as **ACC-00001**. Adding one takes it from stock (in storage, not in bad or worse condition): if there isn't enough, you're told how many are in stock, and you **Receive stock** first (see **Accessories**). Removing one returns it to stock.",
           "Upload and remove files from the **Attachments** tab.",
           "Disposed assets can't be edited.",
         ],
@@ -252,6 +253,65 @@ export const guideTopics: GuideTopic[] = [
         intro:
           "For a laptop, phone or other equipment someone takes away, follow the transfer with an equipment issue form, so the recipient confirms what they received.",
         notes: ["See **Equipment issue forms** for how."],
+      },
+    ],
+  },
+  {
+    slug: "accessories",
+    title: "Accessories",
+    summary:
+      "Receive accessory stock, track each item by its tag, and see where it is.",
+    icon: PlugIcon,
+    who: MANAGERS,
+    sections: [
+      {
+        id: "receive",
+        title: "Receiving stock",
+        who: MANAGERS,
+        intro:
+          "Chargers, mice, bags and other accessories are received into stock before they can be added to an asset.",
+        steps: [
+          "Open **Accessories** in the sidebar and choose **Receive stock**.",
+          "Choose the **Accessory type** (it shows how many are in stock now) and the **Quantity**.",
+          "Optionally enter **Serial numbers**, one per line. They go to the new items in order; items without one have no serial.",
+          "Fill in the **Condition**, **Vendor**, **Invoice number**, **Purchase date**, **Unit cost** and **Warranty expiry** that the delivery shares, then confirm.",
+        ],
+        notes: [
+          "Each item gets its own tag, such as **ACC-00012**, and goes into storage, ready to add to an asset.",
+          "A serial number can only be on one accessory.",
+          "Retired types can't be received. An admin reactivates them under **Settings → Accessory types**.",
+        ],
+      },
+      {
+        id: "list",
+        title: "Finding accessories",
+        who: MANAGERS,
+        notes: [
+          "The **Accessories** list shows every item with its status, condition, the asset it's on, and its vendor and invoice.",
+          "**In stock** shows the items that can be added to an asset now: in storage and not in bad or worse condition. **On an asset** shows the ones attached.",
+          "Search by tag, serial, invoice, type or asset tag, and filter by **Type**, **Status**, **Condition** and **Vendor**.",
+          "Open an item to see its purchase details and **History**: when it was received, every asset it was added to or removed from, and every change.",
+        ],
+      },
+      {
+        id: "edit",
+        title: "Editing an accessory",
+        who: MANAGERS,
+        notes: [
+          "**Edit** on the accessory's page changes its serial number, status, condition, vendor and purchase details. Each change is kept in its history.",
+          "While it's on an asset, its status follows the asset. To change it, remove it from the asset first.",
+          "**Active** means on an asset, so it isn't offered for an accessory in storage: add it to an asset instead.",
+          "Setting an accessory's condition to bad or worse, or its status to anything but **In storage**, takes it out of stock.",
+        ],
+      },
+      {
+        id: "delete",
+        title: "Deleting an accessory",
+        who: ["admin"],
+        notes: [
+          "**Delete** is for an accessory received by mistake. It leaves the list and stock, and its history is kept.",
+          "An accessory on an asset can't be deleted: remove it from the asset first. One that's lost or thrown away is recorded by changing its status instead.",
+        ],
       },
     ],
   },

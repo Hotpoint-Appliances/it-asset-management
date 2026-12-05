@@ -2,6 +2,7 @@ import {
   ChartBarIcon,
   GearIcon,
   PackageIcon,
+  PlugIcon,
   SignatureIcon,
   SquaresFourIcon,
 } from "@phosphor-icons/react/ssr";
@@ -21,6 +22,12 @@ export interface NavItem {
 export const navItems: NavItem[] = [
   { label: "Dashboard", href: "/", icon: SquaresFourIcon },
   { label: "Assets", href: "/assets", icon: PackageIcon },
+  {
+    label: "Accessories",
+    href: "/accessories",
+    icon: PlugIcon,
+    roles: ["admin", "asset_manager"],
+  },
   {
     label: "Issue forms",
     href: "/issue-forms",

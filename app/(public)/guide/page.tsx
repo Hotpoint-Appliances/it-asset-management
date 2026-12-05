@@ -48,6 +48,12 @@ const ACCESS: {
     viewer: "no",
   },
   {
+    task: "Receive, edit and track accessory stock",
+    admin: "yes",
+    manager: "yes",
+    viewer: "no",
+  },
+  {
     task: "Issue equipment forms; the issue forms dashboard and register",
     admin: "yes",
     manager: "yes",

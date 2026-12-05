@@ -40,3 +40,90 @@ export interface AssetAccessoryInput {
   notes: string | null;
 }
 
+/** One physical accessory (an `accessories` row, migration 014), managed under /accessories. */
+export interface AccessoryItem {
+  id: string;
+  /** Auto-generated, e.g. ACC-00001. */
+  tag: string;
+  typeId: number;
+  typeName: string;
+  serialNumber: string | null;
+  statusId: number;
+  statusName: string;
+  conditionId: number;
+  conditionName: string;
+  /** Set while attached to an asset. */
+  assetId: string | null;
+  assetTag: string | null;
+  assetName: string | null;
+  attachedAt: string | null;
+  vendorId: number | null;
+  vendorName: string | null;
+  invoiceNumber: string | null;
+  /** "YYYY-MM-DD" */
+  purchaseDate: string | null;
+  purchaseCost: number | null;
+  warrantyExpiry: string | null;
+  notes: string | null;
+  /** Unattached, in storage, not in bad or worse condition: can be attached now. */
+  inStock: boolean;
+  createdByName: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+/** The fields Receive stock gives every item it creates. */
+export interface ReceiveAccessoriesInput {
+  typeId: number;
+  quantity: number;
+  /** One per item, in order; fewer than `quantity` leaves the rest without a serial. */
+  serialNumbers: string[];
+  conditionId: number;
+  vendorId: number | null;
+  invoiceNumber: string | null;
+  purchaseDate: string | null;
+  purchaseCost: number | null;
+  warrantyExpiry: string | null;
+  notes: string | null;
+}
+
+/** What the item's Edit dialog saves. Status is ignored while the item is attached: the asset
+ * governs it then. */
+export interface AccessoryItemUpdate {
+  serialNumber: string | null;
+  statusId: number;
+  conditionId: number;
+  vendorId: number | null;
+  invoiceNumber: string | null;
+  purchaseDate: string | null;
+  purchaseCost: number | null;
+  warrantyExpiry: string | null;
+  notes: string | null;
+}
+
+export interface AccessoryAuditEntry {
+  id: number;
+  actionType: string;
+  fieldName: string | null;
+  /** Display values: lookups are resolved to names when written. */
+  oldValue: string | null;
+  newValue: string | null;
+  note: string | null;
+  assetId: string | null;
+  assetTag: string | null;
+  performedByName: string;
+  performedAt: string;
+}
+
+export interface AccessoryFilterOptions {
+  types: { id: number; name: string }[];
+  statuses: { id: number; name: string }[];
+  conditions: { id: number; name: string }[];
+  vendors: { id: number; name: string }[];
+}
+
+export interface AccessoryAvailabilityCounts {
+  all: number;
+  inStock: number;
+  attached: number;
+}

@@ -87,7 +87,11 @@ export default async function AssetDetailPage({
       maintenance={maintenance}
       disposal={disposal}
       issueForms={issueForms}
-      initialTab={canManage && tab === "issue-forms" ? tab : "overview"}
+      initialTab={
+        tab === "accessories" || (canManage && tab === "issue-forms")
+          ? tab
+          : "overview"
+      }
       canManage={canManage}
       isAdmin={session.roleName === "admin"}
       locations={locations}
