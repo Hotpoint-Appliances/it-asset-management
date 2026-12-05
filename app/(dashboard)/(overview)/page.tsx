@@ -11,6 +11,7 @@ import { requireSession } from "@/lib/auth/session";
 import {
   getFleetOverview,
   listWarrantyExpiring,
+  countWarrantyExpiring,
   listRecentActivity,
   listAssetsInRepair,
   getLifecycleOverview,
@@ -61,15 +62,23 @@ const ACCENT_SHADES = [100, 60, 35].map(
 export default async function DashboardPage() {
   const session = await requireSession();
   const windows = await getWarrantyWindows();
-  const [overview, warranty, activity, repairs, lifecycle, movement] =
-    await Promise.all([
-      getFleetOverview(session),
-      listWarrantyExpiring(windows[windows.length - 1], session),
-      listRecentActivity(session, 8),
-      listAssetsInRepair(session),
-      getLifecycleOverview(session),
-      listMonthlyMovement(session),
-    ]);
+  const [
+    overview,
+    warranty,
+    warrantyCounts,
+    activity,
+    repairs,
+    lifecycle,
+    movement,
+  ] = await Promise.all([
+    getFleetOverview(session),
+    listWarrantyExpiring(windows[windows.length - 1], session),
+    countWarrantyExpiring(windows, session),
+    listRecentActivity(session, 8),
+    listAssetsInRepair(session),
+    getLifecycleOverview(session),
+    listMonthlyMovement(session),
+  ]);
 
   // The tile and the "Assets in repair" card both mean assets whose status is in_repair.
   const inRepairStatus = overview.byStatus.find((s) => s.name === "in_repair");
@@ -107,9 +116,8 @@ export default async function DashboardPage() {
     ...l,
     href: `/assets?locationId=${l.id}`,
   }));
-  const expiringSoon = warranty.filter(
-    (w) => w.daysRemaining <= windows[0],
-  ).length;
+  // From its own count: the warranty list is capped, so counting its rows could fall short.
+  const expiringSoon = warrantyCounts[0];
 
   return (
     <div className="flex flex-col gap-6">

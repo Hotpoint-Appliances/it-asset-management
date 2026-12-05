@@ -130,6 +130,26 @@ export async function listWarrantyExpiring(
   }));
 }
 
+/** How many non-disposed assets have a warranty ending within each of `windows` days (today
+ * inclusive), in the same order: the uncapped totals behind listWarrantyExpiring's capped list. */
+export async function countWarrantyExpiring(
+  windows: number[],
+  requester: AssetRequester,
+): Promise<number[]> {
+  const result = await query<{ counts: string[] }>(
+    `SELECT array_agg(x.n ORDER BY t.i) AS counts
+     FROM unnest($3::int[]) WITH ORDINALITY AS t(w, i)
+     CROSS JOIN LATERAL (
+       SELECT count(*) AS n
+       FROM assets a JOIN asset_statuses st ON st.id = a.status_id
+       WHERE a.deleted_at IS NULL AND st.name <> 'disposed' AND ${SCOPE}
+         AND a.warranty_expiry BETWEEN CURRENT_DATE AND CURRENT_DATE + t.w
+     ) x`,
+    [...scopeParams(requester), windows],
+  );
+  return result.rows[0].counts.map(Number);
+}
+
 export async function listRecentActivity(
   requester: AssetRequester,
   limit = 10,
