@@ -55,7 +55,7 @@ export function BarBreakdown({
                 </div>
               );
               return (
-                <li key={item.name}>
+                <li key={item.id}>
                   {item.href ? (
                     <Link
                       href={item.href}

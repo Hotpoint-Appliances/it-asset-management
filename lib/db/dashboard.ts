@@ -27,6 +27,10 @@ interface CountRow {
   name: string;
   count: string;
 }
+/** `alias`'s name, prefixed with its parent's (joined as `p`) when it has one. */
+const withParent = (alias: string) =>
+  `CASE WHEN p.id IS NULL THEN ${alias}.name ELSE p.name || ' › ' || ${alias}.name END`;
+
 const toCounts = (rows: CountRow[]): CountByName[] =>
   rows.map((r) => ({ id: r.id, name: r.name, count: Number(r.count) }));
 
@@ -46,12 +50,14 @@ export async function getFleetOverview(
     // Category, department and location list every entry, those with no live assets as 0, so the
     // cards never silently drop one (they scroll instead). Same LEFT JOIN as status above; the
     // inner join keeps disposed assets out of the match without dropping the lookup row.
+    // Category and location names aren't unique (two sites can each have a "Server Room"), so a
+    // child is labelled with its parent: "Sarit › Server Room".
     query<CountRow>(
-      `SELECT c.id, c.name, count(a.id) AS count
-       FROM categories c
+      `SELECT c.id, ${withParent("c")} AS name, count(a.id) AS count
+       FROM categories c LEFT JOIN categories p ON p.id = c.parent_category_id
        LEFT JOIN (assets a JOIN asset_statuses st ON st.id = a.status_id AND st.name <> 'disposed')
          ON a.category_id = c.id AND a.deleted_at IS NULL AND ${SCOPE}
-       GROUP BY c.id ORDER BY count(a.id) DESC, c.name`,
+       GROUP BY c.id, p.id ORDER BY count(a.id) DESC, 2`,
       params,
     ),
     // A viewer sees only their own department's row; the other departments would all read 0.
@@ -66,11 +72,11 @@ export async function getFleetOverview(
     ),
     // The asset's own location, not rolled up to its parent site, same as category.
     query<CountRow>(
-      `SELECT l.id, l.name, count(a.id) AS count
-       FROM locations l
+      `SELECT l.id, ${withParent("l")} AS name, count(a.id) AS count
+       FROM locations l LEFT JOIN locations p ON p.id = l.parent_location_id
        LEFT JOIN (assets a JOIN asset_statuses st ON st.id = a.status_id AND st.name <> 'disposed')
          ON a.location_id = l.id AND a.deleted_at IS NULL AND ${SCOPE}
-       GROUP BY l.id ORDER BY count(a.id) DESC, l.name`,
+       GROUP BY l.id, p.id ORDER BY count(a.id) DESC, 2`,
       params,
     ),
   ]);
