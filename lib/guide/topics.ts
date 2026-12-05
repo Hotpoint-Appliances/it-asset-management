@@ -274,11 +274,12 @@ export const guideTopics: GuideTopic[] = [
         steps: [
           "Open **Accessories** in the sidebar and choose **Receive stock**.",
           "Choose the **Accessory type** (it shows how many are in stock now) and the **Quantity**.",
-          "Optionally enter **Serial numbers**, one per line. They go to the new items in order; items without one have no serial.",
+          "Optionally enter **Serial numbers**: press Enter after each one (or a comma), scan them with a barcode scanner, or paste a column from a spreadsheet. Each becomes a numbered pill, and they go to the new items in that order; items without one have no serial.",
           "Fill in the **Condition**, **Vendor**, **Invoice number**, **Purchase date**, **Unit cost** and **Warranty expiry** that the delivery shares, then confirm.",
         ],
         notes: [
           "Each item gets its own tag, such as **ACC-00012**, and goes into storage, ready to add to an asset.",
+          "Click a serial to change it, or press Backspace in the empty box to change the last one. The × removes it. A serial typed twice isn't added, and serials beyond the **Quantity** show in red until you remove them or raise the quantity.",
           "A serial number can only be on one accessory.",
           "Retired types can't be received. An admin reactivates them under **Settings → Accessory types**.",
         ],

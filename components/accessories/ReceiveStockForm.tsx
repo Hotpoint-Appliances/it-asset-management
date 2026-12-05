@@ -5,6 +5,7 @@ import axios from "axios";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Select } from "@/components/ui/Select";
+import { PillInput } from "@/components/ui/PillInput";
 import { ConfirmSummary, useConfirm } from "@/components/shared/ConfirmDialog";
 import { useFieldErrors } from "@/lib/hooks/useFieldErrors";
 import { useRouteLoadingRouter } from "@/lib/hooks/useRouteLoadingRouter";
@@ -16,7 +17,6 @@ import {
   Field,
   FormSection as Section,
   PurchaseFields,
-  TEXTAREA_CLASS,
   apiErrorMessage,
   invalidCost,
   purchasePayload,
@@ -38,13 +38,8 @@ function emptyPurchase(conditions: LookupOption[]): PurchaseState {
   };
 }
 
-/** Serials typed one per line (or pasted from a sheet column); blank lines are skipped. */
-function parseSerials(text: string): string[] {
-  return text
-    .split(/[\r\n]+/)
-    .map((s) => s.trim())
-    .filter(Boolean);
-}
+/** The server's limit on one serial number. */
+const MAX_SERIAL_LENGTH = 100;
 
 /** Receive stock: one delivery of one accessory type becomes `quantity` items, each with its
  * own tag, sharing the vendor, invoice and purchase details. */
@@ -70,34 +65,41 @@ export function ReceiveStockForm({
     defaultTypeId ? String(defaultTypeId) : "",
   );
   const [quantity, setQuantity] = React.useState("1");
-  const [serials, setSerials] = React.useState("");
+  const [serialList, setSerialList] = React.useState<string[]>([]);
+  /** A value refused as a duplicate while typing; separate from submit errors. */
+  const [duplicateNotice, setDuplicateNotice] = React.useState<string | null>(
+    null,
+  );
   const [purchase, setPurchase] = React.useState(() =>
     emptyPurchase(conditions),
   );
   const [submitting, setSubmitting] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
 
-  const serialList = parseSerials(serials);
   const count = Number(quantity);
+  const quantityValid =
+    Number.isInteger(count) && count >= 1 && count <= MAX_RECEIVE_QUANTITY;
+  const serialsError = fields.errors.serials ?? duplicateNotice ?? undefined;
+  /** Pills past the quantity, or over the length limit, are marked in red. */
+  const serialInvalid = (value: string, index: number) =>
+    value.length > MAX_SERIAL_LENGTH || (quantityValid && index >= count);
   const type = types.find((t) => String(t.id) === typeId);
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    const lower = serialList.map((s) => s.toLowerCase());
-    const duplicate = serialList.find((_, i) => lower.indexOf(lower[i]) !== i);
-    const quantityOk =
-      Number.isInteger(count) && count >= 1 && count <= MAX_RECEIVE_QUANTITY;
+    const tooLong = serialList.find((s) => s.length > MAX_SERIAL_LENGTH);
     const ok = fields.validate(
       {
         typeId: !typeId && "Select an accessory type.",
         quantity:
-          !quantityOk &&
+          !quantityValid &&
           `Enter a whole number from 1 to ${MAX_RECEIVE_QUANTITY}.`,
         serials:
-          (duplicate && `${duplicate} is listed twice.`) ||
-          (quantityOk &&
+          (tooLong &&
+            `${tooLong.slice(0, 20)}… is longer than ${MAX_SERIAL_LENGTH} characters.`) ||
+          (quantityValid &&
             serialList.length > count &&
-            `${serialList.length} serial numbers for ${count} item${count === 1 ? "" : "s"}. Enter one per item, or raise the quantity.`),
+            `${serialList.length} serial numbers for ${count} item${count === 1 ? "" : "s"}. Remove ${serialList.length - count}, or raise the quantity.`),
         purchaseCost:
           invalidCost(purchase.purchaseCost) &&
           "Enter an amount of 0 or more, or leave it blank.",
@@ -235,28 +237,41 @@ export function ReceiveStockForm({
         <Field
           label="Serial numbers"
           htmlFor="receive-serials"
-          error={fields.errors.serials}
+          error={serialsError}
           errorId={fields.errorId("serials")}
           hintId="receive-serials-hint"
           hint={
-            serialList.length > 0
-              ? `${serialList.length} entered, one per item in tag order. Items without one have no serial.`
-              : "Optional. One per line, in the order you want them tagged."
+            quantityValid && serialList.length > count
+              ? `${serialList.length} entered for ${count} item${count === 1 ? "" : "s"}. The extra ones are in red.`
+              : serialList.length > 0
+                ? `${serialList.length}${quantityValid ? ` of ${count}` : ""} entered. They go to the new items in tag order; items without one have no serial.`
+                : "Optional. Press Enter after each one, scan them, or paste a column. They go to the new items in tag order."
           }
         >
-          <textarea
+          <PillInput
             id="receive-serials"
-            rows={3}
-            {...fields.invalid("serials")}
+            itemLabel="serial"
+            numbered
+            values={serialList}
+            onChange={(next) => {
+              // The duplicate notice stays while adding more, so it isn't missed; it goes once a
+              // pill is removed or edited.
+              if (next.length < serialList.length) setDuplicateNotice(null);
+              setSerialList(next);
+              fields.clear("serials");
+            }}
+            onDuplicate={(refused) =>
+              setDuplicateNotice(
+                `${refused.join(", ")} ${refused.length === 1 ? "is" : "are"} already in the list.`,
+              )
+            }
+            isInvalid={serialInvalid}
+            aria-invalid={serialsError ? true : undefined}
             aria-describedby={
-              fields.errors.serials
+              serialsError
                 ? `${fields.errorId("serials")} receive-serials-hint`
                 : "receive-serials-hint"
             }
-            onInput={() => fields.clear("serials")}
-            value={serials}
-            onChange={(e) => setSerials(e.target.value)}
-            className={`${TEXTAREA_CLASS} font-mono`}
           />
         </Field>
       </Section>
