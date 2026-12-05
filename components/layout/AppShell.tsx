@@ -24,12 +24,10 @@ export function AppShell({
     <div className="nav:bg-canvas flex h-dvh overflow-hidden print:block print:h-auto print:overflow-visible print:bg-transparent">
       <LogoutOverlay />
       <Sidebar defaultCollapsed={sidebarCollapsed} className="print:hidden" />
-      {/* Inset content panel from `nav` up, offset from the canvas on top/right/bottom. Its corners
-          are clipped by canvas-coloured masks (globals.css .corner-mask) laid over the corner and
-          its border, above the top bar and the scroll area. The panel keeps the same radius so its
-          border and shadow follow the curve, but no overflow clip: that would cut the masks off at
-          the border's inner edge. Full-bleed below `nav` (drawer mode). */}
-      <div className="nav:relative nav:my-2 nav:mr-2 nav:rounded-xl nav:border nav:border-border nav:bg-background nav:shadow-sm flex min-h-0 min-w-0 flex-1 flex-col print:m-0 print:min-h-0 print:rounded-none print:border-0 print:shadow-none">
+      {/* Inset content panel from `nav` up: offset from the canvas on top/right/bottom, its corners
+          rounded by canvas-coloured masks (globals.css .corner-mask) laid over the square panel and
+          its border, above the top bar and the scroll area. Full-bleed below `nav` (drawer mode). */}
+      <div className="nav:relative nav:my-2 nav:mr-2 nav:overflow-clip nav:border nav:border-border nav:bg-background nav:shadow-sm flex min-h-0 min-w-0 flex-1 flex-col print:m-0 print:min-h-0 print:overflow-visible print:border-0 print:shadow-none">
         {PANEL_CORNERS.map((corner) => (
           <span
             key={corner}
