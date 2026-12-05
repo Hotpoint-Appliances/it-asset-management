@@ -12,7 +12,8 @@ export interface BarItem extends CountByName {
 
 /** Hand-rolled horizontal bar chart (plain CSS; a ranking doesn't need Recharts):
  * one row per bucket with the exact count printed beside the bar, so the chart never depends on
- * color or bar length alone to be read. */
+ * color or bar length alone to be read. Every bucket is listed; past about eight rows the list
+ * scrolls inside the card rather than growing it or dropping rows. */
 export function BarBreakdown({
   title,
   items,
@@ -32,7 +33,9 @@ export function BarBreakdown({
         {items.every((i) => i.count === 0) ? (
           <p className="text-muted-foreground text-sm">{emptyText}</p>
         ) : (
-          <ul className="flex flex-col gap-2.5">
+          // The padding gives the rows' hover background (-mx-2) and focus ring room inside the
+          // scroller, which clips its overflow on both axes.
+          <ul className="scroll-area-thin -m-2 flex max-h-72 flex-col gap-2.5 overflow-y-auto p-2">
             {items.map((item) => {
               const row = (
                 <div className="grid grid-cols-[minmax(0,9rem)_1fr_2.5rem] items-center gap-3 text-sm">

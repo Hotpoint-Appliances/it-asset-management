@@ -43,26 +43,34 @@ export async function getFleetOverview(
        GROUP BY st.id ORDER BY st.sort_order`,
       params,
     ),
+    // Category, department and location list every entry, those with no live assets as 0, so the
+    // cards never silently drop one (they scroll instead). Same LEFT JOIN as status above; the
+    // inner join keeps disposed assets out of the match without dropping the lookup row.
     query<CountRow>(
       `SELECT c.id, c.name, count(a.id) AS count
-       FROM assets a JOIN categories c ON c.id = a.category_id JOIN asset_statuses st ON st.id = a.status_id
-       WHERE a.deleted_at IS NULL AND st.name <> 'disposed' AND ${SCOPE}
-       GROUP BY c.id ORDER BY count(a.id) DESC, c.name LIMIT 8`,
+       FROM categories c
+       LEFT JOIN (assets a JOIN asset_statuses st ON st.id = a.status_id AND st.name <> 'disposed')
+         ON a.category_id = c.id AND a.deleted_at IS NULL AND ${SCOPE}
+       GROUP BY c.id ORDER BY count(a.id) DESC, c.name`,
       params,
     ),
+    // A viewer sees only their own department's row; the other departments would all read 0.
     query<CountRow>(
       `SELECT d.id, d.name, count(a.id) AS count
-       FROM assets a JOIN departments d ON d.id = a.department_id JOIN asset_statuses st ON st.id = a.status_id
-       WHERE a.deleted_at IS NULL AND st.name <> 'disposed' AND ${SCOPE}
-       GROUP BY d.id ORDER BY count(a.id) DESC, d.name LIMIT 8`,
+       FROM departments d
+       LEFT JOIN (assets a JOIN asset_statuses st ON st.id = a.status_id AND st.name <> 'disposed')
+         ON a.department_id = d.id AND a.deleted_at IS NULL AND ${SCOPE}
+       WHERE ($1::boolean IS FALSE OR d.id = $2)
+       GROUP BY d.id ORDER BY count(a.id) DESC, d.name`,
       params,
     ),
     // The asset's own location, not rolled up to its parent site, same as category.
     query<CountRow>(
       `SELECT l.id, l.name, count(a.id) AS count
-       FROM assets a JOIN locations l ON l.id = a.location_id JOIN asset_statuses st ON st.id = a.status_id
-       WHERE a.deleted_at IS NULL AND st.name <> 'disposed' AND ${SCOPE}
-       GROUP BY l.id ORDER BY count(a.id) DESC, l.name LIMIT 8`,
+       FROM locations l
+       LEFT JOIN (assets a JOIN asset_statuses st ON st.id = a.status_id AND st.name <> 'disposed')
+         ON a.location_id = l.id AND a.deleted_at IS NULL AND ${SCOPE}
+       GROUP BY l.id ORDER BY count(a.id) DESC, l.name`,
       params,
     ),
   ]);
