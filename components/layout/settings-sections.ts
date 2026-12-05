@@ -57,9 +57,9 @@ export const settingsSections: SettingsSection[] = [
     icon: FlagIcon,
   },
   {
-    href: "/settings/accessories",
-    label: "Accessories",
-    description: "Accessories attachable to assets",
+    href: "/settings/accessory-types",
+    label: "Accessory types",
+    description: "Kinds of accessory and reorder levels",
     icon: PlugIcon,
   },
   {

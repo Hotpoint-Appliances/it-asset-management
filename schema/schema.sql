@@ -239,37 +239,78 @@ CREATE TABLE asset_attachments (
 CREATE INDEX idx_attachments_asset ON asset_attachments(asset_id);
 
 -- ============================================================
--- Accessories (admin-managed catalog + what is attached to each asset). See migrations/002.
---   Changes are blocked while an asset is disposed/lost/stolen and are audit-logged
---   (accessory_added / accessory_removed / accessory_updated), both enforced in app logic.
+-- Accessories. See migrations/002 and 014.
+--   accessory_types: the admin-managed catalog (Settings), with an optional reorder level.
+--   accessories: one row per physical item, tagged ACC-00001…, attached to at most one asset.
+--   In stock = unattached, in_storage, condition not bad/worse. Attaching sets active, detaching
+--   in_storage. An asset's items freeze while it's disposed/lost/stolen. All in app logic, with
+--   accessory_added / _removed / _updated rows on the asset and per-item accessory_audit_log.
 -- ============================================================
-CREATE TABLE accessories (
+CREATE TABLE accessory_types (
   id SERIAL PRIMARY KEY,
   name VARCHAR(100) UNIQUE NOT NULL,
   description TEXT,
-  is_active BOOLEAN NOT NULL DEFAULT TRUE, -- retired accessories stay on existing assets, hidden from pickers
+  is_active BOOLEAN NOT NULL DEFAULT TRUE, -- retired types stay on existing items, hidden from pickers
   sort_order INT NOT NULL DEFAULT 0,
+  reorder_level INT CHECK (reorder_level IS NULL OR reorder_level >= 0), -- stock at or below = low; NULL = no alert
+  low_stock_alerted_at TIMESTAMPTZ, -- set when the low-stock alert goes out, cleared once restocked (migration 015)
   created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
-CREATE TRIGGER trg_accessories_updated_at BEFORE UPDATE ON accessories
+CREATE TRIGGER trg_accessory_types_updated_at BEFORE UPDATE ON accessory_types
   FOR EACH ROW EXECUTE FUNCTION set_updated_at();
-INSERT INTO accessories (name, sort_order) VALUES
+INSERT INTO accessory_types (name, sort_order) VALUES
   ('Charger', 1), ('Mouse', 2), ('Keyboard', 3), ('Docking station', 4), ('Laptop bag', 5);
 
-CREATE TABLE asset_accessories (
-  asset_id UUID NOT NULL REFERENCES assets(id) ON DELETE CASCADE,
-  accessory_id INT NOT NULL REFERENCES accessories(id) ON DELETE RESTRICT,
-  quantity INT NOT NULL DEFAULT 1 CHECK (quantity > 0),
+CREATE SEQUENCE accessory_tag_seq;
+-- ACC-00001 … ACC-99999, then ACC-100000 (never truncated).
+CREATE OR REPLACE FUNCTION next_accessory_tag() RETURNS TEXT AS $$
+DECLARE n BIGINT := nextval('accessory_tag_seq');
+BEGIN
+  RETURN 'ACC-' || lpad(n::text, greatest(5, length(n::text)), '0');
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE TABLE accessories (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  tag VARCHAR(20) UNIQUE NOT NULL DEFAULT next_accessory_tag(),
+  type_id INT NOT NULL REFERENCES accessory_types(id) ON DELETE RESTRICT,
+  serial_number VARCHAR(100), -- optional; unique among live items, case-insensitive
+  status_id INT NOT NULL REFERENCES asset_statuses(id),
+  condition_id INT NOT NULL REFERENCES asset_conditions(id),
+  asset_id UUID REFERENCES assets(id) ON DELETE SET NULL, -- set while attached
+  attached_at TIMESTAMPTZ,
+  vendor_id INT REFERENCES vendors(id),
+  invoice_number VARCHAR(100),
+  purchase_date DATE,
+  purchase_cost NUMERIC(12,2) CHECK (purchase_cost IS NULL OR purchase_cost >= 0),
+  warranty_expiry DATE,
   notes TEXT,
   created_by UUID NOT NULL REFERENCES users(id),
   created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
-  PRIMARY KEY (asset_id, accessory_id)
+  deleted_at TIMESTAMPTZ
 );
-CREATE TRIGGER trg_asset_accessories_updated_at BEFORE UPDATE ON asset_accessories
+CREATE TRIGGER trg_accessories_updated_at BEFORE UPDATE ON accessories
   FOR EACH ROW EXECUTE FUNCTION set_updated_at();
-CREATE INDEX idx_asset_accessories_accessory ON asset_accessories(accessory_id);
+CREATE UNIQUE INDEX uq_accessories_serial_live
+  ON accessories (lower(serial_number)) WHERE serial_number IS NOT NULL AND deleted_at IS NULL;
+CREATE INDEX idx_accessories_asset ON accessories(asset_id) WHERE deleted_at IS NULL;
+CREATE INDEX idx_accessories_type_status ON accessories(type_id, status_id) WHERE deleted_at IS NULL;
+
+CREATE TABLE accessory_audit_log (
+  id BIGSERIAL PRIMARY KEY,
+  accessory_id UUID NOT NULL REFERENCES accessories(id) ON DELETE CASCADE,
+  action_type VARCHAR(40) NOT NULL,
+  field_name VARCHAR(60),
+  old_value TEXT,
+  new_value TEXT,
+  note TEXT,
+  asset_id UUID REFERENCES assets(id) ON DELETE SET NULL, -- the asset attached to / detached from
+  performed_by UUID NOT NULL REFERENCES users(id),
+  performed_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX idx_accessory_audit_log_item ON accessory_audit_log(accessory_id, performed_at DESC);
 
 -- ============================================================
 -- Maintenance / repair events
@@ -388,6 +429,7 @@ CREATE TABLE notifications (
   title VARCHAR(200) NOT NULL,
   message TEXT,
   related_asset_id UUID REFERENCES assets(id) ON DELETE SET NULL,
+  link VARCHAR(300), -- app path to open instead of the asset (e.g. a low-stock alert); migration 015
   is_read BOOLEAN NOT NULL DEFAULT FALSE,
   email_sent BOOLEAN NOT NULL DEFAULT FALSE,
   -- Idempotency key for scheduled alerts (warranty_expiring / maintenance_due) so a daily run

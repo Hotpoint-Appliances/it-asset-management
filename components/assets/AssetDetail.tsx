@@ -42,7 +42,6 @@ import { DisposalDialog } from "./DisposalDialog";
 import { AuditLogTimeline } from "./AuditLogTimeline";
 import { MaintenanceTab } from "./MaintenanceTab";
 import { AccessoriesTab } from "./AccessoriesTab";
-import { IssueFormDialog } from "./IssueFormDialog";
 import { IssueFormsTab } from "./IssueFormsTab";
 import { canIssueForm } from "@/lib/issueForms/rules";
 import { useUIStore } from "@/store";
@@ -62,7 +61,7 @@ import type { Department } from "@/types/department";
 import type { Vendor } from "@/types/vendor";
 import type { AssetCondition } from "@/types/assetCondition";
 import type { AssetStatus } from "@/types/assetStatus";
-import type { Accessory, AssetAccessory } from "@/types/accessory";
+import type { AttachedAccessory } from "@/types/accessory";
 import type { IssueForm } from "@/types/issueForm";
 import { withBasePath } from "@/lib/basePath";
 
@@ -73,13 +72,12 @@ function errorMessage(err: unknown): string {
 }
 
 type ActiveDialog =
-  "transfer" | "condition" | "status" | "dispose" | "delete" | "issue" | null;
+  "transfer" | "condition" | "status" | "dispose" | "delete" | null;
 
 export function AssetDetail({
   asset,
   attachments,
   accessories,
-  accessoryCatalog,
   auditLog,
   maintenance,
   disposal,
@@ -95,9 +93,7 @@ export function AssetDetail({
 }: {
   asset: AssetWithRelations;
   attachments: AssetAttachment[];
-  accessories: AssetAccessory[];
-  /** Active catalog entries for the Accessories tab's picker. */
-  accessoryCatalog: Accessory[];
+  accessories: AttachedAccessory[];
   auditLog: AssetAuditLogEntry[];
   maintenance: AssetMaintenance[];
   /** Present only for a disposed asset. */
@@ -105,7 +101,7 @@ export function AssetDetail({
   /** Empty unless `canManage`: forms carry payroll numbers. */
   issueForms: IssueForm[];
   /** The tab to open on; a link back from a sub-page can ask for the one it came from. */
-  initialTab: "overview" | "issue-forms";
+  initialTab: "overview" | "accessories" | "issue-forms";
   canManage: boolean;
   isAdmin: boolean;
   locations: Location[];
@@ -200,14 +196,16 @@ export function AssetDetail({
                       {hasLifecycleActions && (
                         <>
                           {canIssueForm(asset.statusName) && (
-                            <DropdownMenuItem
-                              onSelect={() => setActiveDialog("issue")}
-                            >
-                              <SignatureIcon
-                                weight="bold"
-                                className="h-4 w-4"
-                              />
-                              Issue form
+                            <DropdownMenuItem asChild>
+                              <Link
+                                href={`/assets/${asset.id}/issue-forms/new`}
+                              >
+                                <SignatureIcon
+                                  weight="bold"
+                                  className="h-4 w-4"
+                                />
+                                Issue form
+                              </Link>
                             </DropdownMenuItem>
                           )}
                           <DropdownMenuItem
@@ -321,8 +319,7 @@ export function AssetDetail({
           <AccessoriesTab
             assetId={asset.id}
             statusName={asset.statusName}
-            accessories={accessories}
-            catalog={accessoryCatalog}
+            items={accessories}
             canManage={canManage}
           />
         </TabsContent>
@@ -372,11 +369,6 @@ export function AssetDetail({
 
       {hasLifecycleActions && (
         <>
-          <IssueFormDialog
-            assetId={asset.id}
-            open={activeDialog === "issue"}
-            onOpenChange={(open) => setActiveDialog(open ? "issue" : null)}
-          />
           <TransferDialog
             asset={asset}
             locations={locations}
@@ -400,12 +392,14 @@ export function AssetDetail({
             currentConditionId={asset.conditionId}
             statuses={statuses}
             conditions={conditions}
+            accessories={accessories}
             open={activeDialog === "status"}
             onOpenChange={(open) => setActiveDialog(open ? "status" : null)}
           />
           <DisposalDialog
             assetId={asset.id}
             assetName={asset.name}
+            accessories={accessories}
             open={activeDialog === "dispose"}
             onOpenChange={(open) => setActiveDialog(open ? "dispose" : null)}
           />

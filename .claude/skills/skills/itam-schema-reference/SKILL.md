@@ -69,6 +69,7 @@ ORM): apply with `psql "$DATABASE_URL" -f <file>`.
 | `001_notifications_dedupe_key`   | 7     | `notifications.dedupe_key` + partial unique index + `(user_id, created_at DESC)` index |
 | `002_asset_accessories`          | post-8 | `accessories` catalog (seeded) + `asset_accessories` (PK `(asset_id, accessory_id)`, quantity, notes) |
 | `003_users_password_changed_at`  | post-8 | `users.password_changed_at`; sessions issued before it are rejected (self-service password change) |
+| `014_accessory_items`            | post-8 | catalog renamed `accessory_types` (+ `reorder_level`); `accessories` = one row per item (tag `ACC-00001`, status, condition, vendor/invoice, `asset_id` while attached) + `accessory_audit_log`; `asset_accessories` converted to items and renamed `asset_accessories_legacy` |
 
 ## Table reference
 
@@ -87,8 +88,9 @@ ORM): apply with `psql "$DATABASE_URL" -f <file>`.
 | `asset_attachments` | Multiple files per asset (invoices, warranty cards, extra photos) beyond `assets.image_path`     |
 | `asset_maintenance` | Repair/service/inspection events                                                                 |
 | `asset_disposals`   | One row per disposed asset — required before status can become `disposed`                        |
-| `accessories`       | Admin-managed accessory catalog (Settings > Accessories); retire via `is_active`, never delete once used |
-| `asset_accessories` | Accessories attached to an asset with quantity/notes; changes locked while disposed/lost/stolen   |
+| `accessory_types`   | Admin-managed accessory catalog (Settings > Accessory types); `reorder_level` for low stock; retire via `is_active`, never delete once it has items |
+| `accessories`       | One row per physical accessory: auto tag `ACC-00001`, optional serial, status/condition (asset lookups), vendor/invoice/purchase, `asset_id` while attached; soft-deleted |
+| `accessory_audit_log` | Per-item history (created, attached, detached, updated), with the asset involved             |
 | `notifications`     | In-app notifications + email-sent flag (Graph email); `dedupe_key` makes scheduled alerts idempotent (Phase 7) |
 | `system_settings`   | Admin-editable key/value config                                                                  |
 

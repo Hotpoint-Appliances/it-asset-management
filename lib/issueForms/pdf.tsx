@@ -13,6 +13,7 @@ import {
 import { formatDate, formatDateTime } from "@/lib/format";
 import { userCommentsText } from "./rules";
 import type { IssueForm } from "@/types/issueForm";
+import { formatIssueFormAccessories } from "@/lib/issueForms/format";
 
 const PUBLIC_DIR = path.join(process.cwd(), "public");
 // Passed as bytes: react-pdf silently drops an image given a Windows absolute path.
@@ -130,13 +131,7 @@ const BANNERS: Partial<Record<IssueForm["status"], string>> = {
 };
 
 function IssueFormDocument({ form }: { form: IssueForm }) {
-  const accessories = form.accessories.length
-    ? form.accessories
-        .map(
-          (a) => `${a.name} x ${a.quantity}${a.notes ? ` (${a.notes})` : ""}`,
-        )
-        .join(", ")
-    : "None";
+  const accessories = formatIssueFormAccessories(form.accessories, "x");
   const condition = form.conditionComment
     ? `${form.physicalCondition}: ${form.conditionComment}`
     : form.physicalCondition;

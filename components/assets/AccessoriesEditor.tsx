@@ -7,7 +7,7 @@ import { Input } from "@/components/ui/Input";
 import { Select } from "@/components/ui/Select";
 import { MAX_ACCESSORY_QUANTITY } from "@/lib/assetAccessories";
 import type {
-  Accessory,
+  AccessoryType,
   AssetAccessory,
   AssetAccessoryInput,
 } from "@/types/accessory";
@@ -43,7 +43,7 @@ export function rowsFromAccessories(
 /** Pickers offer the active catalog plus any retired accessory already attached, so an existing
  * row still shows its name and can keep it (the server only rejects *newly* added retired ones). */
 export function accessoryOptions(
-  catalog: Accessory[],
+  catalog: AccessoryType[],
   attached: AssetAccessory[],
 ): AccessoryOption[] {
   const options: AccessoryOption[] = catalog.filter((a) => a.isActive);

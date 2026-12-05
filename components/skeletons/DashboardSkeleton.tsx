@@ -1,13 +1,21 @@
 import {
+  ArchiveIcon,
   CheckCircleIcon,
+  ClockIcon,
+  CoinsIcon,
+  HourglassIcon,
   PackageIcon,
+  PlugIcon,
   ShieldWarningIcon,
+  TimerIcon,
+  WarningCircleIcon,
   WarningIcon,
   WrenchIcon,
 } from "@phosphor-icons/react/ssr";
 import type { Icon as PhosphorIcon } from "@phosphor-icons/react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/Card";
 import { Skeleton } from "@/components/ui/Skeleton";
+import { DashboardTabs } from "@/components/dashboard/DashboardTabs";
 import { cn } from "@/lib/utils";
 import {
   PageHeaderSkeleton,
@@ -19,15 +27,11 @@ import {
 export function DashboardSkeleton() {
   return (
     <div className="flex flex-col gap-6">
-      <PageHeaderSkeleton
-        title="Dashboard"
-        align="start"
-        actions={<RefreshButtonSkeleton />}
-      />
+      <DashboardHeaderSkeleton />
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
         <StatTileSkeleton label="Total assets" icon={PackageIcon} />
-        <StatTileSkeleton label="In service" icon={CheckCircleIcon} />
+        <StatTileSkeleton label="In storage" icon={ArchiveIcon} />
         <StatTileSkeleton label="In repair" icon={WrenchIcon} />
         <StatTileSkeleton label="Needs attention" icon={WarningIcon} />
         {/* The warranty label carries the configured window, so it's data. */}
@@ -42,7 +46,7 @@ export function DashboardSkeleton() {
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
         <BarBreakdownSkeleton title="Assets by location" />
-        <TrendSkeleton />
+        <TrendSkeleton title="Added vs disposed" />
       </div>
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
@@ -65,22 +69,20 @@ function StatTileSkeleton({
 }) {
   return (
     <Card className="h-full">
-      <CardContent className="flex h-full items-center justify-between gap-3 p-5">
-        <div className="flex min-w-0 flex-col self-stretch">
+      <CardContent className="flex h-full flex-col gap-3 p-5">
+        <div className="flex items-start justify-between gap-3">
           {label ? (
-            <p className="text-muted-foreground text-xs font-medium tracking-wide uppercase">
+            <p className="text-muted-foreground min-w-0 text-xs font-medium tracking-wide break-words uppercase">
               {label}
             </p>
           ) : (
-            <Skeleton className="my-0.5 h-3 w-36" />
+            <Skeleton className="my-0.5 h-3 w-24" />
           )}
-          <div className="mt-auto pt-1">
-            <Skeleton className="h-9 w-16" />
+          <div className="bg-muted text-muted-foreground flex h-10 w-10 shrink-0 items-center justify-center rounded-lg">
+            <Icon weight="bold" className="h-5 w-5" />
           </div>
         </div>
-        <div className="bg-muted text-muted-foreground flex h-10 w-10 shrink-0 items-center justify-center rounded-lg">
-          <Icon weight="bold" className="h-5 w-5" />
-        </div>
+        <Skeleton className="mt-auto h-9 w-16" />
       </CardContent>
     </Card>
   );
@@ -93,9 +95,9 @@ function DonutSkeleton({ title }: { title: string }) {
       <CardHeader className="pb-3">
         <CardTitle className="text-base">{title}</CardTitle>
       </CardHeader>
-      <CardContent className="flex flex-col items-center gap-4 pt-0 sm:flex-row lg:flex-col xl:flex-row">
+      <CardContent className="flex flex-col items-center gap-4 pt-0">
         <div className="border-muted h-36 w-36 shrink-0 animate-pulse rounded-full border-[24px]" />
-        <ul className="flex w-full flex-col gap-1">
+        <ul className="grid w-full gap-x-6 gap-y-1 sm:grid-cols-2 lg:grid-cols-1">
           {NAME_WIDTHS.map((width, i) => (
             <li key={i} className="flex items-center gap-2 py-1">
               <Skeleton className="h-2.5 w-2.5 rounded-full" />
@@ -109,12 +111,111 @@ function DonutSkeleton({ title }: { title: string }) {
   );
 }
 
-function TrendSkeleton() {
+/** The page header plus the real tab bar (it renders from the session, no data needed). */
+function DashboardHeaderSkeleton() {
+  return (
+    <div className="flex flex-col gap-4">
+      <PageHeaderSkeleton
+        title="Dashboard"
+        align="start"
+        actions={<RefreshButtonSkeleton />}
+      />
+      <DashboardTabs />
+    </div>
+  );
+}
+
+/** Mirrors app/(dashboard)/dashboard/issue-forms/page.tsx: five tiles, the status donut and
+ * trend, then the pending, disputes and department cards. */
+export function IssueFormsDashboardSkeleton() {
+  return (
+    <div className="flex flex-col gap-6">
+      <DashboardHeaderSkeleton />
+
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
+        <StatTileSkeleton label="Awaiting signature" icon={HourglassIcon} />
+        <StatTileSkeleton label="Signed this month" icon={CheckCircleIcon} />
+        <StatTileSkeleton label="Disputed" icon={WarningCircleIcon} />
+        <StatTileSkeleton label="Expired links" icon={ClockIcon} />
+        <StatTileSkeleton label="Median time to sign" icon={TimerIcon} />
+      </div>
+
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+        <DonutSkeleton title="Forms by status" />
+        <TrendSkeleton title="Issued vs signed" />
+      </div>
+
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+        <ListCardSkeleton title="Waiting longest to sign" rows={4} />
+        <ListCardSkeleton title="Open disputes" rows={3} />
+        <BarBreakdownSkeleton title="Forms by department" />
+      </div>
+    </div>
+  );
+}
+
+/** Mirrors app/(dashboard)/dashboard/accessories/page.tsx: four tiles, stock levels and the
+ * status donut, then the trend and the condition bars. */
+export function AccessoriesDashboardSkeleton() {
+  return (
+    <div className="flex flex-col gap-6">
+      <DashboardHeaderSkeleton />
+
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <StatTileSkeleton label="In stock" icon={PackageIcon} />
+        <StatTileSkeleton label="On an asset" icon={PlugIcon} />
+        <StatTileSkeleton label="Low-stock types" icon={WarningIcon} />
+        <StatTileSkeleton label="Stock value" icon={CoinsIcon} />
+      </div>
+
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+        <Card className="lg:col-span-2">
+          <CardHeader className="pb-3">
+            <CardTitle className="text-base">Stock vs reorder level</CardTitle>
+            <p className="text-muted-foreground text-xs">
+              In stock: in storage, not on an asset, and not in bad or worse
+              condition. The tick marks the reorder level.
+            </p>
+          </CardHeader>
+          <CardContent className="pt-0">
+            <ul className="flex flex-col gap-1">
+              {BAR_WIDTHS.map((barWidth, i) => (
+                <li
+                  key={i}
+                  className="grid grid-cols-[minmax(0,8rem)_1fr_auto] items-center gap-3 py-1.5 sm:grid-cols-[minmax(0,10rem)_1fr_auto]"
+                >
+                  <Skeleton className={cn("h-4", NAME_WIDTHS[i])} />
+                  <div className="bg-muted h-2.5 overflow-clip rounded-full">
+                    <div
+                      className={cn(
+                        "bg-muted-foreground/20 h-full animate-pulse rounded-full",
+                        barWidth,
+                      )}
+                    />
+                  </div>
+                  <Skeleton className="h-4 w-20" />
+                </li>
+              ))}
+            </ul>
+          </CardContent>
+        </Card>
+        <DonutSkeleton title="Items by status" />
+      </div>
+
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+        <TrendSkeleton title="Received vs added to assets" />
+        <BarBreakdownSkeleton title="Items by condition" />
+      </div>
+    </div>
+  );
+}
+
+function TrendSkeleton({ title }: { title: string }) {
   return (
     <Card className="lg:col-span-2">
       <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-x-4 gap-y-2 pb-3">
         <div className="flex flex-col gap-1.5">
-          <CardTitle className="text-base">Added vs disposed</CardTitle>
+          <CardTitle className="text-base">{title}</CardTitle>
           <p className="text-muted-foreground text-xs">Last 12 months</p>
         </div>
         <Skeleton className="h-5 w-48" />

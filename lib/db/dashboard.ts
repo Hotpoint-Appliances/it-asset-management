@@ -27,6 +27,10 @@ interface CountRow {
   name: string;
   count: string;
 }
+/** `alias`'s name, prefixed with its parent's (joined as `p`) when it has one. */
+const withParent = (alias: string) =>
+  `CASE WHEN p.id IS NULL THEN ${alias}.name ELSE p.name || ' › ' || ${alias}.name END`;
+
 const toCounts = (rows: CountRow[]): CountByName[] =>
   rows.map((r) => ({ id: r.id, name: r.name, count: Number(r.count) }));
 
@@ -43,26 +47,36 @@ export async function getFleetOverview(
        GROUP BY st.id ORDER BY st.sort_order`,
       params,
     ),
+    // Category, department and location list every entry, those with no live assets as 0, so the
+    // cards never silently drop one (they scroll instead). Same LEFT JOIN as status above; the
+    // inner join keeps disposed assets out of the match without dropping the lookup row.
+    // Category and location names aren't unique (two sites can each have a "Server Room"), so a
+    // child is labelled with its parent: "Sarit › Server Room".
     query<CountRow>(
-      `SELECT c.id, c.name, count(a.id) AS count
-       FROM assets a JOIN categories c ON c.id = a.category_id JOIN asset_statuses st ON st.id = a.status_id
-       WHERE a.deleted_at IS NULL AND st.name <> 'disposed' AND ${SCOPE}
-       GROUP BY c.id ORDER BY count(a.id) DESC, c.name LIMIT 8`,
+      `SELECT c.id, ${withParent("c")} AS name, count(a.id) AS count
+       FROM categories c LEFT JOIN categories p ON p.id = c.parent_category_id
+       LEFT JOIN (assets a JOIN asset_statuses st ON st.id = a.status_id AND st.name <> 'disposed')
+         ON a.category_id = c.id AND a.deleted_at IS NULL AND ${SCOPE}
+       GROUP BY c.id, p.id ORDER BY count(a.id) DESC, 2`,
       params,
     ),
+    // A viewer sees only their own department's row; the other departments would all read 0.
     query<CountRow>(
       `SELECT d.id, d.name, count(a.id) AS count
-       FROM assets a JOIN departments d ON d.id = a.department_id JOIN asset_statuses st ON st.id = a.status_id
-       WHERE a.deleted_at IS NULL AND st.name <> 'disposed' AND ${SCOPE}
-       GROUP BY d.id ORDER BY count(a.id) DESC, d.name LIMIT 8`,
+       FROM departments d
+       LEFT JOIN (assets a JOIN asset_statuses st ON st.id = a.status_id AND st.name <> 'disposed')
+         ON a.department_id = d.id AND a.deleted_at IS NULL AND ${SCOPE}
+       WHERE ($1::boolean IS FALSE OR d.id = $2)
+       GROUP BY d.id ORDER BY count(a.id) DESC, d.name`,
       params,
     ),
     // The asset's own location, not rolled up to its parent site, same as category.
     query<CountRow>(
-      `SELECT l.id, l.name, count(a.id) AS count
-       FROM assets a JOIN locations l ON l.id = a.location_id JOIN asset_statuses st ON st.id = a.status_id
-       WHERE a.deleted_at IS NULL AND st.name <> 'disposed' AND ${SCOPE}
-       GROUP BY l.id ORDER BY count(a.id) DESC, l.name LIMIT 8`,
+      `SELECT l.id, ${withParent("l")} AS name, count(a.id) AS count
+       FROM locations l LEFT JOIN locations p ON p.id = l.parent_location_id
+       LEFT JOIN (assets a JOIN asset_statuses st ON st.id = a.status_id AND st.name <> 'disposed')
+         ON a.location_id = l.id AND a.deleted_at IS NULL AND ${SCOPE}
+       GROUP BY l.id, p.id ORDER BY count(a.id) DESC, 2`,
       params,
     ),
   ]);
@@ -71,7 +85,7 @@ export async function getFleetOverview(
   const disposed = byStatus.find((s) => s.name === "disposed")?.count ?? 0;
   return {
     total,
-    inService: total - disposed,
+    disposed,
     byStatus,
     byCategory: toCounts(category.rows),
     byDepartment: toCounts(department.rows),
@@ -116,6 +130,26 @@ export async function listWarrantyExpiring(
   }));
 }
 
+/** How many non-disposed assets have a warranty ending within each of `windows` days (today
+ * inclusive), in the same order: the uncapped totals behind listWarrantyExpiring's capped list. */
+export async function countWarrantyExpiring(
+  windows: number[],
+  requester: AssetRequester,
+): Promise<number[]> {
+  const result = await query<{ counts: string[] }>(
+    `SELECT array_agg(x.n ORDER BY t.i) AS counts
+     FROM unnest($3::int[]) WITH ORDINALITY AS t(w, i)
+     CROSS JOIN LATERAL (
+       SELECT count(*) AS n
+       FROM assets a JOIN asset_statuses st ON st.id = a.status_id
+       WHERE a.deleted_at IS NULL AND st.name <> 'disposed' AND ${SCOPE}
+         AND a.warranty_expiry BETWEEN CURRENT_DATE AND CURRENT_DATE + t.w
+     ) x`,
+    [...scopeParams(requester), windows],
+  );
+  return result.rows[0].counts.map(Number);
+}
+
 export async function listRecentActivity(
   requester: AssetRequester,
   limit = 10,
@@ -153,36 +187,49 @@ export async function listRecentActivity(
   }));
 }
 
+/** Assets whose status is in_repair, the same set the dashboard's "In repair" tile counts, most
+ * recently sent to repair first. Each carries its open maintenance record, if one is in progress
+ * (an asset can be set to in_repair by hand, or a service can be under way without the status).
+ * `since` is when the asset last moved into in_repair, from the audit log, or when it was
+ * registered if it was created in that status. */
 export async function listAssetsInRepair(
   requester: AssetRequester,
   limit = 20,
 ): Promise<AssetInRepairItem[]> {
   const result = await query<{
-    maintenance_id: number;
     asset_id: string;
     asset_tag: string;
     asset_name: string;
-    maintenance_type: string;
+    maintenance_type: string | null;
     vendor_name: string | null;
-    started_at: Date | string;
+    since: Date | string;
   }>(
-    `SELECT m.id AS maintenance_id, a.id AS asset_id, a.asset_tag, a.name AS asset_name,
-            m.maintenance_type, v.name AS vendor_name, m.updated_at AS started_at
-     FROM asset_maintenance m
-     JOIN assets a ON a.id = m.asset_id
+    `SELECT a.id AS asset_id, a.asset_tag, a.name AS asset_name,
+            m.maintenance_type, v.name AS vendor_name,
+            COALESCE(
+              (SELECT max(l.performed_at) FROM asset_audit_log l
+               WHERE l.asset_id = a.id AND l.action_type = 'status_change'
+                 AND l.new_value = a.status_id::text),
+              a.created_at) AS since
+     FROM assets a
+     JOIN asset_statuses st ON st.id = a.status_id
+     LEFT JOIN LATERAL (
+       SELECT mm.maintenance_type, mm.vendor_id FROM asset_maintenance mm
+       WHERE mm.asset_id = a.id AND mm.status = 'in_progress'
+       ORDER BY (mm.maintenance_type = 'repair') DESC, mm.updated_at DESC LIMIT 1
+     ) m ON true
      LEFT JOIN vendors v ON v.id = m.vendor_id
-     WHERE m.status = 'in_progress' AND a.deleted_at IS NULL AND ${SCOPE}
-     ORDER BY m.updated_at DESC LIMIT $3`,
+     WHERE st.name = 'in_repair' AND a.deleted_at IS NULL AND ${SCOPE}
+     ORDER BY since DESC, a.asset_tag LIMIT $3`,
     [...scopeParams(requester), limit],
   );
   return result.rows.map((r) => ({
-    maintenanceId: r.maintenance_id,
     assetId: r.asset_id,
     assetTag: r.asset_tag,
     assetName: r.asset_name,
     maintenanceType: r.maintenance_type,
     vendorName: r.vendor_name,
-    startedAt: toIsoString(r.started_at)!,
+    since: toIsoString(r.since)!,
   }));
 }
 

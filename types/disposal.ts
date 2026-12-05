@@ -14,9 +14,14 @@ export interface AssetDisposal {
   createdAt: string;
 }
 
+/** What happens to the asset's accessories: back to stock, or disposed of with it (they stay
+ * on the asset, status disposed). */
+export type DisposalAccessoryChoice = "return" | "dispose";
+
 export interface DisposalInput {
   disposalDate: string;
   disposalMethod: DisposalMethod;
   disposalValue: number | null;
   notes: string | null;
+  accessories: DisposalAccessoryChoice;
 }

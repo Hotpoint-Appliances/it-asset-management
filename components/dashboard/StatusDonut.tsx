@@ -11,18 +11,23 @@ export interface DonutItem extends CountByName {
   href: string;
 }
 
-/** Fleet split by status as a donut (Recharts), with the total in the middle. The legend beside
- * it prints every status's exact count and links into the filtered assets list, so the chart is
+/** A split by status as a donut (Recharts), with the total in the middle. The legend below it
+ * prints every status's exact count and links into the matching filtered list, so the chart is
  * never the only way to read a number: statuses that share a color (lost/stolen) still differ by
  * name, and screen readers get the list while the SVG is hidden from them. */
 export function StatusDonut({
   title,
   items,
   total,
+  unit = "assets",
+  emptyText = "No assets yet.",
 }: {
   title: string;
   items: DonutItem[];
   total: number;
+  /** What the number in the middle counts. */
+  unit?: string;
+  emptyText?: string;
 }) {
   const slices = items.filter((i) => i.count > 0);
   return (
@@ -32,9 +37,9 @@ export function StatusDonut({
       </CardHeader>
       <CardContent className="pt-0">
         {total === 0 ? (
-          <p className="text-muted-foreground text-sm">No assets yet.</p>
+          <p className="text-muted-foreground text-sm">{emptyText}</p>
         ) : (
-          <div className="flex flex-col items-center gap-4 sm:flex-row lg:flex-col xl:flex-row">
+          <div className="flex flex-col items-center gap-4">
             <div className="relative h-36 w-36 shrink-0" aria-hidden>
               <PieChart width={144} height={144} accessibilityLayer={false}>
                 <Pie
@@ -56,10 +61,10 @@ export function StatusDonut({
                 <span className="text-xl font-semibold tabular-nums">
                   {total.toLocaleString("en-KE")}
                 </span>
-                <span className="text-muted-foreground text-xs">assets</span>
+                <span className="text-muted-foreground text-xs">{unit}</span>
               </div>
             </div>
-            <ul className="flex w-full min-w-0 flex-col gap-1">
+            <ul className="grid w-full min-w-0 gap-x-6 gap-y-1 sm:grid-cols-2 lg:grid-cols-1">
               {items.map((item) => (
                 <li key={item.id}>
                   <Link

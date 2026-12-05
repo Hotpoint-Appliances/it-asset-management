@@ -31,7 +31,8 @@ export function SidebarNav({
       {visibleItems.map((item) => {
         const active =
           item.href === "/"
-            ? pathname === "/"
+            ? // The dashboard's other tabs live under /dashboard (DashboardTabs).
+              pathname === "/" || pathname.startsWith("/dashboard/")
             : pathname === item.href || pathname.startsWith(`${item.href}/`);
         const Icon = item.icon;
         const content = (

@@ -4,6 +4,7 @@ import { Badge } from "@/components/ui/Badge";
 import { formatDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import type { LifecycleOverview } from "@/types/dashboard";
+import { ShowingCount } from "./ListFooter";
 
 /** Fleet age and refresh outlook: how many assets are past (or nearing) the end of their useful
  * life, the fleet split into age bands, and the assets to replace first. Age bands have no
@@ -11,6 +12,8 @@ import type { LifecycleOverview } from "@/types/dashboard";
 export function LifecycleCard({ data }: { data: LifecycleOverview }) {
   const max = Math.max(1, ...data.ageBands.map((b) => b.count));
   const dated = data.ageBands.reduce((sum, b) => sum + b.count, 0);
+  // The "Replace first" list holds both figures' assets, capped.
+  const refreshTotal = data.pastUsefulLife + data.dueSoon;
   return (
     <Card>
       <CardHeader className="pb-3">
@@ -93,6 +96,12 @@ export function LifecycleCard({ data }: { data: LifecycleOverview }) {
                 </li>
               ))}
             </ul>
+            {refreshTotal > data.refreshDue.length && (
+              <ShowingCount
+                shown={data.refreshDue.length}
+                total={refreshTotal}
+              />
+            )}
           </div>
         )}
       </CardContent>

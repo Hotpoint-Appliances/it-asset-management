@@ -24,6 +24,7 @@ import {
 import {
   assetLabel,
   scheduleAssetEventNotifications,
+  scheduleLowStockCheck,
 } from "@/lib/notifications/triggers";
 
 export async function GET(
@@ -129,6 +130,7 @@ export async function PATCH(
     return NextResponse.json({ error: "Asset not found" }, { status: 404 });
   }
   scheduleAssetEventNotifications(change, session.userId);
+  scheduleLowStockCheck();
   let asset = change.after;
 
   if (imageFile) {
@@ -167,6 +169,7 @@ export async function DELETE(
   if (!deleted) {
     return NextResponse.json({ error: "Asset not found" }, { status: 404 });
   }
+  scheduleLowStockCheck();
   scheduleAssetEventNotifications(
     {
       before: existing,

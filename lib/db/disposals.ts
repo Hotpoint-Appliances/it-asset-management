@@ -6,6 +6,7 @@ import {
   type AssetRow,
 } from "./assets";
 import { voidOpenIssueForm } from "./issueForms";
+import { settleAccessoriesOnDisposal } from "./assetAccessories";
 import type { Asset } from "@/types/asset";
 import type { AssetDisposal, DisposalInput } from "@/types/disposal";
 
@@ -55,7 +56,8 @@ export async function getDisposalByAssetId(
 
 /** Disposal flow (phase-5-asset-lifecycle Step 5 / docs/asset-lifecycle-flow.md rule 6), one
  * transaction: insert `asset_disposals`, set `assets.status_id` to the given `disposedStatusId`,
- * write a `disposed` audit row. `approvedBy` is the session user performing the action (the
+ * write a `disposed` audit row, and settle the asset's accessories as `input.accessories` says
+ * (settleAccessoriesOnDisposal). `approvedBy` is the session user performing the action (the
  * route already gates this to admin/asset_manager), not a separate form field, the actor
  * carrying out disposal *is* the approver, so there's nothing else to collect. The caller must
  * check the asset isn't already disposed before calling this; `asset_disposals.asset_id` is
@@ -66,7 +68,12 @@ export async function disposeAsset(
   input: DisposalInput,
   approvedBy: string,
   disposedStatusId: number,
-): Promise<{ asset: Asset; disposal: AssetDisposal } | null> {
+): Promise<{
+  asset: Asset;
+  disposal: AssetDisposal;
+  /** How many accessories were returned to stock or disposed of with the asset. */
+  accessoryCount: number;
+} | null> {
   return withTransaction(async (client) => {
     const assetResult = await client.query<{ status_id: number }>(
       `SELECT status_id FROM assets WHERE id = $1 AND deleted_at IS NULL FOR UPDATE`,
@@ -109,6 +116,13 @@ export async function disposeAsset(
       ],
     );
 
+    const accessoryCount = await settleAccessoriesOnDisposal(
+      client,
+      assetId,
+      input.accessories,
+      approvedBy,
+    );
+
     await voidOpenIssueForm(
       client,
       assetId,
@@ -118,7 +132,7 @@ export async function disposeAsset(
 
     const asset: Asset = mapAsset(assetUpdateResult.rows[0]);
 
-    return { asset, disposal };
+    return { asset, disposal, accessoryCount };
   });
 }
 

@@ -20,6 +20,7 @@ import { useSyncOnOpen } from "@/lib/hooks/useSyncOnOpen";
 import { formatLookupName } from "@/lib/badgeVariants";
 import type { AssetStatus } from "@/types/assetStatus";
 import type { AssetCondition } from "@/types/assetCondition";
+import type { AttachedAccessory } from "@/types/accessory";
 import { RequiredMark } from "@/components/shared/RequiredMark";
 import { FieldError } from "@/components/shared/FieldError";
 import { useFieldErrors } from "@/lib/hooks/useFieldErrors";
@@ -46,6 +47,7 @@ export function StatusDialog({
   currentConditionId,
   statuses,
   conditions,
+  accessories,
   open,
   onOpenChange,
 }: {
@@ -54,6 +56,8 @@ export function StatusDialog({
   currentConditionId: number;
   statuses: AssetStatus[];
   conditions: AssetCondition[];
+  /** The asset's items: reporting it lost or stolen asks which are still in hand. */
+  accessories: AttachedAccessory[];
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }) {
@@ -66,6 +70,7 @@ export function StatusDialog({
   const [statusId, setStatusId] = React.useState(currentStatusId);
   const [conditionId, setConditionId] = React.useState(currentConditionId);
   const [note, setNote] = React.useState("");
+  const [inHand, setInHand] = React.useState<Set<string>>(new Set());
   const [submitting, setSubmitting] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
   const fields = useFieldErrors<"note">();
@@ -78,6 +83,7 @@ export function StatusDialog({
     setStatusId(currentStatusId);
     setConditionId(currentConditionId);
     setNote("");
+    setInHand(new Set());
     setError(null);
     fields.reset();
   });
@@ -89,6 +95,14 @@ export function StatusDialog({
     statusChanged &&
     !!targetStatus &&
     NOTE_REQUIRED_STATUSES.has(targetStatus.name);
+  // Reporting it lost or stolen: items stay on the asset unless ticked as still in hand.
+  const askInHand = noteRequired && accessories.length > 0;
+  const returning = askInHand
+    ? accessories.filter((a) => inHand.has(a.id))
+    : [];
+  const missingWord = targetStatus
+    ? formatLookupName(targetStatus.name).toLowerCase()
+    : "";
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -130,6 +144,18 @@ export function StatusDialog({
                 ] as [string, string][])
               : []),
             ["Note", note.trim()],
+            ...(askInHand
+              ? ([
+                  [
+                    "Accessories",
+                    returning.length === 0
+                      ? `All ${accessories.length} stay on the asset`
+                      : `${returning.map((a) => a.tag).join(", ")} back to stock; ${
+                          accessories.length - returning.length
+                        } stay on the asset`,
+                  ],
+                ] as [string, string][])
+              : []),
           ]}
         />
       ),
@@ -143,6 +169,9 @@ export function StatusDialog({
         statusId,
         note: note || null,
         ...(conditionChanged ? { conditionId } : {}),
+        ...(returning.length
+          ? { accessoriesInHand: returning.map((a) => a.id) }
+          : {}),
       });
       onOpenChange(false);
       router.refresh(() => {
@@ -250,6 +279,44 @@ export function StatusDialog({
                   message={fields.errors.note}
                 />
               </div>
+            )}
+
+            {askInHand && (
+              <fieldset className="flex flex-col gap-1.5">
+                <legend className="text-sm font-medium">
+                  Accessories still in hand
+                </legend>
+                <p className="text-muted-foreground text-xs">
+                  Tick any you still have: they go back to stock. The rest stay
+                  on the asset, {missingWord} with it.
+                </p>
+                <ul className="flex flex-col gap-1 pt-1">
+                  {accessories.map((a) => (
+                    <li key={a.id}>
+                      <label className="flex min-h-11 items-center gap-2 text-sm sm:min-h-8">
+                        <input
+                          type="checkbox"
+                          checked={inHand.has(a.id)}
+                          onChange={(e) =>
+                            setInHand((current) => {
+                              const next = new Set(current);
+                              if (e.target.checked) next.add(a.id);
+                              else next.delete(a.id);
+                              return next;
+                            })
+                          }
+                          className="accent-primary h-4 w-4 shrink-0"
+                        />
+                        <span className="font-mono">{a.tag}</span>
+                        <span className="min-w-0 truncate">
+                          {a.typeName}
+                          {a.serialNumber ? ` · S/N ${a.serialNumber}` : ""}
+                        </span>
+                      </label>
+                    </li>
+                  ))}
+                </ul>
+              </fieldset>
             )}
 
             {error && (

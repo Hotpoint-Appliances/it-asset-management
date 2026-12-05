@@ -19,7 +19,10 @@ import {
   saveAssetImage,
   UploadValidationError,
 } from "@/lib/files/upload";
-import { scheduleAssetEventNotifications } from "@/lib/notifications/triggers";
+import {
+  scheduleAssetEventNotifications,
+  scheduleLowStockCheck,
+} from "@/lib/notifications/triggers";
 import type { AssetFilters } from "@/types/asset";
 import { parseAssetSort } from "@/lib/assetSort";
 
@@ -120,6 +123,7 @@ export async function POST(request: NextRequest) {
     }
     throw err;
   }
+  scheduleLowStockCheck();
   scheduleAssetEventNotifications(
     { before: null, after: asset, accessoryChanges },
     session.userId,

@@ -1,6 +1,7 @@
 // Loads demo data for exercising the dashboard and reports (phase 6). Run via `npm run seed:demo`.
 // Re-runnable: it first deletes every asset whose tag starts with `DEMO-` (their audit,
-// maintenance and disposal rows cascade), then recreates them, so real assets are never touched.
+// maintenance and disposal rows cascade) and the demo accessory items (invoice DEMO-SEED), then
+// recreates them, so real assets are never touched.
 // Uses the categories / locations / departments / conditions / statuses already in the database
 // (run `npm run seed:admin` and the schema first) plus two demo vendors it creates if missing.
 import { readFileSync, existsSync } from "node:fs";
@@ -346,6 +347,13 @@ async function main() {
       );
     }
 
+    // Demo accessory items carry the DEMO-SEED invoice number (a detached one included), and any
+    // item still on a demo asset goes too, rather than being left in stock unattached.
+    await client.query(
+      `DELETE FROM accessories
+       WHERE invoice_number = 'DEMO-SEED'
+          OR asset_id IN (SELECT id FROM assets WHERE asset_tag LIKE 'DEMO-%')`,
+    );
     // Issue forms deliberately block deleting their asset, so demo ones go first.
     await client.query(
       `DELETE FROM equipment_issue_forms
@@ -515,9 +523,41 @@ async function main() {
       );
     }
 
-    // Accessories (migration 002): attached at creation, so each gets an accessory_added row
-    // timestamped with its asset's created row. Catalog names missing from this DB are skipped.
-    const accessories = await list("accessories");
+    // Accessories (migration 014): one row per item. The kits below are attached at creation, so
+    // each also gets an accessory_added row timestamped with its asset's created row; a few more
+    // items sit in stock. Type names missing from this DB are skipped.
+    const accessoryTypes = await list("accessory_types");
+    const goodId = byName(conditions, "good");
+    const inStorageId = byName(statuses, "in_storage");
+    const addItems = async (
+      typeId: number,
+      count: number,
+      assetId: string | null,
+      notes: string | null,
+    ) => {
+      const created = await client.query<{ id: string }>(
+        `INSERT INTO accessories (type_id, status_id, condition_id, asset_id, attached_at, notes,
+                                  invoice_number, created_by)
+         SELECT $1, $2, $3, $4, CASE WHEN $4::uuid IS NULL THEN NULL ELSE now() END, $5,
+                'DEMO-SEED', $6
+         FROM generate_series(1, $7::int)
+         RETURNING id`,
+        [
+          typeId,
+          assetId ? activeId : inStorageId,
+          goodId,
+          assetId,
+          notes,
+          admin.id,
+          count,
+        ],
+      );
+      await client.query(
+        `INSERT INTO accessory_audit_log (accessory_id, action_type, asset_id, performed_by)
+         SELECT id, 'created', $2, $3 FROM unnest($1::uuid[]) AS id`,
+        [created.rows.map((r) => r.id), assetId, admin.id],
+      );
+    };
     for (const [tag, kit] of [
       [
         "DEMO-001",
@@ -543,13 +583,9 @@ async function main() {
       ["DEMO-012", [["Charger", 1, null]]],
     ] as const) {
       for (const [name, quantity, notes] of kit) {
-        const accessory = accessories.find((x) => x.name === name);
-        if (!accessory) continue;
-        await client.query(
-          `INSERT INTO asset_accessories (asset_id, accessory_id, quantity, notes, created_by)
-           VALUES ($1, $2, $3, $4, $5)`,
-          [ids[tag], accessory.id, quantity, notes, admin.id],
-        );
+        const type = accessoryTypes.find((x) => x.name === name);
+        if (!type) continue;
+        await addItems(type.id, quantity, ids[tag], notes);
         await client.query(
           `INSERT INTO asset_audit_log (asset_id, action_type, field_name, new_value, performed_by, performed_at)
            SELECT $1, 'accessory_added', 'accessory', $2, $3, performed_at
@@ -561,6 +597,15 @@ async function main() {
           ],
         );
       }
+    }
+    for (const [name, count] of [
+      ["Charger", 4],
+      ["Mouse", 3],
+      ["Keyboard", 2],
+      ["Laptop bag", 1],
+    ] as const) {
+      const type = accessoryTypes.find((x) => x.name === name);
+      if (type) await addItems(type.id, count, null, null);
     }
 
     await client.query("COMMIT");

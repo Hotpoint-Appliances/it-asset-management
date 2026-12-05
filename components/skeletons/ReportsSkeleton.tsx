@@ -1,6 +1,8 @@
 import {
   ClipboardTextIcon,
+  PlugIcon,
   ScrollIcon,
+  SignatureIcon,
   TrashIcon,
   TrendDownIcon,
 } from "@phosphor-icons/react/ssr";
@@ -10,7 +12,7 @@ import { Skeleton } from "@/components/ui/Skeleton";
 import { PageHeaderSkeleton } from "./PageHeaderSkeleton";
 
 /** Mirrors app/(dashboard)/reports/page.tsx with the admin / asset_manager card set; viewers
- * see two of the four cards once the page resolves. */
+ * see two of the six cards once the page resolves. */
 export function ReportsSkeleton() {
   return (
     <div className="flex flex-col gap-6">
@@ -27,6 +29,8 @@ export function ReportsSkeleton() {
         />
         <ReportCardSkeleton icon={TrashIcon} title="Disposal register" />
         <ReportCardSkeleton icon={TrendDownIcon} title="Depreciation summary" />
+        <ReportCardSkeleton icon={SignatureIcon} title="Issue form register" />
+        <ReportCardSkeleton icon={PlugIcon} title="Accessories register" />
       </div>
     </div>
   );

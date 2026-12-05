@@ -11,8 +11,7 @@ import { listDepartments } from "@/lib/db/departments";
 import { listVendors } from "@/lib/db/vendors";
 import { listAssetConditions } from "@/lib/db/assetConditions";
 import { listAssetStatuses } from "@/lib/db/assetStatuses";
-import { listAccessories } from "@/lib/db/accessories";
-import { listAssetAccessories } from "@/lib/db/assetAccessories";
+import { listAssetAccessoryItems } from "@/lib/db/assetAccessories";
 import { listIssueFormsForAsset } from "@/lib/db/issueForms";
 import { AssetDetail } from "@/components/assets/AssetDetail";
 
@@ -58,7 +57,6 @@ export default async function AssetDetailPage({
     conditions,
     statuses,
     accessories,
-    accessoryCatalog,
     issueForms,
   ] = await Promise.all([
     listAssetAttachments(id),
@@ -72,8 +70,7 @@ export default async function AssetDetailPage({
     listVendors(500, 0),
     listAssetConditions(),
     listAssetStatuses(),
-    listAssetAccessories(id),
-    listAccessories({ activeOnly: true }),
+    listAssetAccessoryItems(id),
     canManage ? listIssueFormsForAsset(id) : Promise.resolve([]),
   ]);
 
@@ -82,12 +79,15 @@ export default async function AssetDetailPage({
       asset={asset}
       attachments={attachments}
       accessories={accessories}
-      accessoryCatalog={accessoryCatalog}
       auditLog={auditLog}
       maintenance={maintenance}
       disposal={disposal}
       issueForms={issueForms}
-      initialTab={canManage && tab === "issue-forms" ? tab : "overview"}
+      initialTab={
+        tab === "accessories" || (canManage && tab === "issue-forms")
+          ? tab
+          : "overview"
+      }
       canManage={canManage}
       isAdmin={session.roleName === "admin"}
       locations={locations}

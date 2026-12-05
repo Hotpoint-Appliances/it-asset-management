@@ -12,6 +12,8 @@ export interface NotificationDraft {
   title: string;
   message: string | null;
   relatedAssetId: string | null;
+  /** App path to open instead of the related asset (e.g. a low-stock alert's filtered list). */
+  link?: string | null;
   /** Set for scheduled alerts only; see schema/migrations/001_notifications_dedupe_key.sql. */
   dedupeKey?: string | null;
 }
@@ -24,8 +26,8 @@ export async function insertNotifications(
 ): Promise<number[]> {
   if (!drafts.length) return [];
   const result = await query<{ id: string }>(
-    `INSERT INTO notifications (user_id, type, title, message, related_asset_id, dedupe_key)
-     SELECT * FROM unnest($1::uuid[], $2::varchar[], $3::varchar[], $4::text[], $5::uuid[], $6::varchar[])
+    `INSERT INTO notifications (user_id, type, title, message, related_asset_id, dedupe_key, link)
+     SELECT * FROM unnest($1::uuid[], $2::varchar[], $3::varchar[], $4::text[], $5::uuid[], $6::varchar[], $7::varchar[])
      ON CONFLICT (user_id, dedupe_key) WHERE dedupe_key IS NOT NULL DO NOTHING
      RETURNING id`,
     [
@@ -35,6 +37,7 @@ export async function insertNotifications(
       drafts.map((d) => d.message),
       drafts.map((d) => d.relatedAssetId),
       drafts.map((d) => d.dedupeKey ?? null),
+      drafts.map((d) => d.link ?? null),
     ],
   );
   return result.rows.map((r) => Number(r.id));
@@ -46,6 +49,7 @@ interface NotificationRow {
   title: string;
   message: string | null;
   related_asset_id: string | null;
+  link: string | null;
   asset_viewable: boolean;
   is_read: boolean;
   created_at: Date | string;
@@ -59,9 +63,21 @@ function mapNotification(row: NotificationRow): Notification {
     message: row.message,
     relatedAssetId: row.related_asset_id,
     assetViewable: row.asset_viewable,
+    href: notificationHref(row.link, row.related_asset_id, row.asset_viewable),
     isRead: row.is_read,
     createdAt: toIsoString(row.created_at)!,
   };
+}
+
+/** Where a notification opens: its own link, else the related asset if the recipient can see
+ * it, else nowhere. */
+function notificationHref(
+  link: string | null,
+  assetId: string | null,
+  assetViewable: boolean,
+): string | null {
+  if (link) return link;
+  return assetId && assetViewable ? `/assets/${assetId}` : null;
 }
 
 /** Whether the recipient could open the related asset: the same rule as getAssetById (not
@@ -83,7 +99,7 @@ export async function listNotificationsForUser(
 ): Promise<NotificationPage> {
   const [rows, counts] = await Promise.all([
     query<NotificationRow>(
-      `SELECT n.id, n.type, n.title, n.message, n.related_asset_id, n.is_read, n.created_at,
+      `SELECT n.id, n.type, n.title, n.message, n.related_asset_id, n.link, n.is_read, n.created_at,
               ${ASSET_VIEWABLE} AS asset_viewable
        FROM notifications n ${VIEW_JOINS}
        WHERE n.user_id = $1 AND ($2::boolean IS FALSE OR n.is_read = FALSE)
@@ -134,8 +150,8 @@ export interface PendingEmail {
   userName: string;
   title: string;
   message: string | null;
-  relatedAssetId: string | null;
-  assetViewable: boolean;
+  /** App path the email links to, or null (see notificationHref). */
+  href: string | null;
 }
 
 /** Notification rows still owed an email, for active users only. `ids` narrows to specific rows
@@ -160,9 +176,10 @@ export async function listPendingEmails(
     title: string;
     message: string | null;
     related_asset_id: string | null;
+    link: string | null;
     asset_viewable: boolean;
   }>(
-    `SELECT n.id, u.email, u.full_name, n.title, n.message, n.related_asset_id,
+    `SELECT n.id, u.email, u.full_name, n.title, n.message, n.related_asset_id, n.link,
             ${ASSET_VIEWABLE} AS asset_viewable
      FROM notifications n ${VIEW_JOINS}
      WHERE n.email_sent = FALSE AND u.is_active
@@ -183,8 +200,7 @@ export async function listPendingEmails(
     userName: r.full_name,
     title: r.title,
     message: r.message,
-    relatedAssetId: r.related_asset_id,
-    assetViewable: r.asset_viewable,
+    href: notificationHref(r.link, r.related_asset_id, r.asset_viewable),
   }));
 }
 

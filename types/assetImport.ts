@@ -19,13 +19,14 @@ export interface ImportPreviewRow {
   status: string;
 }
 
-/** POST /api/assets/import response, for both the check and the import itself. */
-export interface ImportCheckResult {
+/** POST /api/assets/import (and /api/accessories/import, with its own preview rows) response,
+ * for both the check and the import itself. */
+export interface ImportCheckResult<P = ImportPreviewRow> {
   /** Rows with data (blank rows are skipped). */
   totalRows: number;
   errors: ImportIssue[];
   warnings: ImportIssue[];
-  preview: ImportPreviewRow[];
-  /** Set once the assets have been created (mode=import with no errors). */
+  preview: P[];
+  /** Set once the rows have been created (mode=import with no errors). */
   imported?: number;
 }

@@ -5,6 +5,9 @@ export interface IssueFormAccessory {
   name: string;
   quantity: number;
   notes: string | null;
+  /** The serials of the items that have one, by tag. Absent on forms frozen before accessories
+   * were tracked as items. */
+  serialNumbers?: string[];
 }
 
 export interface IssueForm {

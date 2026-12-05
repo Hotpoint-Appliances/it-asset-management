@@ -8,6 +8,7 @@ import { Badge } from "@/components/ui/Badge";
 import { formatDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import type { WarrantyExpiringItem } from "@/types/dashboard";
+import { ShowingCount } from "./ListFooter";
 
 /** "Warranty expiring soon" widget: the server passes everything inside the widest configured
  * window, and the segmented control narrows it client-side (30 / 60 / 90 days by default; the
@@ -15,12 +16,16 @@ import type { WarrantyExpiringItem } from "@/types/dashboard";
 export function WarrantyExpiringCard({
   items,
   windows,
+  counts,
 }: {
   items: WarrantyExpiringItem[];
   windows: number[];
+  /** Uncapped totals per window, in `windows` order: `items` is capped. */
+  counts: number[];
 }) {
   const [windowDays, setWindowDays] = React.useState(windows[0]);
   const visible = items.filter((i) => i.daysRemaining <= windowDays);
+  const total = counts[windows.indexOf(windowDays)] ?? visible.length;
 
   return (
     <Card>
@@ -84,6 +89,9 @@ export function WarrantyExpiringCard({
               </li>
             ))}
           </ul>
+        )}
+        {total > visible.length && (
+          <ShowingCount shown={visible.length} total={total} />
         )}
       </CardContent>
     </Card>

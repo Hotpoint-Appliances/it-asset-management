@@ -321,10 +321,17 @@ html {
     }
     /* The app shell's scroller (AppShell): from the nav breakpoint up, where
        the topbar sits above it in the rounded panel, inset at the top only;
-       at the bottom it deliberately runs into the panel's clipped corners. */
+       at the bottom it deliberately runs into the panel's clipped corners.
+       Below it the scroller's own top corners are rounded, so the thumb
+       starts below that curve. */
     @media (width >= 1200px) {
       .shell-scroller::-webkit-scrollbar-track:vertical {
         margin-block: 0.75rem 0;
+      }
+    }
+    @media (width < 1200px) {
+      .shell-scroller::-webkit-scrollbar-track:vertical {
+        margin-block: var(--radius-xl) 0;
       }
     }
 

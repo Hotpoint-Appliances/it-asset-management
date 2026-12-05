@@ -6,9 +6,11 @@ its configuration exactly as it is, with the same IDs:
 
 | Kept | Emptied |
 | --- | --- |
-| roles, users, departments, locations, categories, vendors, asset_statuses, asset_conditions, accessories (the catalog), system_settings | assets, asset_audit_log, asset_attachments, asset_accessories, asset_maintenance, asset_disposals, equipment_issue_forms, notifications, password_reset_tokens |
+| roles, users, departments, locations, categories, vendors, asset_statuses, asset_conditions, accessory_types, system_settings | assets, asset_audit_log, asset_attachments, accessories (the items), accessory_audit_log, asset_maintenance, asset_disposals, equipment_issue_forms, notifications, password_reset_tokens |
 
-Their ID sequences restart, and the next issue form is numbered **EIF-000001** again.
+Their ID sequences restart, the next issue form is numbered **EIF-000001** again, and the next
+accessory is tagged **ACC-00001**. The `asset_accessories_legacy` table that migration 014 kept
+from before the conversion is dropped, if it's there.
 
 **This is not a migration.** Keep it out of `schema/migrations/`, because deploys apply every
 file there. The script refuses to run unless `-v confirm_db=` names the database you're
@@ -37,7 +39,7 @@ Config only, as readable SQL (to copy settings to another environment, or to see
 ```powershell
 pg_dump --data-only --column-inserts `
   -t roles -t departments -t locations -t categories -t vendors `
-  -t asset_statuses -t asset_conditions -t accessories -t system_settings -t users `
+  -t asset_statuses -t asset_conditions -t accessory_types -t system_settings -t users `
   -f "D:\backups\itam_uat-config-$stamp.sql" "<DATABASE_URL>"
 ```
 
@@ -74,7 +76,7 @@ pm2 start <app name>
 ```
 
 Sign in with an existing account. The Assets page should be empty, and Settings should still
-list the same departments, locations, categories, vendors, statuses, conditions and accessories.
+list the same departments, locations, categories, vendors, statuses, conditions and accessory types.
 
 ## Undo
 

@@ -2,6 +2,7 @@ import { Card, CardContent } from "@/components/ui/Card";
 import { formatDate } from "@/lib/format";
 import { userCommentsText } from "@/lib/issueForms/rules";
 import type { IssueForm } from "@/types/issueForm";
+import { formatIssueFormAccessories } from "@/lib/issueForms/format";
 
 /** Label and value; a third item of `true` gives longer text the group's full width. */
 type Row = [string, string, boolean?];
@@ -29,13 +30,7 @@ function Group({ title, rows }: { title: string; rows: Row[] }) {
 
 /** The form as the recipient reads it; the same fields, in the same order, as the PDF. */
 export function IssueFormSummary({ form }: { form: IssueForm }) {
-  const accessories = form.accessories.length
-    ? form.accessories
-        .map(
-          (a) => `${a.name} × ${a.quantity}${a.notes ? ` (${a.notes})` : ""}`,
-        )
-        .join(", ")
-    : "None";
+  const accessories = formatIssueFormAccessories(form.accessories);
   const condition = form.conditionComment
     ? `${form.physicalCondition}: ${form.conditionComment}`
     : form.physicalCondition;

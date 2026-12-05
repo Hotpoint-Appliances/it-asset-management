@@ -7,8 +7,8 @@ export interface CountByName {
 export interface FleetOverview {
   /** Every non-deleted asset, disposed included. */
   total: number;
-  /** Total minus disposed: the assets still on the books. */
-  inService: number;
+  /** Disposed assets, shown apart from the rest of the fleet. */
+  disposed: number;
   byStatus: CountByName[];
   /** Disposed assets are excluded from the breakdowns below. */
   byCategory: CountByName[];
@@ -37,14 +37,16 @@ export interface RecentActivityItem {
   performedAt: string;
 }
 
+/** An asset whose status is in_repair, with its open maintenance record if there is one. */
 export interface AssetInRepairItem {
-  maintenanceId: number;
   assetId: string;
   assetTag: string;
   assetName: string;
-  maintenanceType: string;
+  /** Null when no maintenance record is in progress. */
+  maintenanceType: string | null;
   vendorName: string | null;
-  startedAt: string;
+  /** When the asset last moved into in_repair. */
+  since: string;
 }
 
 /** Non-disposed assets bucketed by age since purchase, plus the refresh outlook from each
@@ -76,4 +78,46 @@ export interface MonthlyMovement {
   month: string;
   added: number;
   disposed: number;
+}
+
+/** Issue forms raised and signed in one calendar month ("YYYY-MM"). */
+export interface MonthlyIssueForms {
+  month: string;
+  issued: number;
+  signed: number;
+}
+
+/** How quickly recipients sign, over forms signed in the last 12 months. */
+export interface TimeToSign {
+  signedCount: number;
+  /** Days from the form being raised to it being signed; null when nothing was signed. */
+  medianDays: number | null;
+  averageDays: number | null;
+  /** Signed before the first reminder went out. */
+  beforeReminderCount: number;
+  firstReminderDays: number;
+}
+
+/** A pending form, oldest first: the ones most worth chasing. */
+export interface PendingIssueFormItem {
+  id: string;
+  assetId: string;
+  formNumber: string;
+  assetTag: string;
+  issuedToName: string;
+  createdAt: string;
+  expiresAt: string;
+  reminderCount: number;
+  emailFailed: boolean;
+}
+
+/** A form the recipient disputed that hasn't been replaced yet. */
+export interface DisputedIssueFormItem {
+  id: string;
+  assetId: string;
+  formNumber: string;
+  assetTag: string;
+  issuedToName: string;
+  disputeReason: string | null;
+  disputedAt: string;
 }

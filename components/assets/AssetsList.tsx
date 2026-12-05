@@ -98,8 +98,13 @@ export function AssetsList({
   const columns = useAssetColumns();
   const { isVisible } = columns;
 
+  /** Filters arrive as repeated params (from this page) or as a comma list (dashboard links such
+   * as Total assets and Needs attention); the server accepts both, so the chips must too. */
   function currentValues(key: string): string[] {
-    return searchParams.getAll(key);
+    return searchParams
+      .getAll(key)
+      .flatMap((v) => v.split(","))
+      .filter(Boolean);
   }
 
   function pushParams(params: URLSearchParams) {

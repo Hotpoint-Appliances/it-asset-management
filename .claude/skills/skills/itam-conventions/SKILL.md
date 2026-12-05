@@ -60,7 +60,10 @@ proxy.ts                        # Next.js 16 renamed middleware.ts to proxy.ts â
                                 # keeps its skeleton off the sub-pages below
   /(dashboard)/settings/{categories,locations,departments,vendors,conditions,statuses,users}/
                                  # lookup-table CRUD (Phase 3) â€” page.tsx + a client *Manager.tsx;
-                                 # accessories/ (AccessoriesManager) added with migration 002
+                                 # accessory-types/ (AccessoryTypesManager): migration 002, renamed in 014
+  /(dashboard)/accessories/      # accessory items (admin + asset_manager): (list)/page.tsx,
+                                # receive/page.tsx (Receive stock), [id]/page.tsx (detail + history),
+                                # [id]/edit/page.tsx
   /(dashboard)/assets/           # Phase 4, renders inside the same (dashboard) group â€” (list)/page.tsx
                                 # (list), new/page.tsx (create), [id]/(detail)/page.tsx (detail),
                                 # [id]/edit/page.tsx, [id]/label/page.tsx (print view â€” stays
@@ -69,6 +72,8 @@ proxy.ts                        # Next.js 16 renamed middleware.ts to proxy.ts â
                                 # (list) and (detail) scope their skeletons like (overview): a
                                 # dynamic route is prefetched down to its *first* loading.tsx, so
                                 # one at assets/ or [id]/ would flash on every child route
+                                # [id]/accessories/edit (pick items from stock),
+                                # [id]/issue-forms/new and [id]/issue-forms/[formId]
   /403/page.tsx                 # target of lib/auth/session.ts's requireRole() (Phase 2)
   /(dashboard)/error.tsx, /error.tsx, /global-error.tsx   # error boundaries, all rendering
                                 # components/shared/ErrorFallback.tsx; Next 16.3 passes retry()
@@ -93,9 +98,13 @@ proxy.ts                        # Next.js 16 renamed middleware.ts to proxy.ts â
   /api/assets/[id]/maintenance/route.ts               # GET/POST (Phase 5)
   /api/assets/[id]/maintenance/[maintenanceId]/route.ts       # PATCH (Phase 5)
   /api/assets/[id]/dispose/attachment/route.ts        # GET, serves the disposal document (Phase 5 fix)
-  /api/accessories/route.ts, /api/accessories/[id]/route.ts   # catalog GET (?active=1) / POST,
-                                # PATCH/DELETE (admin; DELETE 409s once attached anywhere)
-  /api/assets/[id]/accessories/route.ts   # GET, PUT (replace the whole list; admin + asset_manager).
+  /api/accessory-types/route.ts, /api/accessory-types/[id]/route.ts   # catalog GET (?active=1) /
+                                # POST, PATCH/DELETE (admin; DELETE 409s once any item exists)
+  /api/accessories/route.ts       # POST = Receive stock (admin + asset_manager): N items of one type
+  /api/accessories/[id]/route.ts  # PATCH edit an item (admin + asset_manager), DELETE soft-delete
+                                # an unattached item (admin)
+  /api/assets/[id]/accessories/route.ts   # GET (by type + items), PUT { itemIds } (exactly these items on
+                                # the asset: new ones from stock, the rest back to it; admin + asset_manager).
                                 # Asset POST/PATCH also accept an `accessories` JSON form field
   /api/reports/{asset-register,audit-trail,disposal-register,depreciation}/route.ts
                                 # GET, exceljs workbook as Content-Disposition: attachment.

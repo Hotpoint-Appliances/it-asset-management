@@ -5,6 +5,7 @@ import {
   ChartBarIcon,
   GearIcon,
   MagnifyingGlassIcon,
+  PlugIcon,
   PlusCircleIcon,
   RepeatIcon,
   SignatureIcon,
@@ -211,7 +212,9 @@ export const guideTopics: GuideTopic[] = [
           "**Edit** on the asset page changes any detail. Owner, location and department changes are logged the same way as a transfer.",
           "Saving the edit form replaces every detail with what the form shows, so a field you empty is cleared. If someone changed the asset after you opened the form (a transfer or status change, say), reload first, or saving will put back the old values.",
           "Changing the owner, department or condition, or marking the asset lost or stolen, voids an issue form still waiting for a signature.",
-          "Add, change or remove accessories from the **Accessories** tab or the edit form. They can't be changed while the asset is disposed, lost or stolen.",
+          "Each accessory is tracked on its own, with a tag such as **ACC-00001**. The asset's **Accessories** tab lists each one with its serial number and condition. Accessories can't be changed while the asset is disposed, lost or stolen.",
+          "To choose particular accessories, select **Edit accessories** on the **Accessories** tab. Under **Add from stock**, choose a **Type**, then the **Item** (the oldest in stock is selected first), and select **Add**. Remove one with its **×**. Nothing changes until you select **Save accessories** and confirm.",
+          "The edit form sets accessories by type and quantity instead, taking the oldest in stock. Either way, only items in stock (in storage, not in bad or worse condition) can be added: if there aren't enough, you're told how many are in stock, and you **Receive stock** first (see **Accessories**). Removing one returns it to stock.",
           "Upload and remove files from the **Attachments** tab.",
           "Disposed assets can't be edited.",
         ],
@@ -255,6 +258,84 @@ export const guideTopics: GuideTopic[] = [
     ],
   },
   {
+    slug: "accessories",
+    title: "Accessories",
+    summary:
+      "Receive accessory stock, track each item by its tag, and see where it is.",
+    icon: PlugIcon,
+    who: MANAGERS,
+    sections: [
+      {
+        id: "receive",
+        title: "Receiving stock",
+        who: MANAGERS,
+        intro:
+          "Chargers, mice, bags and other accessories are received into stock before they can be added to an asset.",
+        steps: [
+          "Open **Accessories** in the sidebar and choose **Receive stock**.",
+          "Choose the **Accessory type** (it shows how many are in stock now) and the **Quantity**.",
+          "Optionally enter **Serial numbers**: press Enter after each one (or a comma), scan them with a barcode scanner, or paste a column from a spreadsheet. Each becomes a numbered pill, and they go to the new items in that order; items without one have no serial.",
+          "Fill in the **Condition**, **Vendor**, **Invoice number**, **Purchase date**, **Unit cost** and **Warranty expiry** that the delivery shares, then confirm.",
+        ],
+        notes: [
+          "Each item gets its own tag, such as **ACC-00012**, and goes into storage, ready to add to an asset.",
+          "Click a serial to change it, or press Backspace in the empty box to change the last one. The × removes it. A serial typed twice isn't added, and serials beyond the **Quantity** show in red until you remove them or raise the quantity.",
+          "A serial number can only be on one accessory.",
+          "Retired types can't be received. An admin reactivates them under **Settings → Accessory types**.",
+        ],
+      },
+      {
+        id: "import",
+        title: "Importing from Excel",
+        who: MANAGERS,
+        steps: [
+          "Go to **Accessories → Import** and select **Download template**.",
+          "Fill in one item per row on the template's Accessories sheet: three chargers are three rows. Its Instructions sheet explains each column.",
+          "Choose the file and select **Check file**. Every row is checked and any problems are listed by row and column.",
+          "Fix the problems in Excel, save, and select **Check again**. When the whole file passes, review the preview and select **Import**.",
+        ],
+        notes: [
+          "It's all or nothing: nothing is saved until every row passes.",
+          "**Type** and **Condition** are required. Serial numbers are optional, but can't already be on another accessory or appear twice in the file.",
+          "Every imported item gets the next tag and goes into storage. Add items to an asset from the asset's **Accessories** tab.",
+          "Retired types can't be imported. An admin reactivates them under **Settings → Accessory types**.",
+        ],
+      },
+      {
+        id: "list",
+        title: "Finding accessories",
+        who: MANAGERS,
+        notes: [
+          "The **Accessories** list shows every item with its status, condition, the asset it's on, and its vendor and invoice.",
+          "**In stock** shows the items that can be added to an asset now: in storage and not in bad or worse condition. **On an asset** shows the ones attached.",
+          "Search by tag, serial, invoice, type or asset tag, and filter by **Type**, **Status**, **Condition** and **Vendor**.",
+          "**Export** downloads the filtered list as an Excel file, every page of it, with a **Stock by type** sheet.",
+          "Open an item to see its purchase details and **History**: when it was received, every asset it was added to or removed from, and every change.",
+        ],
+      },
+      {
+        id: "edit",
+        title: "Editing an accessory",
+        who: MANAGERS,
+        notes: [
+          "**Edit** on the accessory's page changes its serial number, status, condition, vendor and purchase details. Each change is kept in its history.",
+          "While it's on an asset, its status follows the asset. To change it, remove it from the asset first.",
+          "**Active** means on an asset, so it isn't offered for an accessory in storage: add it to an asset instead.",
+          "Setting an accessory's condition to bad or worse, or its status to anything but **In storage**, takes it out of stock.",
+        ],
+      },
+      {
+        id: "delete",
+        title: "Deleting an accessory",
+        who: ["admin"],
+        notes: [
+          "**Delete** is for an accessory received by mistake. It leaves the list and stock, and its history is kept.",
+          "An accessory on an asset can't be deleted: remove it from the asset first. One that's lost or thrown away is recorded by changing its status instead.",
+        ],
+      },
+    ],
+  },
+  {
     slug: "issue-forms",
     title: "Equipment issue forms",
     summary:
@@ -268,12 +349,13 @@ export const guideTopics: GuideTopic[] = [
         who: MANAGERS,
         steps: [
           "Make sure the asset is **Active** or **Reserved**. An owner without a system account needs an email address: if the asset has none, type it on the form.",
-          "Open the asset and choose **Actions → Issue form**.",
+          "Open the asset and choose **Actions → Issue form**. The form opens on its own page.",
           "Check the prefilled details: make, model, **Specifications**, the owner's email and **Payroll no.** Choose the head of department under **Approved by**, and add remarks if needed.",
-          "Send it. The owner gets an emailed link to review and acknowledge the form, and the head of department and you are copied.",
+          "Choose **Send form**. The owner gets an emailed link to review and acknowledge the form, and the head of department and you are copied. You're taken back to the asset's **Issue Forms** tab, where the new form is listed.",
         ],
         notes: [
           "Forms are numbered EIF-000001, EIF-000002 and so on.",
+          "The form lists the asset's accessories by type and quantity, with the serial numbers of any that have one.",
           "**Specifications** and **Payroll no.** come from the asset's **Specifications** and **Staff number**. While those are blank, they come from earlier forms (or the asset's notes).",
           "When the owner acknowledges the form, the asset takes its details wherever it has none of its own: **Staff number** from the payroll number, **Specifications**, **Date assigned** set to the form's date of issue, and, for an owner without a system account, the email the form was sent to. A value already there (from an import, an edit, or an earlier form signed by the same owner) is kept, and a form that's voided before it's signed changes nothing on the asset.",
           "If you change the **Payroll no.**, **Specifications** or (for an owner without a system account) the **Owner's email** so it no longer matches the asset, a note under the field shows the asset's value. Tick **Also update the asset once signed** to replace it when the owner signs; you're asked to confirm before the form is sent. Left unticked, the asset keeps its own value. If someone edits that field on the asset before the form is signed, their edit is kept.",
@@ -357,6 +439,7 @@ export const guideTopics: GuideTopic[] = [
         notes: [
           "You can change the **Condition** in the same step, for example **Beyond repair** and **worse** together.",
           "A note is required when marking an asset lost or stolen.",
+          "Marking an asset lost or stolen lists its accessories under **Accessories still in hand**. Tick any you still have: they go back to stock. The rest stay on the asset, unchanged, and are still there if it's recovered. If it's disposed instead, the disposal asks what happens to them.",
           "**Disposed** isn't offered here. Use **Dispose** so the disposal is recorded properly.",
           "Lost, stolen and disposed assets can't have an issue form, and any open form is voided.",
         ],
@@ -427,6 +510,7 @@ export const guideTopics: GuideTopic[] = [
         steps: [
           "Open the asset and choose **Actions → Dispose**.",
           "Enter the disposal date, method (sold, scrapped, donated, lost, stolen or other), disposal value and notes, and attach supporting paperwork if you have it.",
+          "If the asset has accessories, choose what happens to them under **Accessories**: **Return to stock** (the default) puts them back in storage for other assets; **Dispose of with the asset** keeps them listed on the asset, marked disposed.",
           "Confirm. You're recorded as the approver.",
         ],
         notes: [
@@ -458,10 +542,39 @@ export const guideTopics: GuideTopic[] = [
         id: "dashboard",
         title: "The dashboard",
         notes: [
-          "Totals by status, category, department and location.",
+          "**Total assets** counts the assets still in the fleet, with disposed assets shown apart (**+ N disposed**). **In storage** counts assets ready to issue.",
+          "Totals by status, category, department and location. Every category, department and location is listed, including those with no assets, and a long list scrolls inside its card. A location or category inside another is shown with its parent, e.g. **Sarit › Server Room**. Click a card or a bar to open the matching assets.",
           "Assets added and disposed per month, asset age and refresh due.",
-          "Assets in repair, warranties expiring soon and recent activity.",
+          "Assets in repair (every asset whose status is **In repair**, with its open repair or service if there is one), warranties expiring soon and recent activity.",
+          "A list that shows only its first few rows says so: **View all** opens the full list, or **Showing X of Y** gives the total.",
           "Viewers see their own department only. **Refresh** reloads the figures.",
+        ],
+      },
+      {
+        id: "issue-forms-dashboard",
+        title: "Issue forms on the dashboard",
+        who: MANAGERS,
+        intro:
+          "Admins and asset managers see three tabs under the dashboard heading: **Assets**, **Issue forms** and **Accessories**. The **Issue forms** tab shows:",
+        notes: [
+          "**Awaiting signature**, **Disputed** and **Expired links**: click one to open those forms in the issue forms register. **Awaiting signature** also counts forms whose email failed.",
+          "**Signed this month**, with last month's count beside it.",
+          "**Median time to sign**: from raising a form to its signature, over the last 12 months, and how many were signed before the first reminder (3 days).",
+          "Forms by status, forms issued vs signed per month, and forms by department (voided and superseded forms left out).",
+          "**Waiting longest to sign** lists pending forms, oldest first, with their reminders; **Open disputes** lists disputed forms not yet replaced, with the reason given. Click a row to open the form.",
+        ],
+      },
+      {
+        id: "accessories-dashboard",
+        title: "Accessories on the dashboard",
+        who: MANAGERS,
+        intro: "The **Accessories** tab shows:",
+        notes: [
+          "**In stock** and **On an asset**: click one to open those items in the Accessories list.",
+          "**Low-stock types**: how many types are at or below their reorder level. Click it to jump to the stock levels.",
+          "**Stock value**: the unit costs of the items in stock added up, with how many have no cost recorded.",
+          "**Stock vs reorder level**: each active type's stock as a bar, with a tick at its reorder level. Low types are marked **Low**. Click a type to open its items in stock.",
+          "Items by status and by condition, and items received and added to assets per month. Click a slice or bar to open the matching items.",
         ],
       },
       {
@@ -473,6 +586,8 @@ export const guideTopics: GuideTopic[] = [
           "**Audit trail**: every recorded change, optionally between two dates.",
           "**Disposal register** (admins and asset managers): disposed assets with method, value, approver and date.",
           "**Depreciation summary** (admins and asset managers): current book value using straight-line depreciation, floored at salvage value. Assets missing a purchase date, cost or useful life are listed with a note.",
+          "**Issue form register** (admins and asset managers): every equipment issue form with its asset, recipient, status and dates. For a filtered subset, filter on the Issue forms page and use **Export** there.",
+          "**Accessories register** (admins and asset managers): every accessory item with its type, serial number, status, condition, the asset it's on and its purchase details, and a **Stock by type** sheet showing each type's stock, items on assets and reorder level, with low types marked. For a filtered subset, filter on the Accessories page and use **Export** there.",
           "Viewers' exports include their own department only.",
         ],
       },
@@ -492,6 +607,7 @@ export const guideTopics: GuideTopic[] = [
           "An asset is assigned to you, taken off you, or changed while it's yours (moved, updated, sent for maintenance, disposed).",
           "A warranty is about to expire (admins and asset managers, at each configured look-ahead window).",
           "Scheduled maintenance is due (admins, asset managers and whoever scheduled it).",
+          "An accessory type's stock falls to its reorder level or below (admins and asset managers). It's sent once, as soon as it happens; after the type is restocked above its level, the next drop sends a new one. Opening it shows that type's items in stock.",
           "An issue form you're involved with is acknowledged, disputed or expires.",
           "When you make a change that affects someone else's asset, you get an emailed receipt of what changed and who was told.",
         ],
@@ -540,7 +656,7 @@ export const guideTopics: GuideTopic[] = [
         notes: [
           "**Categories** and **Locations**: nested lists (for example site → building → floor → room).",
           "**Departments**, **Vendors**, **Conditions** and **Statuses**.",
-          "**Accessories**: the catalog of items that can be attached to assets. An accessory that has ever been attached can't be deleted, only retired.",
+          "**Accessory types**: the kinds of accessory you stock and attach to assets. Set a **Reorder level** to have a type flagged **Low** when its stock falls to that number or below, and to alert admins and asset managers when it does. A type with items on record can't be deleted, only retired.",
           "Entries already in use can't be removed, so existing records stay valid.",
         ],
       },

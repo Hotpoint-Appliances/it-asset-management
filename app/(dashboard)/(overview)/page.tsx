@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import {
-  CheckCircleIcon,
+  ArchiveIcon,
   PackageIcon,
   ShieldWarningIcon,
   WarningIcon,
@@ -11,12 +11,14 @@ import { requireSession } from "@/lib/auth/session";
 import {
   getFleetOverview,
   listWarrantyExpiring,
+  countWarrantyExpiring,
   listRecentActivity,
   listAssetsInRepair,
   getLifecycleOverview,
   listMonthlyMovement,
 } from "@/lib/db/dashboard";
 import { getWarrantyWindows } from "@/lib/db/systemSettings";
+import { DashboardTabs } from "@/components/dashboard/DashboardTabs";
 import { StatTile } from "@/components/dashboard/StatTile";
 import {
   BarBreakdown,
@@ -36,7 +38,7 @@ import { RefreshButton } from "@/components/shared/RefreshButton";
 export const metadata: Metadata = {
   title: "Dashboard",
   description:
-    "Asset totals by status, category, department and location, assets added vs disposed per month, asset age and refresh due, assets in repair, warranties expiring soon and recent activity.",
+    "Asset totals (disposed shown apart), assets in storage, totals by status, category, department and location, assets added vs disposed per month, asset age and refresh due, assets in repair, warranties expiring soon and recent activity.",
 };
 
 /** Donut color per status, defined once here (like lib/badgeVariants.ts for badges) as theme
@@ -60,18 +62,33 @@ const ACCENT_SHADES = [100, 60, 35].map(
 export default async function DashboardPage() {
   const session = await requireSession();
   const windows = await getWarrantyWindows();
-  const [overview, warranty, activity, repairs, lifecycle, movement] =
-    await Promise.all([
-      getFleetOverview(session),
-      listWarrantyExpiring(windows[windows.length - 1], session),
-      listRecentActivity(session, 8),
-      listAssetsInRepair(session),
-      getLifecycleOverview(session),
-      listMonthlyMovement(session),
-    ]);
+  const [
+    overview,
+    warranty,
+    warrantyCounts,
+    activity,
+    repairs,
+    lifecycle,
+    movement,
+  ] = await Promise.all([
+    getFleetOverview(session),
+    listWarrantyExpiring(windows[windows.length - 1], session),
+    countWarrantyExpiring(windows, session),
+    listRecentActivity(session, 8),
+    listAssetsInRepair(session),
+    getLifecycleOverview(session),
+    listMonthlyMovement(session),
+  ]);
 
-  const inRepair =
-    overview.byStatus.find((s) => s.name === "in_repair")?.count ?? 0;
+  // The tile and the "Assets in repair" card both mean assets whose status is in_repair.
+  const inRepairStatus = overview.byStatus.find((s) => s.name === "in_repair");
+  const inRepair = inRepairStatus?.count ?? 0;
+  // The headline total leaves disposed assets out, like the category, department and location
+  // breakdowns, so it links to the same set: every status but disposed.
+  const fleetStatusIds = overview.byStatus
+    .filter((s) => s.name !== "disposed")
+    .map((s) => s.id);
+  const inStorage = overview.byStatus.find((s) => s.name === "in_storage");
   const needsAttentionStatuses = overview.byStatus.filter((s) =>
     NEEDS_ATTENTION_STATUSES.has(statusKey(s.name)),
   );
@@ -99,40 +116,51 @@ export default async function DashboardPage() {
     ...l,
     href: `/assets?locationId=${l.id}`,
   }));
-  const expiringSoon = warranty.filter(
-    (w) => w.daysRemaining <= windows[0],
-  ).length;
+  // From its own count: the warranty list is capped, so counting its rows could fall short.
+  const expiringSoon = warrantyCounts[0];
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex items-start justify-between gap-2">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Dashboard</h1>
-          <p className="text-muted-foreground text-sm">
-            {session.roleName === "viewer"
-              ? "Fleet overview for your department."
-              : "Fleet overview across all departments."}
-          </p>
+      <div className="flex flex-col gap-4">
+        <div className="flex items-start justify-between gap-2">
+          <div>
+            <h1 className="text-2xl font-semibold tracking-tight">Dashboard</h1>
+            <p className="text-muted-foreground text-sm">
+              {session.roleName === "viewer"
+                ? "Fleet overview for your department."
+                : "Fleet overview across all departments."}
+            </p>
+          </div>
+          <RefreshButton />
         </div>
-        <RefreshButton />
+        <DashboardTabs />
       </div>
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
         <StatTile
           label="Total assets"
-          value={overview.total}
+          value={overview.total - overview.disposed}
+          detail={
+            overview.disposed > 0
+              ? `+ ${overview.disposed.toLocaleString("en-KE")} disposed`
+              : undefined
+          }
           icon={PackageIcon}
-          href="/assets"
+          href={`/assets?statusId=${fleetStatusIds.join(",")}`}
         />
         <StatTile
-          label="In service"
-          value={overview.inService}
-          icon={CheckCircleIcon}
+          label="In storage"
+          value={inStorage?.count ?? 0}
+          icon={ArchiveIcon}
+          href={inStorage ? `/assets?statusId=${inStorage.id}` : undefined}
         />
         <StatTile
           label="In repair"
           value={inRepair}
           icon={WrenchIcon}
+          href={
+            inRepairStatus ? `/assets?statusId=${inRepairStatus.id}` : undefined
+          }
           tone={inRepair > 0 ? "warning" : "default"}
         />
         <StatTile
@@ -171,8 +199,18 @@ export default async function DashboardPage() {
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
         <LifecycleCard data={lifecycle} />
-        <WarrantyExpiringCard items={warranty} windows={windows} />
-        <InRepairCard items={repairs} />
+        <WarrantyExpiringCard
+          items={warranty}
+          windows={windows}
+          counts={warrantyCounts}
+        />
+        <InRepairCard
+          items={repairs}
+          total={inRepair}
+          href={
+            inRepairStatus ? `/assets?statusId=${inRepairStatus.id}` : undefined
+          }
+        />
       </div>
 
       <RecentActivityCard items={activity} />

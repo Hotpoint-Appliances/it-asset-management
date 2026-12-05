@@ -246,6 +246,15 @@ export function validateDisposalInput(body: unknown): Result<DisposalInput> {
   if (notes === undefined)
     return { success: false, error: "notes must be a string or null" };
 
+  // Absent means the default, back to stock.
+  const accessories = b.accessories ?? "return";
+  if (accessories !== "return" && accessories !== "dispose") {
+    return {
+      success: false,
+      error: "accessories must be return or dispose",
+    };
+  }
+
   return {
     success: true,
     data: {
@@ -253,6 +262,7 @@ export function validateDisposalInput(body: unknown): Result<DisposalInput> {
       disposalMethod: disposalMethod.value as DisposalInput["disposalMethod"],
       disposalValue,
       notes,
+      accessories,
     },
   };
 }
@@ -276,5 +286,6 @@ export function disposalInputFromFormData(
     disposalMethod: str("disposalMethod"),
     disposalValue: num("disposalValue"),
     notes: str("notes"),
+    accessories: str("accessories"),
   };
 }

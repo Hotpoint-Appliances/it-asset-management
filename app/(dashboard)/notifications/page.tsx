@@ -38,7 +38,8 @@ export default async function NotificationsPage({
             Notifications
           </h1>
           <p className="text-muted-foreground text-sm">
-            Assignments, transfers, and warranty and maintenance alerts.
+            Assignments, transfers, and warranty, maintenance and low-stock
+            alerts.
           </p>
         </div>
         <RefreshButton />

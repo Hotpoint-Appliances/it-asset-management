@@ -6,7 +6,7 @@ import { listDepartments } from "@/lib/db/departments";
 import { listVendors } from "@/lib/db/vendors";
 import { listAssetConditions } from "@/lib/db/assetConditions";
 import { listAssetStatuses } from "@/lib/db/assetStatuses";
-import { listAccessories } from "@/lib/db/accessories";
+import { listAccessoryTypes } from "@/lib/db/accessoryTypes";
 import { AssetForm } from "@/components/assets/AssetForm";
 
 export const metadata: Metadata = {
@@ -33,7 +33,7 @@ export default async function NewAssetPage() {
     listVendors(500, 0),
     listAssetConditions(),
     listAssetStatuses(),
-    listAccessories({ activeOnly: true }),
+    listAccessoryTypes({ activeOnly: true }),
   ]);
 
   return (

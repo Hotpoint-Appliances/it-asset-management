@@ -98,9 +98,11 @@ export async function listAssetRegister(
             a.invoice_number, a.purchase_date, a.purchase_cost, a.warranty_expiry, a.depreciation_method,
             a.useful_life_months, a.salvage_value, a.notes, cb.full_name AS created_by_name,
             a.created_at,
-            (SELECT string_agg(x.name || ' × ' || aa.quantity, ', ' ORDER BY x.sort_order, x.name)
-             FROM asset_accessories aa JOIN accessories x ON x.id = aa.accessory_id
-             WHERE aa.asset_id = a.id) AS accessories
+            (SELECT string_agg(g.name || ' × ' || g.quantity, ', ' ORDER BY g.sort_order, g.name)
+             FROM (SELECT t.name, t.sort_order, count(*) AS quantity
+                   FROM accessories x JOIN accessory_types t ON t.id = x.type_id
+                   WHERE x.asset_id = a.id AND x.deleted_at IS NULL
+                   GROUP BY t.id) g) AS accessories
      ${RELATIONS_JOIN}
      WHERE ${where}
      ORDER BY ${buildAssetOrderBy(filters.sort, "a.asset_tag")}`,
