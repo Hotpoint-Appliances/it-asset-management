@@ -23,7 +23,10 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ items }, { status: 201 });
   } catch (err) {
     if (err instanceof AccessoryItemError) {
-      return NextResponse.json({ error: err.message }, { status: err.status });
+      return NextResponse.json(
+        { error: err.message, serial: err.serial },
+        { status: err.status },
+      );
     }
     throw err;
   }

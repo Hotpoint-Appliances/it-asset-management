@@ -73,16 +73,29 @@ export function ReceiveStockForm({
   const [purchase, setPurchase] = React.useState(() =>
     emptyPurchase(conditions),
   );
+  /** A serial the server found on another accessory, marked until it's removed or edited. */
+  const [taken, setTaken] = React.useState<{
+    serial: string;
+    message: string;
+  } | null>(null);
   const [submitting, setSubmitting] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
 
   const count = Number(quantity);
   const quantityValid =
     Number.isInteger(count) && count >= 1 && count <= MAX_RECEIVE_QUANTITY;
-  const serialsError = fields.errors.serials ?? duplicateNotice ?? undefined;
+  const takenListed =
+    taken !== null &&
+    serialList.some((s) => s.toLowerCase() === taken.serial.toLowerCase());
+  const serialsError =
+    fields.errors.serials ??
+    duplicateNotice ??
+    (takenListed ? taken.message : undefined);
   /** Pills past the quantity, or over the length limit, are marked in red. */
   const serialInvalid = (value: string, index: number) =>
-    value.length > MAX_SERIAL_LENGTH || (quantityValid && index >= count);
+    value.length > MAX_SERIAL_LENGTH ||
+    (quantityValid && index >= count) ||
+    value.toLowerCase() === taken?.serial.toLowerCase();
   const type = types.find((t) => String(t.id) === typeId);
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
@@ -165,7 +178,16 @@ export function ReceiveStockForm({
         }),
       );
     } catch (err) {
-      setError(apiErrorMessage(err));
+      const serial =
+        axios.isAxiosError(err) &&
+        typeof err.response?.data?.serial === "string"
+          ? err.response.data.serial
+          : null;
+      if (serial) {
+        // Shown under the field, beside the red pill, rather than at the foot of the form.
+        setTaken({ serial, message: apiErrorMessage(err) });
+        document.getElementById("receive-serials")?.focus();
+      } else setError(apiErrorMessage(err));
     } finally {
       setSubmitting(false);
     }

@@ -290,6 +290,8 @@ export class AccessoryItemError extends Error {
   constructor(
     message: string,
     readonly status: 400 | 404 | 409 = 400,
+    /** The serial number the error is about, so a form can point at it. */
+    readonly serial?: string,
   ) {
     super(message);
     this.name = "AccessoryItemError";
@@ -318,6 +320,7 @@ function serialInUse(taken: { serial: string; tag: string }) {
   return new AccessoryItemError(
     `Serial number ${taken.serial} is already on ${taken.tag}.`,
     409,
+    taken.serial,
   );
 }
 
