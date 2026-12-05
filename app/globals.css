@@ -494,38 +494,3 @@ html {
     animation-name: fade-out;
   }
 }
-
-/* Corner masks: a radius-sized square, filled outside a quarter circle, laid over a square
-   corner so whatever is behind it reads as clipped to that curve. Used instead of border-radius
-   on the app shell's content panel (and under the mobile top bar), so the content scrolling
-   behind is hidden outside the curve rather than relying on a rounded clip. --corner-at puts the
-   circle's centre on the square's inner corner; --corner-fill is the colour outside the curve
-   and --corner-line an optional 1px line along it, matching a border it continues. */
-.corner-mask {
-  /* Defaults as var() fallbacks, not declarations: this rule is unlayered, so a declaration here
-     would beat the [--corner-fill:...] utilities that set them per use. */
-  --corner-r: var(--radius-xl);
-  position: absolute;
-  width: var(--corner-r);
-  height: var(--corner-r);
-  pointer-events: none;
-  background: radial-gradient(
-    circle at var(--corner-at),
-    transparent calc(var(--corner-r) - 1.5px),
-    var(--corner-line, transparent) calc(var(--corner-r) - 1px),
-    var(--corner-line, transparent) calc(var(--corner-r) - 0.5px),
-    var(--corner-fill, var(--background)) var(--corner-r)
-  );
-}
-.corner-mask-tl {
-  --corner-at: 100% 100%;
-}
-.corner-mask-tr {
-  --corner-at: 0 100%;
-}
-.corner-mask-bl {
-  --corner-at: 100% 0;
-}
-.corner-mask-br {
-  --corner-at: 0 0;
-}

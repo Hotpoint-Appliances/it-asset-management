@@ -71,16 +71,6 @@ export function Topbar({
         className,
       )}
     >
-      {/* Below `nav`: the area outside that curve, filled like the bar so content scrolling under
-          it reads as clipped to the curve (globals.css .corner-mask). The ::after line draws on top. */}
-      <span
-        aria-hidden
-        className="corner-mask corner-mask-tl nav:hidden top-full left-0"
-      />
-      <span
-        aria-hidden
-        className="corner-mask corner-mask-tr nav:hidden top-full right-0"
-      />
       <Sheet open={mobileNavOpen} onOpenChange={setMobileNavOpen}>
         <SheetTrigger asChild>
           <Button
