@@ -3,6 +3,7 @@ import { getApiSession, requireApiRole } from "@/lib/auth/api";
 import { getAssetById } from "@/lib/db/assets";
 import {
   listAssetAccessories,
+  listAssetAccessoryItems,
   setAssetAccessoryItems,
   AssetAccessoryError,
 } from "@/lib/db/assetAccessories";
@@ -22,7 +23,12 @@ export async function GET(
   if (!asset) {
     return NextResponse.json({ error: "Asset not found" }, { status: 404 });
   }
-  return NextResponse.json({ accessories: await listAssetAccessories(id) });
+  // accessories: by type ("Charger × 2"); items: each one, as the asset's tab lists them.
+  const [accessories, items] = await Promise.all([
+    listAssetAccessories(id),
+    listAssetAccessoryItems(id),
+  ]);
+  return NextResponse.json({ accessories, items });
 }
 
 /** Sets exactly which items are on the asset (the /assets/[id]/accessories/edit page): body

@@ -3,6 +3,7 @@
 import * as React from "react";
 import { useRouteLoadingRouter } from "@/lib/hooks/useRouteLoadingRouter";
 import axios from "axios";
+import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Select } from "@/components/ui/Select";
@@ -19,7 +20,8 @@ import {
 } from "@/components/ui/Dialog";
 import { useUIStore } from "@/store";
 import { useSyncOnOpen } from "@/lib/hooks/useSyncOnOpen";
-import type { DisposalMethod } from "@/types/disposal";
+import type { DisposalAccessoryChoice, DisposalMethod } from "@/types/disposal";
+import type { AttachedAccessory } from "@/types/accessory";
 import { RequiredMark } from "@/components/shared/RequiredMark";
 import { FieldError } from "@/components/shared/FieldError";
 import { useFieldErrors } from "@/lib/hooks/useFieldErrors";
@@ -30,6 +32,8 @@ function errorMessage(err: unknown): string {
     return err.response.data.error;
   return "Something went wrong. Please try again.";
 }
+
+const NO_ITEMS: AttachedAccessory[] = [];
 
 const METHODS: { value: DisposalMethod; label: string }[] = [
   { value: "sold", label: "Sold" },
@@ -47,15 +51,34 @@ const METHODS: { value: DisposalMethod; label: string }[] = [
 export function DisposalDialog({
   assetId,
   assetName,
+  accessories: accessoriesProp,
   open,
   onOpenChange,
 }: {
   assetId: string;
   assetName: string;
+  /** The asset's items: when there are any, the dialog asks what happens to them. Left out (the
+   * asset list's row menu), they're loaded when the dialog opens. */
+  accessories?: AttachedAccessory[];
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }) {
   const router = useRouteLoadingRouter();
+  const loaded = useQuery({
+    queryKey: ["asset-accessory-items", assetId],
+    queryFn: async () =>
+      (
+        await axios.get<{ items: AttachedAccessory[] }>(
+          `/api/assets/${assetId}/accessories`,
+        )
+      ).data.items,
+    enabled: open && accessoriesProp === undefined,
+    gcTime: 0,
+    staleTime: 0,
+  });
+  // Until they load (or if that fails) the field isn't shown and the server's default applies:
+  // back to stock.
+  const accessories = accessoriesProp ?? loaded.data ?? NO_ITEMS;
   const addToast = useUIStore((s) => s.addToast);
   const [disposalDate, setDisposalDate] = React.useState("");
   const [disposalMethod, setDisposalMethod] =
@@ -63,6 +86,8 @@ export function DisposalDialog({
   const [disposalValue, setDisposalValue] = React.useState("");
   const [notes, setNotes] = React.useState("");
   const [attachment, setAttachment] = React.useState<File | null>(null);
+  const [accessoryChoice, setAccessoryChoice] =
+    React.useState<DisposalAccessoryChoice>("return");
   const [submitting, setSubmitting] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
   const fields = useFieldErrors<"disposalDate" | "disposalValue">();
@@ -74,6 +99,7 @@ export function DisposalDialog({
     setDisposalValue("");
     setNotes("");
     setAttachment(null);
+    setAccessoryChoice("return");
     setError(null);
     fields.reset();
   });
@@ -101,6 +127,7 @@ export function DisposalDialog({
       formData.set("disposalValue", disposalValue);
       formData.set("notes", notes);
       if (attachment) formData.set("attachment", attachment);
+      if (accessories.length > 0) formData.set("accessories", accessoryChoice);
       await axios.post(`/api/assets/${assetId}/dispose`, formData);
       onOpenChange(false);
       router.refresh(() =>
@@ -214,6 +241,38 @@ export function DisposalDialog({
                 />
               </div>
             </div>
+            {accessories.length > 0 && (
+              <div className="flex flex-col gap-1.5">
+                <label
+                  htmlFor={`${fieldId}-accessories`}
+                  className="text-sm font-medium"
+                >
+                  {`Accessories (${accessories.length})`}
+                </label>
+                <Select
+                  id={`${fieldId}-accessories`}
+                  aria-describedby={`${fieldId}-accessories-hint`}
+                  value={accessoryChoice}
+                  onChange={(e) =>
+                    setAccessoryChoice(
+                      e.target.value as DisposalAccessoryChoice,
+                    )
+                  }
+                >
+                  <option value="return">Return to stock</option>
+                  <option value="dispose">Dispose of with the asset</option>
+                </Select>
+                <p
+                  id={`${fieldId}-accessories-hint`}
+                  className="text-muted-foreground text-xs"
+                >
+                  {accessories.map((a) => `${a.tag} ${a.typeName}`).join(", ")}.{" "}
+                  {accessoryChoice === "return"
+                    ? "They go back into storage, available for other assets."
+                    : "They stay listed on this asset, marked disposed."}
+                </p>
+              </div>
+            )}
             <div className="flex flex-col gap-1.5">
               <label
                 htmlFor={`${fieldId}-notes`}

@@ -489,6 +489,7 @@ export const guideTopics: GuideTopic[] = [
         steps: [
           "Open the asset and choose **Actions → Dispose**.",
           "Enter the disposal date, method (sold, scrapped, donated, lost, stolen or other), disposal value and notes, and attach supporting paperwork if you have it.",
+          "If the asset has accessories, choose what happens to them under **Accessories**: **Return to stock** (the default) puts them back in storage for other assets; **Dispose of with the asset** keeps them listed on the asset, marked disposed.",
           "Confirm. You're recorded as the approver.",
         ],
         notes: [

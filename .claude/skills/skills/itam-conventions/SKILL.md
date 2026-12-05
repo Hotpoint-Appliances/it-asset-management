@@ -103,7 +103,7 @@ proxy.ts                        # Next.js 16 renamed middleware.ts to proxy.ts â
   /api/accessories/route.ts       # POST = Receive stock (admin + asset_manager): N items of one type
   /api/accessories/[id]/route.ts  # PATCH edit an item (admin + asset_manager), DELETE soft-delete
                                 # an unattached item (admin)
-  /api/assets/[id]/accessories/route.ts   # GET (by type), PUT { itemIds } (exactly these items on
+  /api/assets/[id]/accessories/route.ts   # GET (by type + items), PUT { itemIds } (exactly these items on
                                 # the asset: new ones from stock, the rest back to it; admin + asset_manager).
                                 # Asset POST/PATCH also accept an `accessories` JSON form field
   /api/reports/{asset-register,audit-trail,disposal-register,depreciation}/route.ts

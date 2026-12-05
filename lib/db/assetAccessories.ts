@@ -3,6 +3,7 @@ import { query, withTransaction } from "./query";
 import { IN_STOCK_SQL } from "./accessoryTypes";
 import { canEditAccessories, formatAccessory } from "@/lib/assetAccessories";
 import { formatLookupName } from "@/lib/badgeVariants";
+import type { DisposalAccessoryChoice } from "@/types/disposal";
 import type {
   AssetAccessory,
   AssetAccessoryInput,
@@ -461,4 +462,84 @@ export async function setAssetAccessoryItems(
     ]);
     return changes;
   });
+}
+
+/** Part of disposeAsset's transaction: the asset's items either go back to stock (detached, in
+ * storage) or are disposed of with it (stay attached, status disposed), with audit rows on the
+ * asset (for those returned) and on each item. Returns how many items there were. */
+export async function settleAccessoriesOnDisposal(
+  client: PoolClient,
+  assetId: string,
+  choice: DisposalAccessoryChoice,
+  performedBy: string,
+): Promise<number> {
+  const items = await client.query<{
+    id: string;
+    tag: string;
+    type_name: string;
+    status_name: string;
+  }>(
+    `SELECT i.id, i.tag, t.name AS type_name, st.name AS status_name
+     FROM accessories i
+     JOIN accessory_types t ON t.id = i.type_id
+     JOIN asset_statuses st ON st.id = i.status_id
+     WHERE i.asset_id = $1 AND i.deleted_at IS NULL
+     ORDER BY t.sort_order, t.name, i.tag
+     FOR UPDATE OF i`,
+    [assetId],
+  );
+  if (items.rows.length === 0) return 0;
+  const ids = items.rows.map((r) => r.id);
+  const tag = (
+    await client.query<{ asset_tag: string }>(
+      `SELECT asset_tag FROM assets WHERE id = $1`,
+      [assetId],
+    )
+  ).rows[0]?.asset_tag;
+  const target = choice === "return" ? "in_storage" : "disposed";
+  const status = await client.query<{ id: number }>(
+    `SELECT id FROM asset_statuses WHERE name = $1`,
+    [target],
+  );
+  const statusId = status.rows[0]?.id;
+  if (statusId === undefined) {
+    throw new Error(`The ${target} status is required`);
+  }
+
+  if (choice === "return") {
+    await client.query(
+      `UPDATE accessories SET asset_id = NULL, attached_at = NULL, status_id = $2
+       WHERE id = ANY($1::uuid[])`,
+      [ids, statusId],
+    );
+    await client.query(
+      `INSERT INTO accessory_audit_log (accessory_id, action_type, note, asset_id, performed_by)
+       SELECT id, 'detached', $4, $2, $3 FROM unnest($1::uuid[]) AS id`,
+      [ids, assetId, performedBy, `Returned to stock when ${tag} was disposed`],
+    );
+    await client.query(
+      `INSERT INTO asset_audit_log (asset_id, action_type, field_name, old_value, performed_by)
+       SELECT $1, 'accessory_removed', 'accessory', label, $3 FROM unnest($2::text[]) AS label`,
+      [assetId, items.rows.map(itemLabel), performedBy],
+    );
+  } else {
+    await client.query(
+      `UPDATE accessories SET status_id = $2 WHERE id = ANY($1::uuid[])`,
+      [ids, statusId],
+    );
+    await client.query(
+      `INSERT INTO accessory_audit_log (accessory_id, action_type, field_name, old_value, new_value, note, asset_id, performed_by)
+       SELECT id, 'updated', 'status', old, $5, $6, $3, $4
+       FROM unnest($1::uuid[], $2::text[]) AS x(id, old)`,
+      [
+        ids,
+        items.rows.map((r) => formatLookupName(r.status_name)),
+        assetId,
+        performedBy,
+        formatLookupName("disposed"),
+        `Disposed of with ${tag}`,
+      ],
+    );
+  }
+  return items.rows.length;
 }

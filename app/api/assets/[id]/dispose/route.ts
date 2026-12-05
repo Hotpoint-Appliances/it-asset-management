@@ -123,6 +123,13 @@ export async function POST(
         details: [
           `Method: ${method.charAt(0).toUpperCase()}${method.slice(1)}`,
           `Disposal date: ${formatDate(result.disposal.disposalDate)}`,
+          ...(result.accessoryCount > 0
+            ? [
+                validated.data.accessories === "return"
+                  ? `Accessories: ${result.accessoryCount} returned to stock`
+                  : `Accessories: ${result.accessoryCount} disposed of with it`,
+              ]
+            : []),
         ],
       },
     },

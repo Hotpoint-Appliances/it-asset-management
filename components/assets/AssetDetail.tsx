@@ -398,6 +398,7 @@ export function AssetDetail({
           <DisposalDialog
             assetId={asset.id}
             assetName={asset.name}
+            accessories={accessories}
             open={activeDialog === "dispose"}
             onOpenChange={(open) => setActiveDialog(open ? "dispose" : null)}
           />
