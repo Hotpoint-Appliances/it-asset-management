@@ -7,6 +7,7 @@ import {
   MagnifyingGlassIcon,
   PlugIcon,
   PlusIcon,
+  UploadSimpleIcon,
   XIcon,
 } from "@phosphor-icons/react/ssr";
 import { Badge } from "@/components/ui/Badge";
@@ -186,8 +187,14 @@ export function AccessoriesList({
             {hasFilters ? " match" : ""}
           </p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <RefreshButton />
+          <Button variant="outline" asChild>
+            <Link href="/accessories/import" aria-label="Import accessories">
+              <UploadSimpleIcon weight="bold" className="h-4 w-4" />
+              <span className="hidden sm:inline">Import</span>
+            </Link>
+          </Button>
           <Button asChild>
             <Link href={receiveHref}>
               <PlusIcon weight="bold" className="h-4 w-4" />

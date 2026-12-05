@@ -284,6 +284,23 @@ export const guideTopics: GuideTopic[] = [
         ],
       },
       {
+        id: "import",
+        title: "Importing from Excel",
+        who: MANAGERS,
+        steps: [
+          "Go to **Accessories → Import** and select **Download template**.",
+          "Fill in one item per row on the template's Accessories sheet: three chargers are three rows. Its Instructions sheet explains each column.",
+          "Choose the file and select **Check file**. Every row is checked and any problems are listed by row and column.",
+          "Fix the problems in Excel, save, and select **Check again**. When the whole file passes, review the preview and select **Import**.",
+        ],
+        notes: [
+          "It's all or nothing: nothing is saved until every row passes.",
+          "**Type** and **Condition** are required. Serial numbers are optional, but can't already be on another accessory or appear twice in the file.",
+          "Every imported item gets the next tag and goes into storage. Add items to an asset from the asset's **Accessories** tab.",
+          "Retired types can't be imported. An admin reactivates them under **Settings → Accessory types**.",
+        ],
+      },
+      {
         id: "list",
         title: "Finding accessories",
         who: MANAGERS,

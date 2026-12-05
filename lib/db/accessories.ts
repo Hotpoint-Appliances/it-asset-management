@@ -10,6 +10,7 @@ import type {
   AccessoryFilterOptions,
   AccessoryItem,
   AccessoryItemUpdate,
+  ImportedAccessoryInput,
   ReceiveAccessoriesInput,
 } from "@/types/accessory";
 
@@ -395,6 +396,79 @@ export async function receiveAccessories(
       [created.map((c) => c.id), note, performedBy],
     );
     return created;
+  });
+}
+
+/** Accessory import: creates every checked row as an item in storage, in file order (so tags
+ * follow the rows), each with a "created" history row naming the file. One transaction, so a
+ * clash found here (a serial recorded or a type retired since the check) creates nothing. */
+export async function importAccessories(
+  inputs: ImportedAccessoryInput[],
+  performedBy: string,
+  note: string,
+): Promise<number> {
+  return withTransaction(async (client) => {
+    const typeIds = [...new Set(inputs.map((i) => i.typeId))];
+    const retired = await client.query<{ name: string }>(
+      `SELECT name FROM accessory_types WHERE id = ANY($1::int[]) AND NOT is_active`,
+      [typeIds],
+    );
+    if (retired.rows[0]) {
+      throw new AccessoryItemError(
+        `${retired.rows[0].name} was just retired. Nothing was imported; check the file again.`,
+        409,
+      );
+    }
+    const serials = inputs.flatMap((i) =>
+      i.serialNumber ? [i.serialNumber] : [],
+    );
+    const taken = await serialTakenBy(client, serials, null);
+    if (taken) {
+      throw new AccessoryItemError(
+        `Serial number ${taken.serial} was just recorded on ${taken.tag}. Nothing was imported; check the file again.`,
+        409,
+      );
+    }
+
+    const ids: string[] = [];
+    try {
+      for (const input of inputs) {
+        const row = await client.query<{ id: string }>(
+          `INSERT INTO accessories (type_id, serial_number, status_id, condition_id, vendor_id,
+             invoice_number, purchase_date, purchase_cost, warranty_expiry, notes, created_by)
+           VALUES ($1, $2, (SELECT id FROM asset_statuses WHERE name = 'in_storage'), $3, $4,
+             $5, $6, $7, $8, $9, $10)
+           RETURNING id`,
+          [
+            input.typeId,
+            input.serialNumber,
+            input.conditionId,
+            input.vendorId,
+            input.invoiceNumber,
+            input.purchaseDate,
+            input.purchaseCost,
+            input.warrantyExpiry,
+            input.notes,
+            performedBy,
+          ],
+        );
+        ids.push(row.rows[0].id);
+      }
+    } catch (err) {
+      if (isUniqueViolation(err)) {
+        throw new AccessoryItemError(
+          "One of these serial numbers was just recorded on another accessory. Nothing was imported; check the file again.",
+          409,
+        );
+      }
+      throw err;
+    }
+    await client.query(
+      `INSERT INTO accessory_audit_log (accessory_id, action_type, note, performed_by)
+       SELECT id, 'created', $2, $3 FROM unnest($1::uuid[]) AS id`,
+      [ids, note, performedBy],
+    );
+    return ids.length;
   });
 }
 

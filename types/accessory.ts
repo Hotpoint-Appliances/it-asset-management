@@ -141,3 +141,28 @@ export interface AccessoryAvailabilityCounts {
   inStock: number;
   attached: number;
 }
+
+/** One row of an accessory import that passed every check, as previewed before importing. */
+export interface AccessoryImportPreviewRow {
+  row: number;
+  type: string;
+  serialNumber: string | null;
+  condition: string;
+  vendor: string | null;
+  invoiceNumber: string | null;
+  purchaseDate: string | null;
+  purchaseCost: number | null;
+}
+
+/** One item to create from an import row: in storage, unattached. */
+export interface ImportedAccessoryInput {
+  typeId: number;
+  serialNumber: string | null;
+  conditionId: number;
+  vendorId: number | null;
+  invoiceNumber: string | null;
+  purchaseDate: string | null;
+  purchaseCost: number | null;
+  warrantyExpiry: string | null;
+  notes: string | null;
+}

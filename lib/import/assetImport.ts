@@ -27,9 +27,12 @@ import type {
   ImportPreviewRow,
 } from "@/types/assetImport";
 
+// The cell readers, lookup matching and template helpers below are exported for the accessory
+// import (lib/import/accessoryImport.ts), which follows the same contract.
+
 const DEPRECIATION_LABEL = "Straight line";
-const HEADER_FILL = "FF1F2937";
-const REQUIRED_FILL = "FF7C2D12";
+export const HEADER_FILL = "FF1F2937";
+export const REQUIRED_FILL = "FF7C2D12";
 
 // ---------------------------------------------------------------------------------------------
 // Lookups: display labels (what the template lists) and name -> id resolution
@@ -37,7 +40,7 @@ const REQUIRED_FILL = "FF7C2D12";
 
 /** Case/whitespace/underscore-insensitive key, so "In Storage", "in_storage" and " in  storage"
  * all match, and "Site>Building" matches "Site > Building". */
-function normalize(value: string): string {
+export function normalize(value: string): string {
   return value
     .toLowerCase()
     .replace(/_/g, " ")
@@ -47,7 +50,7 @@ function normalize(value: string): string {
 }
 
 /** "Parent > Child" for tree tables, the plain (display) name otherwise. */
-function labelsFor(rows: ImportLookupRow[]): Map<number, string> {
+export function labelsFor(rows: ImportLookupRow[]): Map<number, string> {
   const byId = new Map(rows.map((r) => [r.id, r]));
   const labels = new Map<number, string>();
   for (const row of rows) {
@@ -66,12 +69,12 @@ function labelsFor(rows: ImportLookupRow[]): Map<number, string> {
   return labels;
 }
 
-type Resolved =
+export type Resolved =
   { ok: true; id: number; label: string } | { ok: false; error: string };
 
 /** Resolves a cell against one lookup table: a full path (or plain name) first, then a bare
  * leaf name if exactly one row has it. Two rows sharing the leaf name ask for the full path. */
-function lookupResolver(rows: ImportLookupRow[], what: string) {
+export function lookupResolver(rows: ImportLookupRow[], what: string) {
   const labels = labelsFor(rows);
   const byPath = new Map<string, number>();
   const byLeaf = new Map<string, number[]>();
@@ -141,7 +144,7 @@ function headerText(col: ImportColumn): string {
   return col.required ? `${col.header} *` : col.header;
 }
 
-function columnLetter(index: number): string {
+export function columnLetter(index: number): string {
   let n = index;
   let s = "";
   while (n > 0) {
@@ -154,7 +157,7 @@ function columnLetter(index: number): string {
 
 /** exceljs supports range-wide validations (worksheet.dataValidations, one entry per range rather
  * than per cell) but leaves it out of its type definitions. */
-function addValidation(
+export function addValidation(
   sheet: ExcelJS.Worksheet,
   range: string,
   validation: ExcelJS.DataValidation,
@@ -248,7 +251,7 @@ function addInstructionsSheet(workbook: ExcelJS.Workbook) {
 }
 
 /** Excel's "Text" number format. */
-const TEXT_FORMAT = "@";
+export const TEXT_FORMAT = "@";
 
 function addAssetsSheet(
   workbook: ExcelJS.Workbook,
@@ -363,13 +366,13 @@ export function buildImportTemplate(lookups: ImportLookups): ExcelJS.Workbook {
 // Parsing
 // ---------------------------------------------------------------------------------------------
 
-type CellScalar = string | number | boolean | Date | null;
+export type CellScalar = string | number | boolean | Date | null;
 
-class CellError extends Error {}
+export class CellError extends Error {}
 
 /** exceljs cell value -> a plain scalar: rich text joined, formulas replaced by their cached
  * result, hyperlinks by their text. Excel error values (#N/A, #REF!) throw. */
-function scalar(value: ExcelJS.CellValue): CellScalar {
+export function scalar(value: ExcelJS.CellValue): CellScalar {
   if (value === null || value === undefined) return null;
   if (typeof value === "string")
     return value.trim() === "" ? null : value.trim();
@@ -390,7 +393,7 @@ function scalar(value: ExcelJS.CellValue): CellScalar {
   return String(value);
 }
 
-function asText(v: CellScalar): string {
+export function asText(v: CellScalar): string {
   if (v instanceof Date) return v.toISOString().slice(0, 10);
   return String(v);
 }
@@ -410,7 +413,7 @@ function isoDate(y: number, m: number, d: number): string | null {
 /** A real Excel date (exceljs gives a UTC-midnight Date), a date serial number (a date typed
  * into an unformatted cell), or "YYYY-MM-DD" text. Day-first/month-first text is rejected as
  * ambiguous rather than guessed. */
-function asDate(v: CellScalar): string {
+export function asDate(v: CellScalar): string {
   if (v instanceof Date) {
     if (Number.isNaN(v.getTime())) throw new CellError("Not a valid date");
     return v.toISOString().slice(0, 10);
@@ -425,7 +428,7 @@ function asDate(v: CellScalar): string {
   return iso;
 }
 
-function asMoney(v: CellScalar): number {
+export function asMoney(v: CellScalar): number {
   const n =
     typeof v === "number"
       ? v
@@ -451,7 +454,7 @@ function asMonths(v: CellScalar): number {
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-function headerKey(text: string): string {
+export function headerKey(text: string): string {
   return text.replace(/\*/g, "").trim().toLowerCase().replace(/\s+/g, " ");
 }
 
