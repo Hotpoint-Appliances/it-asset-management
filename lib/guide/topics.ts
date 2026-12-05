@@ -336,6 +336,7 @@ export const guideTopics: GuideTopic[] = [
         ],
         notes: [
           "Forms are numbered EIF-000001, EIF-000002 and so on.",
+          "The form lists the asset's accessories by type and quantity, with the serial numbers of any that have one.",
           "**Specifications** and **Payroll no.** come from the asset's **Specifications** and **Staff number**. While those are blank, they come from earlier forms (or the asset's notes).",
           "When the owner acknowledges the form, the asset takes its details wherever it has none of its own: **Staff number** from the payroll number, **Specifications**, **Date assigned** set to the form's date of issue, and, for an owner without a system account, the email the form was sent to. A value already there (from an import, an edit, or an earlier form signed by the same owner) is kept, and a form that's voided before it's signed changes nothing on the asset.",
           "If you change the **Payroll no.**, **Specifications** or (for an owner without a system account) the **Owner's email** so it no longer matches the asset, a note under the field shows the asset's value. Tick **Also update the asset once signed** to replace it when the owner signs; you're asked to confirm before the form is sent. Left unticked, the asset keeps its own value. If someone edits that field on the asset before the form is signed, their edit is kept.",

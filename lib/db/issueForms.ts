@@ -442,9 +442,12 @@ const CONTEXT_SQL = `SELECT a.id, a.asset_tag, a.name, a.model_number, a.serial_
   LEFT JOIN users u ON u.id = a.assigned_user_id
   WHERE a.id = $1 AND a.deleted_at IS NULL`;
 
-/** The asset's attached items grouped by type, as frozen on the form ("Charger × 2"). */
+/** The asset's attached items grouped by type, as frozen on the form ("Charger × 2"), with the
+ * serials of those that have one. */
 const ACCESSORIES_SQL = `SELECT t.name, count(*)::int AS quantity,
-    string_agg(DISTINCT x.notes, '; ') AS notes
+    string_agg(DISTINCT x.notes, '; ') AS notes,
+    coalesce(array_agg(x.serial_number ORDER BY x.tag)
+      FILTER (WHERE x.serial_number IS NOT NULL), '{}') AS "serialNumbers"
   FROM accessories x JOIN accessory_types t ON t.id = x.type_id
   WHERE x.asset_id = $1 AND x.deleted_at IS NULL
   GROUP BY t.id ORDER BY t.sort_order, t.name`;
@@ -652,7 +655,12 @@ function substance(form: {
     form.department,
     form.location,
     form.physicalCondition,
-    form.accessories.map((a) => [a.name, a.quantity, a.notes]),
+    form.accessories.map((a) => [
+      a.name,
+      a.quantity,
+      a.notes,
+      a.serialNumbers ?? [],
+    ]),
   ]);
 }
 

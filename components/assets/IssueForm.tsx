@@ -17,6 +17,7 @@ import {
 } from "@/lib/issueForms/rules";
 import { useUIStore } from "@/store";
 import type { AssetUpdateField, IssueFormPrefill } from "@/types/issueForm";
+import { formatIssueFormAccessories } from "@/lib/issueForms/format";
 
 type Field =
   "make" | "model" | "specifications" | "payroll" | "approver" | "email";
@@ -152,9 +153,7 @@ export function IssueForm({
     );
   }
 
-  const accessories = prefill.accessories.length
-    ? prefill.accessories.map((a) => `${a.name} × ${a.quantity}`).join(", ")
-    : "None";
+  const accessories = formatIssueFormAccessories(prefill.accessories);
   const summary: [string, string][] = [
     ["Date of issue", formatDate(prefill.issueDate)],
     ["Issued to", prefill.issuedToName],
