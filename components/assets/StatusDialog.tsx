@@ -95,7 +95,7 @@ export function StatusDialog({
     statusChanged &&
     !!targetStatus &&
     NOTE_REQUIRED_STATUSES.has(targetStatus.name);
-  // Reporting it lost or stolen: each item is lost with it unless ticked as still in hand.
+  // Reporting it lost or stolen: items stay on the asset unless ticked as still in hand.
   const askInHand = noteRequired && accessories.length > 0;
   const returning = askInHand
     ? accessories.filter((a) => inHand.has(a.id))
@@ -149,10 +149,10 @@ export function StatusDialog({
                   [
                     "Accessories",
                     returning.length === 0
-                      ? `All ${accessories.length} ${missingWord} with the asset`
+                      ? `All ${accessories.length} stay on the asset`
                       : `${returning.map((a) => a.tag).join(", ")} back to stock; ${
                           accessories.length - returning.length
-                        } ${missingWord} with the asset`,
+                        } stay on the asset`,
                   ],
                 ] as [string, string][])
               : []),
@@ -287,9 +287,8 @@ export function StatusDialog({
                   Accessories still in hand
                 </legend>
                 <p className="text-muted-foreground text-xs">
-                  Tick any you still have: they go back to stock. The rest are
-                  marked {missingWord} with the asset, and come back with it if
-                  it&apos;s recovered.
+                  Tick any you still have: they go back to stock. The rest stay
+                  on the asset, {missingWord} with it.
                 </p>
                 <ul className="flex flex-col gap-1 pt-1">
                   {accessories.map((a) => (

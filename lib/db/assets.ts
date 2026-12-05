@@ -14,7 +14,7 @@ import type { RoleName } from "@/lib/auth/session";
 import type { AssetSort } from "@/lib/assetSort";
 import type { AssetAccessoryInput } from "@/types/accessory";
 import {
-  accessoriesFollowAssetStatus,
+  returnAccessoriesInHand,
   syncAssetAccessories,
   type AccessoryChange,
 } from "./assetAccessories";
@@ -634,16 +634,16 @@ async function updateAssetInternal(
 
   await voidIssueFormAfterAssetChange(client, before, after, performedBy);
 
-  // Accessories follow the asset into and out of lost / stolen.
+  // Accessories still in hand when the asset is reported lost or stolen go back to stock.
   let accessoryChanges: AccessoryChange[] | undefined;
-  if (before.statusId !== after.statusId || accessoriesInHand?.length) {
+  if (accessoriesInHand?.length) {
     const names = await client.query<{ id: number; name: string }>(
       `SELECT id, name FROM asset_statuses WHERE id = ANY($1::int[])`,
       [[before.statusId, after.statusId]],
     );
     const nameOf = (statusId: number) =>
       names.rows.find((r) => r.id === statusId)?.name ?? "";
-    const changes = await accessoriesFollowAssetStatus(
+    const changes = await returnAccessoriesInHand(
       client,
       after,
       nameOf(before.statusId),

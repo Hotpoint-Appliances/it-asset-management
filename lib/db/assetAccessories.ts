@@ -464,13 +464,12 @@ export async function setAssetAccessoryItems(
   });
 }
 
-/** Statuses an asset's items share with it while it's missing (rule: "lost with the asset"). */
+/** Asset statuses in which accessories still in hand can be returned to stock. */
 const MISSING_STATUSES = new Set(["lost", "stolen"]);
 
 /** Part of disposeAsset's transaction: the asset's items either go back to stock (detached, in
  * storage) or are disposed of with it (stay attached, status disposed), with audit rows on the
- * asset (for those returned) and on each item. Items lost or stolen with the asset are disposed
- * of with it either way. Returns how many items there were. */
+ * asset (for those returned) and on each item. Returns how many items there were. */
 export async function settleAccessoriesOnDisposal(
   client: PoolClient,
   assetId: string,
@@ -503,12 +502,8 @@ export async function settleAccessoriesOnDisposal(
     `SELECT name, id FROM asset_statuses WHERE name IN ('in_storage', 'disposed')`,
   );
   const statusIdOf = new Map(statuses.rows.map((r) => [r.name, r.id]));
-  // Items lost or stolen with the asset aren't in hand, so they can't go back to stock.
-  const returning =
-    choice === "return"
-      ? items.rows.filter((r) => !MISSING_STATUSES.has(r.status_name))
-      : [];
-  const disposing = items.rows.filter((r) => !returning.includes(r));
+  const returning = choice === "return" ? items.rows : [];
+  const disposing = choice === "dispose" ? items.rows : [];
 
   if (returning.length > 0) {
     const ids = returning.map((r) => r.id);
@@ -553,133 +548,61 @@ export async function settleAccessoriesOnDisposal(
   return items.rows.length;
 }
 
-/** Part of every asset status change (updateAssetInternal's transaction), so items follow the
- * asset whichever screen changed it:
- *  - Into lost or stolen: each item takes that status ("lost with the asset", it stays
- *    attached), except `inHand`, the ones still in hand, which go back to stock. Each id in
- *    `inHand` must be on the asset.
- *  - Out of lost or stolen (recovered, not disposed): items lost with it become active again.
- * Audit rows on each item, and on the asset for the ones returned to stock, which are also
- * returned as changes for the notification emails. */
-export async function accessoriesFollowAssetStatus(
+/** Part of every asset status change (updateAssetInternal's transaction). An asset reported lost
+ * or stolen keeps its accessories, unchanged: they're recorded as missing with it. Only `inHand`,
+ * the ones still in hand, go back to stock (detached, in storage); each must be on the asset, and
+ * they can only be sent with a change into lost or stolen. Audit rows on each item and on the
+ * asset, also returned as changes for the notification emails. */
+export async function returnAccessoriesInHand(
   client: PoolClient,
   asset: { id: string; assetTag: string },
   fromStatus: string,
   toStatus: string,
   performedBy: string,
-  inHand: string[] = [],
+  inHand: string[],
 ): Promise<AccessoryChange[]> {
-  const entering = MISSING_STATUSES.has(toStatus) && toStatus !== fromStatus;
-  const leaving =
-    MISSING_STATUSES.has(fromStatus) &&
-    !MISSING_STATUSES.has(toStatus) &&
-    toStatus !== "disposed";
-  if (!entering && !leaving) {
-    if (inHand.length > 0) {
-      throw new AssetAccessoryError(
-        "Accessories can only be returned to stock when the asset is reported lost or stolen",
-      );
-    }
-    return [];
+  if (inHand.length === 0) return [];
+  if (!MISSING_STATUSES.has(toStatus) || toStatus === fromStatus) {
+    throw new AssetAccessoryError(
+      "Accessories can only be returned to stock when the asset is reported lost or stolen",
+    );
   }
 
-  const items = await client.query<{
-    id: string;
-    tag: string;
-    type_name: string;
-    status_name: string;
-  }>(
-    `SELECT i.id, i.tag, t.name AS type_name, st.name AS status_name
+  const items = await client.query<{ id: string; tag: string; type_name: string }>(
+    `SELECT i.id, i.tag, t.name AS type_name
      FROM accessories i
      JOIN accessory_types t ON t.id = i.type_id
-     JOIN asset_statuses st ON st.id = i.status_id
-     WHERE i.asset_id = $1 AND i.deleted_at IS NULL
+     WHERE i.asset_id = $1 AND i.deleted_at IS NULL AND i.id = ANY($2::uuid[])
      ORDER BY t.sort_order, t.name, i.tag
      FOR UPDATE OF i`,
-    [asset.id],
+    [asset.id, inHand],
   );
-  const statuses = await client.query<{ name: string; id: number }>(
-    `SELECT name, id FROM asset_statuses WHERE name = ANY($1::text[])`,
-    [["active", "in_storage", toStatus]],
-  );
-  const statusIdOf = new Map(statuses.rows.map((r) => [r.name, r.id]));
-  const setStatus = async (
-    rows: { id: string; status_name: string }[],
-    to: string,
-    note: string,
-  ) => {
-    if (rows.length === 0) return;
-    const ids = rows.map((r) => r.id);
-    await client.query(
-      `UPDATE accessories SET status_id = $2 WHERE id = ANY($1::uuid[])`,
-      [ids, statusIdOf.get(to)],
-    );
-    await client.query(
-      `INSERT INTO accessory_audit_log (accessory_id, action_type, field_name, old_value, new_value, note, asset_id, performed_by)
-       SELECT id, 'updated', 'status', old, $3, $4, $5, $6
-       FROM unnest($1::uuid[], $2::text[]) AS x(id, old)`,
-      [
-        ids,
-        rows.map((r) => formatLookupName(r.status_name)),
-        formatLookupName(to),
-        note,
-        asset.id,
-        performedBy,
-      ],
-    );
-  };
-
-  if (leaving) {
-    if (inHand.length > 0) {
-      throw new AssetAccessoryError(
-        "Accessories can only be returned to stock when the asset is reported lost or stolen",
-      );
-    }
-    await setStatus(
-      items.rows.filter((r) => MISSING_STATUSES.has(r.status_name)),
-      "active",
-      `Recovered with ${asset.assetTag}`,
-    );
-    return [];
-  }
-
-  const onAsset = new Set(items.rows.map((r) => r.id));
-  const stray = inHand.find((id) => !onAsset.has(id));
-  if (stray) {
+  if (items.rows.length !== inHand.length) {
     throw new AssetAccessoryError("That accessory isn't on this asset");
   }
-  const kept = new Set(inHand);
-  const returning = items.rows.filter((r) => kept.has(r.id));
-  const missing = items.rows.filter((r) => !kept.has(r.id));
-  const word = toStatus === "stolen" ? "Stolen" : "Lost";
-  await setStatus(missing, toStatus, `${word} with ${asset.assetTag}`);
 
-  const changes: AccessoryChange[] = [];
-  if (returning.length > 0) {
-    const ids = returning.map((r) => r.id);
-    await client.query(
-      `UPDATE accessories SET asset_id = NULL, attached_at = NULL, status_id = $2
-       WHERE id = ANY($1::uuid[])`,
-      [ids, statusIdOf.get("in_storage")],
-    );
-    await client.query(
-      `INSERT INTO accessory_audit_log (accessory_id, action_type, note, asset_id, performed_by)
-       SELECT id, 'detached', $4, $2, $3 FROM unnest($1::uuid[]) AS id`,
-      [
-        ids,
-        asset.id,
-        performedBy,
-        `Still in hand when ${asset.assetTag} was reported ${toStatus}: returned to stock`,
-      ],
-    );
-    for (const r of returning) {
-      await client.query(
-        `INSERT INTO asset_audit_log (asset_id, action_type, field_name, old_value, performed_by)
-         VALUES ($1, 'accessory_removed', 'accessory', $2, $3)`,
-        [asset.id, itemLabel(r), performedBy],
-      );
-      changes.push({ kind: "removed", before: itemLabel(r), after: null });
-    }
-  }
-  return changes;
+  const ids = items.rows.map((r) => r.id);
+  await client.query(
+    `UPDATE accessories SET asset_id = NULL, attached_at = NULL,
+       status_id = (SELECT id FROM asset_statuses WHERE name = 'in_storage')
+     WHERE id = ANY($1::uuid[])`,
+    [ids],
+  );
+  await client.query(
+    `INSERT INTO accessory_audit_log (accessory_id, action_type, note, asset_id, performed_by)
+     SELECT id, 'detached', $4, $2, $3 FROM unnest($1::uuid[]) AS id`,
+    [
+      ids,
+      asset.id,
+      performedBy,
+      `Still in hand when ${asset.assetTag} was reported ${toStatus}: returned to stock`,
+    ],
+  );
+  const labels = items.rows.map(itemLabel);
+  await client.query(
+    `INSERT INTO asset_audit_log (asset_id, action_type, field_name, old_value, performed_by)
+     SELECT $1, 'accessory_removed', 'accessory', label, $3 FROM unnest($2::text[]) AS label`,
+    [asset.id, labels, performedBy],
+  );
+  return labels.map((before) => ({ kind: "removed", before, after: null }));
 }
