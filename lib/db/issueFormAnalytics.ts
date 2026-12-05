@@ -150,16 +150,19 @@ export async function listDisputedIssueForms(
 }
 
 /** Forms per department (as frozen on each form, so a renamed department keeps its history),
- * all time, voided and superseded forms left out: they were never the issue that stood. */
-export async function countIssueFormsByDepartment(
-  limit = 8,
-): Promise<CountByName[]> {
+ * all time, voided and superseded forms left out: they were never the issue that stood. Every
+ * current department is listed, with 0 when it has no forms, plus any old name forms still carry. */
+export async function countIssueFormsByDepartment(): Promise<CountByName[]> {
   const result = await query<{ name: string; count: string }>(
-    `SELECT f.department AS name, count(*) AS count
-     FROM equipment_issue_forms f
-     WHERE f.status NOT IN ('voided', 'superseded')
-     GROUP BY f.department ORDER BY count(*) DESC, f.department LIMIT $1`,
-    [limit],
+    `SELECT COALESCE(c.name, d.name) AS name, COALESCE(c.n, 0) AS count
+     FROM (
+       SELECT f.department AS name, count(*) AS n
+       FROM equipment_issue_forms f
+       WHERE f.status NOT IN ('voided', 'superseded')
+       GROUP BY f.department
+     ) c
+     FULL JOIN departments d ON d.name = c.name
+     ORDER BY 2 DESC, 1`,
   );
   return result.rows.map((r, i) => ({
     id: i,
