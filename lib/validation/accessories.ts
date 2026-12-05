@@ -132,6 +132,34 @@ export function assetAccessoriesFromFormData(
   return validateAssetAccessories(parsed);
 }
 
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** Most items one asset can carry, a sanity bound for the editor's PUT. */
+export const MAX_ASSET_ITEMS = 200;
+
+/** The asset Accessories editor's PUT: the ids of every item that should be on the asset. */
+export function validateAssetAccessoryItems(
+  value: unknown,
+): { success: true; data: string[] } | { success: false; error: string } {
+  if (!Array.isArray(value)) {
+    return { success: false, error: "itemIds must be an array" };
+  }
+  if (value.length > MAX_ASSET_ITEMS) {
+    return {
+      success: false,
+      error: `An asset can carry at most ${MAX_ASSET_ITEMS} accessories`,
+    };
+  }
+  const ids = new Set<string>();
+  for (const id of value) {
+    if (typeof id !== "string" || !UUID.test(id)) {
+      return { success: false, error: "Invalid accessory id" };
+    }
+    ids.add(id.toLowerCase());
+  }
+  return { success: true, data: [...ids] };
+}
+
 /** Most items one Receive stock creates: one delivery, not a migration (that's the import). */
 export const MAX_RECEIVE_QUANTITY = 200;
 

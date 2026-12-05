@@ -61,7 +61,7 @@ import type { Department } from "@/types/department";
 import type { Vendor } from "@/types/vendor";
 import type { AssetCondition } from "@/types/assetCondition";
 import type { AssetStatus } from "@/types/assetStatus";
-import type { AccessoryType, AssetAccessory } from "@/types/accessory";
+import type { AttachedAccessory } from "@/types/accessory";
 import type { IssueForm } from "@/types/issueForm";
 import { withBasePath } from "@/lib/basePath";
 
@@ -78,7 +78,6 @@ export function AssetDetail({
   asset,
   attachments,
   accessories,
-  accessoryCatalog,
   auditLog,
   maintenance,
   disposal,
@@ -94,9 +93,7 @@ export function AssetDetail({
 }: {
   asset: AssetWithRelations;
   attachments: AssetAttachment[];
-  accessories: AssetAccessory[];
-  /** Active catalog entries for the Accessories tab's picker. */
-  accessoryCatalog: AccessoryType[];
+  accessories: AttachedAccessory[];
   auditLog: AssetAuditLogEntry[];
   maintenance: AssetMaintenance[];
   /** Present only for a disposed asset. */
@@ -322,8 +319,7 @@ export function AssetDetail({
           <AccessoriesTab
             assetId={asset.id}
             statusName={asset.statusName}
-            accessories={accessories}
-            catalog={accessoryCatalog}
+            items={accessories}
             canManage={canManage}
           />
         </TabsContent>

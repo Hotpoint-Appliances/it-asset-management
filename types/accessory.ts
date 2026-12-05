@@ -40,6 +40,20 @@ export interface AssetAccessoryInput {
   notes: string | null;
 }
 
+/** One item on an asset's Accessories tab, or one the asset's editor can add from stock. */
+export interface AttachedAccessory {
+  id: string;
+  tag: string;
+  typeId: number;
+  typeName: string;
+  /** False once the type is retired: an attached item stays, but no more can be added. */
+  typeActive: boolean;
+  serialNumber: string | null;
+  statusName: string;
+  conditionName: string;
+  notes: string | null;
+}
+
 /** One physical accessory (an `accessories` row, migration 014), managed under /accessories. */
 export interface AccessoryItem {
   id: string;

@@ -72,6 +72,8 @@ proxy.ts                        # Next.js 16 renamed middleware.ts to proxy.ts â
                                 # (list) and (detail) scope their skeletons like (overview): a
                                 # dynamic route is prefetched down to its *first* loading.tsx, so
                                 # one at assets/ or [id]/ would flash on every child route
+                                # [id]/accessories/edit (pick items from stock),
+                                # [id]/issue-forms/new and [id]/issue-forms/[formId]
   /403/page.tsx                 # target of lib/auth/session.ts's requireRole() (Phase 2)
   /(dashboard)/error.tsx, /error.tsx, /global-error.tsx   # error boundaries, all rendering
                                 # components/shared/ErrorFallback.tsx; Next 16.3 passes retry()
@@ -101,7 +103,8 @@ proxy.ts                        # Next.js 16 renamed middleware.ts to proxy.ts â
   /api/accessories/route.ts       # POST = Receive stock (admin + asset_manager): N items of one type
   /api/accessories/[id]/route.ts  # PATCH edit an item (admin + asset_manager), DELETE soft-delete
                                 # an unattached item (admin)
-  /api/assets/[id]/accessories/route.ts   # GET, PUT (replace the whole list; admin + asset_manager).
+  /api/assets/[id]/accessories/route.ts   # GET (by type), PUT { itemIds } (exactly these items on
+                                # the asset: new ones from stock, the rest back to it; admin + asset_manager).
                                 # Asset POST/PATCH also accept an `accessories` JSON form field
   /api/reports/{asset-register,audit-trail,disposal-register,depreciation}/route.ts
                                 # GET, exceljs workbook as Content-Disposition: attachment.

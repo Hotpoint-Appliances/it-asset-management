@@ -3,10 +3,10 @@ import { getApiSession, requireApiRole } from "@/lib/auth/api";
 import { getAssetById } from "@/lib/db/assets";
 import {
   listAssetAccessories,
-  replaceAssetAccessories,
+  setAssetAccessoryItems,
   AssetAccessoryError,
 } from "@/lib/db/assetAccessories";
-import { validateAssetAccessories } from "@/lib/validation/accessories";
+import { validateAssetAccessoryItems } from "@/lib/validation/accessories";
 import { scheduleAssetEventNotifications } from "@/lib/notifications/triggers";
 
 export async function GET(
@@ -25,8 +25,9 @@ export async function GET(
   return NextResponse.json({ accessories: await listAssetAccessories(id) });
 }
 
-/** Replaces the asset's whole accessory list (the detail tab's "Edit accessories" dialog). The
- * status lock and audit rows are handled in syncAssetAccessories, shared with the asset form. */
+/** Sets exactly which items are on the asset (the /assets/[id]/accessories/edit page): body
+ * `{ itemIds }`. New ones come from stock, left-out ones go back to it; see
+ * setAssetAccessoryItems for the status lock and audit rows. */
 export async function PUT(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> },
@@ -43,27 +44,27 @@ export async function PUT(
   }
 
   const body = await request.json().catch(() => null);
-  const validated = validateAssetAccessories(body?.accessories);
+  const validated = validateAssetAccessoryItems(body?.itemIds);
   if (!validated.success) {
     return NextResponse.json({ error: validated.error }, { status: 400 });
   }
 
   try {
-    const result = await replaceAssetAccessories(
+    const changes = await setAssetAccessoryItems(
       id,
       validated.data,
       session.userId,
     );
-    if (!result) {
+    if (!changes) {
       return NextResponse.json({ error: "Asset not found" }, { status: 404 });
     }
     // The accessory sync doesn't touch the asset's own fields, so the pre-save read stands in
     // for both sides of the change.
     scheduleAssetEventNotifications(
-      { before: asset, after: asset, accessoryChanges: result.changes },
+      { before: asset, after: asset, accessoryChanges: changes },
       session.userId,
     );
-    return NextResponse.json({ accessories: result.accessories });
+    return NextResponse.json({ changes: changes.length });
   } catch (err) {
     if (err instanceof AssetAccessoryError) {
       return NextResponse.json({ error: err.message }, { status: 400 });
