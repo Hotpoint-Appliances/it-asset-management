@@ -6,6 +6,7 @@ import {
   HourglassIcon,
   PackageIcon,
   PlugIcon,
+  QuestionIcon,
   ShieldWarningIcon,
   TimerIcon,
   WarningCircleIcon,
@@ -205,6 +206,35 @@ export function AccessoriesDashboardSkeleton() {
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
         <TrendSkeleton title="Received vs added to assets" />
         <BarBreakdownSkeleton title="Items by condition" />
+      </div>
+    </div>
+  );
+}
+
+/** Mirrors app/(dashboard)/dashboard/specifications/page.tsx: the Category filter, three tiles,
+ * then one bar card per specification list. */
+export function SpecificationsDashboardSkeleton() {
+  return (
+    <div className="flex flex-col gap-6">
+      <div className="flex flex-col gap-4">
+        <DashboardHeaderSkeleton />
+        <Skeleton className="h-8 w-[6.75rem] rounded-md" />
+      </div>
+
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+        <StatTileSkeleton label="Assets" icon={PackageIcon} />
+        <StatTileSkeleton
+          label="Specifications recorded"
+          icon={CheckCircleIcon}
+        />
+        <StatTileSkeleton label="None recorded" icon={QuestionIcon} />
+      </div>
+
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+        <BarBreakdownSkeleton title="RAM" />
+        <BarBreakdownSkeleton title="Storage" />
+        <BarBreakdownSkeleton title="Processor" />
+        <BarBreakdownSkeleton title="Operating system" />
       </div>
     </div>
   );

@@ -24,10 +24,17 @@ export function BarBreakdown({
   title,
   items,
   emptyText = "No assets yet.",
+  caption,
+  capitalize = true,
 }: {
   title: string;
   items: BarItem[];
   emptyText?: string;
+  /** A line under the title. */
+  caption?: string;
+  /** Title-cases names (lookup names like in_repair). Off for names shown as written, such as
+   * specification options ("Intel Core i5"). */
+  capitalize?: boolean;
 }) {
   const max = Math.max(1, ...items.map((i) => i.count));
   const empty = items.every((i) => i.count === 0);
@@ -39,6 +46,7 @@ export function BarBreakdown({
     <Card className="flex flex-col">
       <CardHeader className="pb-3">
         <CardTitle className="text-base">{title}</CardTitle>
+        {caption && <p className="text-muted-foreground text-xs">{caption}</p>}
       </CardHeader>
       <CardContent
         className="relative flex-1 pt-0 lg:min-h-[calc(var(--rows)*2.125rem+0.875rem)]"
@@ -54,8 +62,8 @@ export function BarBreakdown({
             {items.map((item) => {
               const row = (
                 <div className="grid h-6 grid-cols-[minmax(0,9rem)_1fr_2.5rem] items-center gap-3 text-sm">
-                  <span className="truncate capitalize">
-                    {item.name.replace(/_/g, " ")}
+                  <span className={cn("truncate", capitalize && "capitalize")}>
+                    {capitalize ? item.name.replace(/_/g, " ") : item.name}
                   </span>
                   <div className="bg-muted h-2.5 overflow-clip rounded-full">
                     <div

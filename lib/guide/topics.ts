@@ -553,11 +553,22 @@ export const guideTopics: GuideTopic[] = [
         ],
       },
       {
+        id: "specifications-dashboard",
+        title: "Specifications on the dashboard",
+        intro:
+          "The **Specifications** tab, next to **Assets**, shows what the fleet is made of. Disposed assets are left out, and viewers see their own department only.",
+        notes: [
+          "**Assets**, **Specifications recorded** (at least one of RAM, storage, processor or operating system) and **None recorded**.",
+          "One card each for **RAM**, **Storage**, **Processor** and **Operating system**, listing the options in use and **Not recorded**. Click a bar or tile to open those assets.",
+          "Use **Category** to narrow it, for example to laptops, so phones don't count towards **Not recorded** under **Processor**.",
+        ],
+      },
+      {
         id: "issue-forms-dashboard",
         title: "Issue forms on the dashboard",
         who: MANAGERS,
         intro:
-          "Admins and asset managers see three tabs under the dashboard heading: **Assets**, **Issue forms** and **Accessories**. The **Issue forms** tab shows:",
+          "Admins and asset managers also see **Issue forms** and **Accessories** tabs under the dashboard heading. The **Issue forms** tab shows:",
         notes: [
           "**Awaiting signature**, **Disputed** and **Expired links**: click one to open those forms in the issue forms register. **Awaiting signature** also counts forms whose email failed.",
           "**Signed this month**, with last month's count beside it.",

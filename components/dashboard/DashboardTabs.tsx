@@ -10,6 +10,7 @@ import { cn } from "@/lib/utils";
  * linked to; `roles` mirrors each page's own requireRole, hiding a tab is convenience only. */
 const TABS: { label: string; href: string; roles?: RoleName[] }[] = [
   { label: "Assets", href: "/" },
+  { label: "Specifications", href: "/dashboard/specifications" },
   {
     label: "Issue forms",
     href: "/dashboard/issue-forms",
@@ -23,7 +24,7 @@ const TABS: { label: string; href: string; roles?: RoleName[] }[] = [
 ];
 
 /** Link tabs under the dashboard header, styled like components/ui/Tabs. Renders nothing when the
- * role can see only one view (viewers), so they get the plain asset dashboard. Reads the role from
+ * role can see only one view. Reads the role from
  * the session context, so the loading skeletons can render the real bar and nothing shifts. */
 export function DashboardTabs() {
   const pathname = usePathname();

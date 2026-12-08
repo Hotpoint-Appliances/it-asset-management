@@ -1,3 +1,5 @@
+import type { SpecKind } from "@/lib/specifications";
+
 export interface CountByName {
   id: number;
   name: string;
@@ -120,4 +122,14 @@ export interface DisputedIssueFormItem {
   issuedToName: string;
   disputeReason: string | null;
   disputedAt: string;
+}
+
+/** The Specifications dashboard tab: live (not disposed) assets in scope, by option per kind. */
+export interface SpecificationBreakdown {
+  /** Assets counted (after the category filter). */
+  total: number;
+  /** Assets with at least one of the four recorded. */
+  anyRecorded: number;
+  /** Options in use, in each list's sort order, plus how many assets have none for the kind. */
+  kinds: Record<SpecKind, { options: CountByName[]; notRecorded: number }>;
 }
