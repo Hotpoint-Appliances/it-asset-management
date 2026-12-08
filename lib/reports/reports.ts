@@ -1,3 +1,4 @@
+import { auditFieldName } from "@/lib/auditFieldName";
 import type { AssetRequester } from "@/lib/db/assets";
 import {
   listAssetRegister,
@@ -157,7 +158,7 @@ export async function buildAuditTrailWorkbook(
       ...r,
       performedAt: dateTimeCell(r.performedAt),
       actionType: lookupCell(r.actionType),
-      fieldName: r.fieldName?.replace(/_id$/, "").replace(/_/g, " ") ?? null,
+      fieldName: r.fieldName ? auditFieldName(r.fieldName) : null,
       // status names in old/new values read like the UI ("in repair")
       oldValue:
         r.fieldName === "status_id" ? lookupCell(r.oldValue) : r.oldValue,

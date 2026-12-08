@@ -9,6 +9,7 @@ import { usePagination } from "@/lib/hooks/usePagination";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { formatLookupName } from "@/lib/badgeVariants";
 import { formatDateTime } from "@/lib/format";
+import { auditFieldName } from "@/lib/auditFieldName";
 import type { AssetAuditLogEntry } from "@/types/auditLog";
 import type { Location } from "@/types/location";
 import type { Department } from "@/types/department";
@@ -74,6 +75,8 @@ function formatValue(
 ): string {
   if (value == null) return "N/A";
   if (label) return label;
+  // Resolved in SQL (lib/db/auditLog.ts); no label means the option was deleted since.
+  if (fieldName?.endsWith("_option_id")) return "deleted option";
   const lookupKey = fieldName ? LOOKUP_BY_FIELD[fieldName] : undefined;
   if (lookupKey) {
     const id = Number(value);
@@ -94,7 +97,7 @@ function describe(entry: AssetAuditLogEntry, lookups: AuditLookups): string {
     return `${label}: ${entry.newValue ?? entry.oldValue}`;
   }
   if (entry.fieldName === "issue_form") return `${label}: ${entry.newValue}`;
-  const field = entry.fieldName.replace(/_id$/, "").replace(/_/g, " ");
+  const field = auditFieldName(entry.fieldName);
   const oldValue = formatValue(
     entry.fieldName,
     entry.oldValue,

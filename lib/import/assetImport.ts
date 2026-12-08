@@ -820,6 +820,11 @@ export async function parseImportFile(
       ownerEmail: assignedUser ? null : ownerEmail,
       staffNumber,
       dateAssigned,
+      // The template's four specification columns arrive with the import rework (phase 6).
+      ramOptionId: null,
+      storageOptionId: null,
+      processorOptionId: null,
+      osOptionId: null,
       specifications,
       conditionId: condition.id,
       statusId: status.id,

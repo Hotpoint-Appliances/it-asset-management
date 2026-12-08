@@ -533,9 +533,18 @@ function OverviewGrid({ asset }: { asset: AssetWithRelations }) {
     ["Created", formatDateTime(asset.createdAt)],
     ["Last updated", formatDateTime(asset.updatedAt)],
   ];
+  // Shown only once something is recorded, so a phone or monitor doesn't list four N/As.
+  const specs: [string, string | null][] = [
+    ["RAM", asset.ramName],
+    ["Storage", asset.storageName],
+    ["Processor", asset.processorName],
+    ["Operating system", asset.osName],
+  ];
+  if (specs.some(([, value]) => value))
+    for (const [label, value] of specs) rows.push([label, value ?? "N/A"]);
   if (asset.specifications)
     rows.push([
-      "Specifications",
+      "Other details",
       <span key="specs" className="whitespace-pre-line">
         {asset.specifications}
       </span>,

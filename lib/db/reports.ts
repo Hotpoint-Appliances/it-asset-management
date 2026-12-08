@@ -149,6 +149,10 @@ const AUDIT_LOOKUPS: Record<string, { table: string; column: string }> = {
   status_id: { table: "asset_statuses", column: "name" },
   vendor_id: { table: "vendors", column: "name" },
   assigned_user_id: { table: "users", column: "full_name" },
+  ram_option_id: { table: "specification_options", column: "name" },
+  storage_option_id: { table: "specification_options", column: "name" },
+  processor_option_id: { table: "specification_options", column: "name" },
+  os_option_id: { table: "specification_options", column: "name" },
 };
 
 /** Resolves `l.<col>` to a display name for id-backed fields (comparing id::text so a stale or

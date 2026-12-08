@@ -173,7 +173,8 @@ export const guideTopics: GuideTopic[] = [
         steps: [
           "Go to **Assets** and select **New asset** (or use quick actions).",
           "Fill in the asset tag, name, category, location, department, condition and status. Procurement details (**Vendor**, **Invoice number**, purchase date and cost, warranty expiry), depreciation and owner details are optional but feed the reports and alerts.",
-          "Optionally record **Specifications** (under Basic information) and, under Assignment, the owner's **Staff number** and the **Date assigned**. Specifications and Staff number prefill the asset's issue forms.",
+          "Optionally pick the asset's **RAM**, **Storage**, **Processor** and **Operating system** under **Specifications** (each list is managed in **Settings → Specifications**), and add anything they don't cover, such as the Office version or screen size, under **Other details**. Leave a list on **Not recorded** when it doesn't apply.",
+          "Under Assignment, optionally record the owner's **Staff number** and the **Date assigned**. The specifications and Staff number prefill the asset's issue forms.",
           "Optionally add an image and accessories, then save.",
         ],
         notes: [

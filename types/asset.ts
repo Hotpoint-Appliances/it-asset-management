@@ -18,6 +18,12 @@ export interface Asset {
   staffNumber: string | null;
   /** "YYYY-MM-DD" */
   dateAssigned: string | null;
+  /** Settings → Specifications option ids (migration 016); each optional. */
+  ramOptionId: number | null;
+  storageOptionId: number | null;
+  processorOptionId: number | null;
+  osOptionId: number | null;
+  /** "Other details": whatever the four option lists don't cover. */
   specifications: string | null;
   conditionId: number;
   statusId: number;
@@ -46,6 +52,10 @@ export interface AssetWithRelations extends Asset {
   vendorName: string | null;
   assignedUserName: string | null;
   createdByName: string;
+  ramName: string | null;
+  storageName: string | null;
+  processorName: string | null;
+  osName: string | null;
 }
 
 /** Slim row shape for the asset list table — avoids shipping every column to the client.
@@ -89,6 +99,12 @@ export interface AssetInput {
   staffNumber: string | null;
   /** "YYYY-MM-DD" */
   dateAssigned: string | null;
+  /** Settings → Specifications option ids (migration 016); each optional. */
+  ramOptionId: number | null;
+  storageOptionId: number | null;
+  processorOptionId: number | null;
+  osOptionId: number | null;
+  /** "Other details": whatever the four option lists don't cover. */
   specifications: string | null;
   conditionId: number;
   statusId: number;

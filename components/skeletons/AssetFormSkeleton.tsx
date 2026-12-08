@@ -15,8 +15,15 @@ export function AssetFormSkeleton() {
         <Field label="Category" required />
         <Field label="Model number" />
         <Field label="Serial number" />
-        <Field label="Specifications" className="sm:col-span-2">
-          <Skeleton className="h-[4.75rem] w-full" />
+      </Section>
+
+      <Section title="Specifications" card>
+        <Field label="RAM" />
+        <Field label="Storage" />
+        <Field label="Processor" />
+        <Field label="Operating system" />
+        <Field label="Other details" className="sm:col-span-2">
+          <Skeleton className="h-[3.5833rem] w-full" />
         </Field>
       </Section>
 
@@ -78,11 +85,26 @@ export function AssetFormSkeleton() {
   );
 }
 
-function Section({ title, children }: { title: string; children: ReactNode }) {
+function Section({
+  title,
+  card,
+  children,
+}: {
+  title: string;
+  card?: boolean;
+  children: ReactNode;
+}) {
   return (
     <div className="border-border flex flex-col gap-4 border-b pb-6 last:border-b-0 last:pb-0">
       <h2 className="text-sm font-semibold tracking-wide uppercase">{title}</h2>
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">{children}</div>
+      <div
+        className={cn(
+          "grid grid-cols-1 gap-4 sm:grid-cols-2",
+          card && "border-border bg-muted/30 rounded-xl border p-4 sm:p-5",
+        )}
+      >
+        {children}
+      </div>
     </div>
   );
 }

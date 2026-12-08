@@ -5,6 +5,7 @@ import {
   createAsset,
   setAssetImagePath,
   assetConflictMessage,
+  InvalidSpecificationOptionError,
 } from "@/lib/db/assets";
 import {
   validateAssetInput,
@@ -103,7 +104,10 @@ export async function POST(request: NextRequest) {
       accessories?.data,
     ));
   } catch (err) {
-    if (err instanceof AssetAccessoryError) {
+    if (
+      err instanceof AssetAccessoryError ||
+      err instanceof InvalidSpecificationOptionError
+    ) {
       return NextResponse.json({ error: err.message }, { status: 400 });
     }
     if (isUniqueViolation(err)) {
