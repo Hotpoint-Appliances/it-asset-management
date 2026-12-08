@@ -7,6 +7,7 @@ import {
 import { Skeleton } from "@/components/ui/Skeleton";
 import { settingsSections } from "@/components/layout/settings-sections";
 import { cn } from "@/lib/utils";
+import { SPEC_KINDS, SPEC_KIND_LABEL } from "@/lib/specifications";
 import { TableSkeleton, type SkeletonColumn } from "./TableSkeleton";
 
 // Settings pages render inside app/(dashboard)/settings/layout.tsx, whose title and tab strip
@@ -94,6 +95,41 @@ export function SettingsTreeSkeleton() {
               ))}
             </div>
           </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/** Settings → Specifications: the intro line, then one card per option list. */
+export function SpecificationsSkeleton() {
+  return (
+    <div className="flex flex-col gap-4">
+      <Skeleton className="h-5 w-full max-w-lg" />
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+        {SPEC_KINDS.map((kind) => (
+          <Card key={kind}>
+            <CardHeader className="flex-row items-start justify-between gap-3 space-y-0 pb-3">
+              <div className="flex flex-col gap-1.5">
+                <CardTitle className="text-base">
+                  {SPEC_KIND_LABEL[kind]}
+                </CardTitle>
+                <Skeleton className="h-4 w-20" />
+              </div>
+              <Skeleton className="h-9 w-16" />
+            </CardHeader>
+            <div className="border-border divide-border divide-y border-t">
+              {[0, 1, 2, 3].map((i) => (
+                <div key={i} className="flex min-h-12 items-center gap-3 px-6">
+                  <Skeleton
+                    className={cn("h-4", ["w-24", "w-16", "w-28", "w-20"][i])}
+                  />
+                  <Skeleton className="ml-auto h-3 w-14" />
+                  <Skeleton className="h-8 w-16" />
+                </div>
+              ))}
+            </div>
+          </Card>
         ))}
       </div>
     </div>
