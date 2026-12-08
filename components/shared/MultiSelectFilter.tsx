@@ -22,6 +22,9 @@ import {
 export interface MultiSelectOption {
   value: string;
   label: string;
+  /** Options sharing a group are listed together under its heading (keep them adjacent).
+   * Searching matches the group name too, so "RAM" finds every RAM option. */
+  group?: string;
 }
 
 export function MultiSelectFilter({
@@ -43,7 +46,11 @@ export function MultiSelectFilter({
   const pendingSearchFocus = React.useRef(false);
   const searchable = options.length >= LIST_SEARCH_THRESHOLD;
   const visible = searchable
-    ? options.filter((o) => matchesQuery(o.label, query))
+    ? options.filter(
+        (o) =>
+          matchesQuery(o.label, query) ||
+          (o.group != null && matchesQuery(o.group, query)),
+      )
     : options;
 
   function toggle(value: string) {
@@ -137,15 +144,28 @@ export function MultiSelectFilter({
               No matches
             </p>
           )}
-          {visible.map((option) => (
-            <DropdownMenuCheckboxItem
-              key={option.value}
-              checked={selected.includes(option.value)}
-              onCheckedChange={() => toggle(option.value)}
-              onSelect={(e) => e.preventDefault()}
-            >
-              {option.label}
-            </DropdownMenuCheckboxItem>
+          {visible.map((option, i) => (
+            <React.Fragment key={option.value}>
+              {option.group != null &&
+                option.group !== visible[i - 1]?.group && (
+                  <div
+                    role="presentation"
+                    className="text-muted-foreground px-2 pt-2 pb-1 text-xs font-medium first:pt-1"
+                  >
+                    {option.group}
+                  </div>
+                )}
+              <DropdownMenuCheckboxItem
+                checked={selected.includes(option.value)}
+                onCheckedChange={() => toggle(option.value)}
+                onSelect={(e) => e.preventDefault()}
+                aria-label={
+                  option.group ? `${option.group}: ${option.label}` : undefined
+                }
+              >
+                {option.label}
+              </DropdownMenuCheckboxItem>
+            </React.Fragment>
           ))}
         </div>
       </DropdownMenuContent>

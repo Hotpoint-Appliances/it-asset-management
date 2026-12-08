@@ -1,4 +1,5 @@
 import type { AssetSort } from "@/lib/assetSort";
+import type { SpecFilters } from "@/lib/specifications";
 
 export type DepreciationMethod = "straight_line";
 
@@ -125,6 +126,8 @@ export interface AssetFilters {
   departmentIds: number[];
   locationIds: number[];
   conditionIds: number[];
+  /** RAM / storage / processor / OS options (or "Not recorded"); omitted means no such filter. */
+  specifications?: SpecFilters;
   search: string | null;
   /** Column sort (lib/assetSort.ts); null/omitted keeps the caller's default order. */
   sort?: AssetSort | null;

@@ -22,6 +22,7 @@ import { findExistingSerialNumbers } from "./assetImport";
 import { voidIssueFormAfterAssetChange, voidOpenIssueForm } from "./issueForms";
 import {
   SPEC_KINDS,
+  SPEC_KIND_COLUMN,
   SPEC_KIND_LABEL,
   type SpecKind,
 } from "@/lib/specifications";
@@ -251,7 +252,7 @@ export function buildAssetFilterClause(
     requester.roleName === "viewer",
     requester.departmentId,
   ];
-  const where = `
+  let where = `
     a.deleted_at IS NULL
     AND ($1::int[] IS NULL OR a.status_id = ANY($1))
     AND ($2::int[] IS NULL OR a.category_id = ANY($2))
@@ -267,9 +268,26 @@ export function buildAssetFilterClause(
       OR au.full_name ILIKE '%' || $6 || '%'
       OR au.email ILIKE '%' || $6 || '%'
       OR a.owner_name ILIKE '%' || $6 || '%'
-      OR a.owner_email ILIKE '%' || $6 || '%')
+      OR a.owner_email ILIKE '%' || $6 || '%'
+      OR a.specifications ILIKE '%' || $6 || '%'
+      OR spec_ram.name ILIKE '%' || $6 || '%'
+      OR spec_storage.name ILIKE '%' || $6 || '%'
+      OR spec_processor.name ILIKE '%' || $6 || '%'
+      OR spec_os.name ILIKE '%' || $6 || '%')
     AND ($7::boolean IS FALSE OR a.department_id = $8)
   `;
+  // Each specification kind: any of the chosen options, or (for "Not recorded") none chosen.
+  // The column comes from the fixed SPEC_KIND_COLUMN map, never from the request.
+  for (const kind of SPEC_KINDS) {
+    const spec = filters.specifications?.[kind];
+    if (!spec || (!spec.optionIds.length && !spec.notRecorded)) continue;
+    const column = `a.${SPEC_KIND_COLUMN[kind]}`;
+    params.push(spec.optionIds);
+    const ids = `$${params.length}::int[]`;
+    where += spec.notRecorded
+      ? ` AND (${column} = ANY(${ids}) OR ${column} IS NULL)`
+      : ` AND ${column} = ANY(${ids})`;
+  }
   return { where, params };
 }
 
@@ -323,7 +341,7 @@ export async function listAssets(
        ${RELATIONS_JOIN}
        WHERE ${where}
        ORDER BY ${orderBy}
-       LIMIT $9 OFFSET $10`,
+       LIMIT $${params.length + 1} OFFSET $${params.length + 2}`,
       [...params, filters.limit, filters.offset],
     ),
     query<{ count: string }>(

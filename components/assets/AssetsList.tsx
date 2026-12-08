@@ -28,6 +28,13 @@ import { DownloadButton } from "@/components/shared/DownloadButton";
 import { RefreshButton } from "@/components/shared/RefreshButton";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { MultiSelectFilter } from "@/components/shared/MultiSelectFilter";
+import {
+  SPEC_FILTER_PARAM,
+  SPEC_KINDS,
+  SPEC_KIND_LABEL,
+  SPEC_NOT_RECORDED,
+} from "@/lib/specifications";
+import type { SpecificationOption } from "@/types/specificationOption";
 import { SortableHead } from "@/components/shared/SortableHead";
 import { AssetColumnsMenu } from "./AssetColumnsMenu";
 import { AssetRowActions } from "./AssetRowActions";
@@ -61,7 +68,10 @@ interface AssetsListProps {
   departments: Department[];
   conditions: AssetCondition[];
   statuses: AssetStatus[];
+  specificationOptions: SpecificationOption[];
 }
+
+const SPEC_PARAMS = SPEC_KINDS.map((kind) => SPEC_FILTER_PARAM[kind]);
 
 const FILTER_KEYS = [
   "statusId",
@@ -69,6 +79,7 @@ const FILTER_KEYS = [
   "departmentId",
   "locationId",
   "conditionId",
+  ...SPEC_PARAMS,
 ] as const;
 
 export function AssetsList({
@@ -83,6 +94,7 @@ export function AssetsList({
   departments,
   conditions,
   statuses,
+  specificationOptions,
 }: AssetsListProps) {
   const router = useRouteLoadingRouter();
   const pathname = usePathname();
@@ -117,6 +129,32 @@ export function AssetsList({
     const params = new URLSearchParams(searchParams.toString());
     params.delete(key);
     values.forEach((v) => params.append(key, v));
+    pushParams(params);
+  }
+
+  /** The Specifications filter is one menu over four params: its values are `param:value`
+   * (e.g. `ramId:7`, `osId:none`), split back out here. */
+  const specSelected = SPEC_PARAMS.flatMap((param) =>
+    currentValues(param).map((v) => `${param}:${v}`),
+  );
+  const specFilterOptions = SPEC_KINDS.flatMap((kind) => {
+    const param = SPEC_FILTER_PARAM[kind];
+    const group = SPEC_KIND_LABEL[kind];
+    return [
+      ...specificationOptions
+        .filter((o) => o.kind === kind)
+        .map((o) => ({ value: `${param}:${o.id}`, label: o.name, group })),
+      { value: `${param}:${SPEC_NOT_RECORDED}`, label: "Not recorded", group },
+    ];
+  });
+
+  function setSpecs(values: string[]) {
+    const params = new URLSearchParams(searchParams.toString());
+    SPEC_PARAMS.forEach((param) => params.delete(param));
+    for (const value of values) {
+      const [param, id] = value.split(":");
+      params.append(param, id);
+    }
     pushParams(params);
   }
 
@@ -242,7 +280,7 @@ export function AssetsList({
             <Input
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search by tag, name, serial, invoice, owner, email or staff no.…"
+              placeholder="Search by tag, name, serial, invoice, owner, email, staff no. or specs…"
               className="pl-9"
             />
           </div>
@@ -296,6 +334,12 @@ export function AssetsList({
             }))}
             selected={currentValues("conditionId")}
             onChange={(v) => setMulti("conditionId", v)}
+          />
+          <MultiSelectFilter
+            label="Specifications"
+            options={specFilterOptions}
+            selected={specSelected}
+            onChange={setSpecs}
           />
           {hasFilters && (
             <Button

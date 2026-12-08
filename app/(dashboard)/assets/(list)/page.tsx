@@ -11,6 +11,8 @@ import { AssetsList } from "@/components/assets/AssetsList";
 import type { AssetFilters } from "@/types/asset";
 import { parseAssetSort } from "@/lib/assetSort";
 import { parseAssetPageSize } from "@/lib/assetPageSize";
+import { listSpecificationOptions } from "@/lib/db/specificationOptions";
+import { parseSpecFilters } from "@/lib/specifications";
 
 function toArray(value: string | string[] | undefined): string[] {
   if (value === undefined) return [];
@@ -51,6 +53,7 @@ export default async function AssetsPage({
     departmentIds: toIds(params.departmentId),
     locationIds: toIds(params.locationId),
     conditionIds: toIds(params.conditionId),
+    specifications: parseSpecFilters((key) => toArray(params[key])),
     search:
       typeof params.search === "string" && params.search ? params.search : null,
     sort,
@@ -65,6 +68,7 @@ export default async function AssetsPage({
     departments,
     conditions,
     statuses,
+    specificationOptions,
   ] = await Promise.all([
     listAssets(filters, session),
     listCategories(),
@@ -72,6 +76,7 @@ export default async function AssetsPage({
     listDepartments(500, 0),
     listAssetConditions(),
     listAssetStatuses(),
+    listSpecificationOptions(),
   ]);
 
   // A page past the end (a stale link, or a bookmark after assets were removed) would otherwise
@@ -102,6 +107,7 @@ export default async function AssetsPage({
       departments={departments.items}
       conditions={conditions}
       statuses={statuses}
+      specificationOptions={specificationOptions}
     />
   );
 }

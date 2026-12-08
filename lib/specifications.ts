@@ -33,3 +33,38 @@ export const SPEC_KIND_EXAMPLE: Record<SpecKind, string> = {
 };
 
 export const SPEC_OPTION_NAME_MAX_LENGTH = 100;
+
+/** The assets list / register export query param for each kind. A value is an option id, or
+ * SPEC_NOT_RECORDED for assets with nothing chosen for that kind. */
+export const SPEC_FILTER_PARAM = {
+  ram: "ramId",
+  storage: "storageId",
+  processor: "processorId",
+  os: "osId",
+} as const satisfies Record<SpecKind, string>;
+
+export const SPEC_NOT_RECORDED = "none";
+
+/** One kind's filter: assets with any of these options, or (notRecorded) with none chosen. */
+export interface SpecFilter {
+  optionIds: number[];
+  notRecorded: boolean;
+}
+
+export type SpecFilters = Record<SpecKind, SpecFilter>;
+
+/** Reads the four specification filters from query params given as repeated values or comma
+ * lists (`getAll` is URLSearchParams.getAll, or the page's searchParams equivalent). */
+export function parseSpecFilters(
+  getAll: (key: string) => string[],
+): SpecFilters {
+  const filters = {} as SpecFilters;
+  for (const kind of SPEC_KINDS) {
+    const values = getAll(SPEC_FILTER_PARAM[kind]).flatMap((v) => v.split(","));
+    filters[kind] = {
+      optionIds: values.map(Number).filter((n) => Number.isInteger(n) && n > 0),
+      notRecorded: values.includes(SPEC_NOT_RECORDED),
+    };
+  }
+  return filters;
+}

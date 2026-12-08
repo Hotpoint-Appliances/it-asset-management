@@ -124,7 +124,7 @@ export const guideTopics: GuideTopic[] = [
         title: "The asset list",
         steps: [
           "Open **Assets** from the sidebar.",
-          "Search by tag, name, serial number, **Invoice number**, owner, owner email or **Staff number**, or narrow the list with the status, category, department, location and condition filters.",
+          "Search by tag, name, serial number, **Invoice number**, owner, owner email, **Staff number** or specifications (such as \"i7\" or \"Office 2019\"), or narrow the list with the status, category, department, location, condition and **Specifications** filters.",
           "Select a column heading to sort by it. Select it again to reverse the order, and a third time to go back to the default.",
           "Use the columns menu to choose which columns show, and **Export** to download the filtered list to Excel.",
           "Select any row to open that asset.",
@@ -132,6 +132,7 @@ export const guideTopics: GuideTopic[] = [
         notes: [
           "Viewers only see assets in their own department. Admins and asset managers see every department.",
           "**Clear filters** resets the filters but keeps your sort.",
+          "The **Specifications** filter lists every **RAM**, **Storage**, **Processor** and **Operating system** option, plus **Not recorded** under each to find assets with nothing chosen. Options in the same list widen the match (8GB or 16GB); options from different lists narrow it (16GB and Intel Core i7).",
         ],
       },
       {
@@ -657,7 +658,7 @@ export const guideTopics: GuideTopic[] = [
         notes: [
           "**Categories** and **Locations**: nested lists (for example site → building → floor → room).",
           "**Departments**, **Vendors**, **Conditions** and **Statuses**.",
-          "**Specifications**: four lists, **RAM**, **Storage**, **Processor** and **Operating system**, each with its own **Add** button. Names must be unique within a list, ignoring case. Each option shows how many assets use it, and **Sort order** sets where it appears in lists and filters. Renaming an option changes it on every asset that uses it.",
+          "**Specifications**: four lists, **RAM**, **Storage**, **Processor** and **Operating system**, each with its own **Add** button. Names must be unique within a list, ignoring case. Each option shows how many assets use it (select the count to see them on **Assets**), and **Sort order** sets where it appears in lists and filters. Renaming an option changes it on every asset that uses it.",
           "**Accessory types**: the kinds of accessory you stock and attach to assets. Set a **Reorder level** to have a type flagged **Low** when its stock falls to that number or below, and to alert admins and asset managers when it does. A type with items on record can't be deleted, only retired.",
           "Entries already in use can't be removed, so existing records stay valid.",
         ],

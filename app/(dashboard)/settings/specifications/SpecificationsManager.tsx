@@ -3,6 +3,7 @@
 import * as React from "react";
 import { useRouteLoadingRouter } from "@/lib/hooks/useRouteLoadingRouter";
 import axios from "axios";
+import Link from "next/link";
 import {
   PencilSimpleIcon,
   PlusIcon,
@@ -35,6 +36,7 @@ import { RequiredMark } from "@/components/shared/RequiredMark";
 import { FieldError } from "@/components/shared/FieldError";
 import { useFieldErrors } from "@/lib/hooks/useFieldErrors";
 import {
+  SPEC_FILTER_PARAM,
   SPEC_KINDS,
   SPEC_KIND_EXAMPLE,
   SPEC_KIND_LABEL,
@@ -213,9 +215,19 @@ export function SpecificationsManager({
                       <span className="min-w-0 flex-1 truncate text-sm font-medium">
                         {option.name}
                       </span>
-                      <span className="text-muted-foreground shrink-0 text-xs tabular-nums">
-                        {assetsLabel(option.assetCount)}
-                      </span>
+                      {option.assetCount > 0 ? (
+                        <Link
+                          href={`/assets?${SPEC_FILTER_PARAM[k]}=${option.id}`}
+                          className="text-muted-foreground hover:text-foreground shrink-0 text-xs tabular-nums underline-offset-2 hover:underline"
+                          aria-label={`Show the ${assetsLabel(option.assetCount)} with ${SPEC_KIND_LABEL[k]} ${option.name}`}
+                        >
+                          {assetsLabel(option.assetCount)}
+                        </Link>
+                      ) : (
+                        <span className="text-muted-foreground shrink-0 text-xs tabular-nums">
+                          {assetsLabel(option.assetCount)}
+                        </span>
+                      )}
                       <div className="-mr-2 flex shrink-0">
                         <Button
                           variant="ghost"
