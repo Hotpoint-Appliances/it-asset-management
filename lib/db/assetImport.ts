@@ -1,4 +1,5 @@
 import { query } from "./query";
+import { SPEC_KINDS, type SpecKind } from "@/lib/specifications";
 
 export interface ImportLookupRow {
   id: number;
@@ -21,6 +22,8 @@ export interface ImportLookups {
   vendors: ImportLookupRow[];
   conditions: ImportLookupRow[];
   statuses: ImportLookupRow[];
+  /** Settings > Specifications options per list, in their sort order. */
+  specificationOptions: Record<SpecKind, ImportLookupRow[]>;
   users: ImportUser[];
 }
 
@@ -47,6 +50,17 @@ export async function loadImportLookups(): Promise<ImportLookups> {
         }));
       }),
     );
+  const options = await query<{ id: number; kind: SpecKind; name: string }>(
+    `SELECT id, kind, name FROM specification_options ORDER BY sort_order, lower(name)`,
+  );
+  const specificationOptions = Object.fromEntries(
+    SPEC_KINDS.map((kind) => [
+      kind,
+      options.rows
+        .filter((o) => o.kind === kind)
+        .map((o) => ({ id: o.id, name: o.name, parentId: null })),
+    ]),
+  ) as Record<SpecKind, ImportLookupRow[]>;
   const users = await query<{ id: string; email: string; full_name: string }>(
     `SELECT id, email, full_name FROM users WHERE is_active ORDER BY full_name`,
   );
@@ -57,6 +71,7 @@ export async function loadImportLookups(): Promise<ImportLookups> {
     vendors,
     conditions,
     statuses,
+    specificationOptions,
     users: users.rows.map((u) => ({
       id: u.id,
       email: u.email,

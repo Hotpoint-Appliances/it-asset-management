@@ -8,6 +8,10 @@ export type ImportColumnKey =
   | "category"
   | "modelNumber"
   | "serialNumber"
+  | "ram"
+  | "storage"
+  | "processor"
+  | "os"
   | "specifications"
   | "location"
   | "department"
@@ -37,6 +41,10 @@ export type ImportLookupKind =
   | "conditions"
   | "statuses"
   | "vendors"
+  | "ramOptions"
+  | "storageOptions"
+  | "processorOptions"
+  | "osOptions"
   | "depreciationMethods";
 
 export interface ImportColumn {
@@ -107,15 +115,55 @@ export const IMPORT_COLUMNS: ImportColumn[] = [
     example: "8XK2LM3",
   },
   {
+    key: "ram",
+    header: "RAM",
+    required: false,
+    kind: "lookup",
+    lookup: "ramOptions",
+    width: 12,
+    description: "A RAM option from Settings > Specifications.",
+    example: "16GB",
+  },
+  {
+    key: "storage",
+    header: "Storage",
+    required: false,
+    kind: "lookup",
+    lookup: "storageOptions",
+    width: 14,
+    description: "A storage option from Settings > Specifications.",
+    example: "512GB SSD",
+  },
+  {
+    key: "processor",
+    header: "Processor",
+    required: false,
+    kind: "lookup",
+    lookup: "processorOptions",
+    width: 16,
+    description: "A processor option from Settings > Specifications.",
+    example: "Intel Core i5",
+  },
+  {
+    key: "os",
+    header: "Operating system",
+    required: false,
+    kind: "lookup",
+    lookup: "osOptions",
+    width: 18,
+    description: "An operating system option from Settings > Specifications.",
+    example: "Windows 11 Pro",
+  },
+  {
     key: "specifications",
-    header: "Specifications",
+    header: "Other details",
     required: false,
     kind: "text",
     maxLength: 1000,
-    width: 36,
+    width: 30,
     description:
-      "Processor, memory, storage and so on. Prefills the asset's issue forms.",
-    example: "Intel Core i5-1345U, 16 GB RAM, 512 GB SSD",
+      "Anything the four specification lists don't cover, such as the Office version or screen size. With them, prefills the asset's issue forms.",
+    example: "Office 2021 H/B, 14\" touchscreen",
   },
   {
     key: "location",
