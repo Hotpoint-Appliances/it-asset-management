@@ -34,15 +34,19 @@ function mapAuditLogEntry(row: AuditLogRow): AssetAuditLogEntry {
   };
 }
 
-/** `assigned_user_id` audit values are user UUIDs and the four specification fields are
- * specification_options ids; both are resolved to names here (comparing id::text so a malformed
- * value can never raise a cast error). Unlike the small lookup tables, the users table is too
- * large to ship to the client, and the option names here avoid a fifth list on every asset page.
- * Null for every other field, and for an option that has since been deleted. */
+/** `assigned_user_id` audit values are user UUIDs; category, vendor and the four specification
+ * fields are ids. All are resolved to names here (comparing id::text so a malformed value can
+ * never raise a cast error). Unlike the small lookup tables the timeline resolves client-side,
+ * the users table is too large to ship to the client, and the rest aren't otherwise loaded on the
+ * asset page. Null for every other field, and for a row that has since been deleted. */
 const valueLabel = (col: "old_value" | "new_value") =>
   `CASE
      WHEN l.field_name = 'assigned_user_id'
        THEN (SELECT au.full_name FROM users au WHERE au.id::text = l.${col})
+     WHEN l.field_name = 'category_id'
+       THEN (SELECT c.name FROM categories c WHERE c.id::text = l.${col})
+     WHEN l.field_name = 'vendor_id'
+       THEN (SELECT v.name FROM vendors v WHERE v.id::text = l.${col})
      WHEN l.field_name IN ('ram_option_id', 'storage_option_id', 'processor_option_id', 'os_option_id')
        THEN (SELECT so.name FROM specification_options so WHERE so.id::text = l.${col})
    END`;
