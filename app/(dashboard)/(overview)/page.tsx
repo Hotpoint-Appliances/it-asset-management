@@ -104,17 +104,20 @@ export default async function DashboardPage() {
       ACCENT_SHADES[otherStatuses++ % ACCENT_SHADES.length],
     href: `/assets?statusId=${s.id}`,
   }));
+  // These breakdowns count only assets still in the fleet, so their links carry the same
+  // statuses; otherwise the list would include the disposed ones the bar left out.
+  const fleetStatusParam = `statusId=${fleetStatusIds.join(",")}`;
   const categoryBars: BarItem[] = overview.byCategory.map((c) => ({
     ...c,
-    href: `/assets?categoryId=${c.id}`,
+    href: `/assets?categoryId=${c.id}&${fleetStatusParam}`,
   }));
   const departmentBars: BarItem[] = overview.byDepartment.map((d) => ({
     ...d,
-    href: `/assets?departmentId=${d.id}`,
+    href: `/assets?departmentId=${d.id}&${fleetStatusParam}`,
   }));
   const locationBars: BarItem[] = overview.byLocation.map((l) => ({
     ...l,
-    href: `/assets?locationId=${l.id}`,
+    href: `/assets?locationId=${l.id}&${fleetStatusParam}`,
   }));
   // From its own count: the warranty list is capped, so counting its rows could fall short.
   const expiringSoon = warrantyCounts[0];
