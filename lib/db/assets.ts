@@ -20,6 +20,12 @@ import {
 } from "./assetAccessories";
 import { findExistingSerialNumbers } from "./assetImport";
 import { voidIssueFormAfterAssetChange, voidOpenIssueForm } from "./issueForms";
+import {
+  SPEC_KINDS,
+  SPEC_KIND_COLUMN,
+  SPEC_KIND_LABEL,
+  type SpecKind,
+} from "@/lib/specifications";
 
 export interface AssetRow {
   id: string;
@@ -36,6 +42,10 @@ export interface AssetRow {
   owner_email: string | null;
   staff_number: string | null;
   date_assigned: Date | string | null;
+  ram_option_id: number | null;
+  storage_option_id: number | null;
+  processor_option_id: number | null;
+  os_option_id: number | null;
   specifications: string | null;
   condition_id: number;
   status_id: number;
@@ -72,6 +82,10 @@ export function mapAsset(row: AssetRow): Asset {
     ownerEmail: row.owner_email,
     staffNumber: row.staff_number,
     dateAssigned: toDateOnlyString(row.date_assigned),
+    ramOptionId: row.ram_option_id,
+    storageOptionId: row.storage_option_id,
+    processorOptionId: row.processor_option_id,
+    osOptionId: row.os_option_id,
     specifications: row.specifications,
     conditionId: row.condition_id,
     statusId: row.status_id,
@@ -94,7 +108,8 @@ export const SELECT_COLUMNS = `id, asset_tag, name, category_id, model_number, s
   location_id, department_id, image_path, assigned_user_id, owner_name, owner_email,
   condition_id, status_id, vendor_id, invoice_number, purchase_date, purchase_cost, warranty_expiry,
   depreciation_method, useful_life_months, salvage_value, notes, created_by, created_at, updated_at,
-  staff_number, date_assigned, specifications`;
+  staff_number, date_assigned, specifications,
+  ram_option_id, storage_option_id, processor_option_id, os_option_id`;
 
 const RELATIONS_SELECT = `
   a.id, a.asset_tag, a.name, a.category_id, a.model_number, a.serial_number,
@@ -102,6 +117,9 @@ const RELATIONS_SELECT = `
   a.condition_id, a.status_id, a.vendor_id, a.invoice_number, a.purchase_date, a.purchase_cost, a.warranty_expiry,
   a.depreciation_method, a.useful_life_months, a.salvage_value, a.notes, a.created_by,
   a.created_at, a.updated_at, a.staff_number, a.date_assigned, a.specifications,
+  a.ram_option_id, a.storage_option_id, a.processor_option_id, a.os_option_id,
+  spec_ram.name AS ram_name, spec_storage.name AS storage_name,
+  spec_processor.name AS processor_name, spec_os.name AS os_name,
   c.name AS category_name, l.name AS location_name, d.name AS department_name,
   cond.name AS condition_name, st.name AS status_name, v.name AS vendor_name,
   au.full_name AS assigned_user_name, cb.full_name AS created_by_name
@@ -117,6 +135,10 @@ export const RELATIONS_JOIN = `
   LEFT JOIN vendors v ON v.id = a.vendor_id
   LEFT JOIN users au ON au.id = a.assigned_user_id
   JOIN users cb ON cb.id = a.created_by
+  LEFT JOIN specification_options spec_ram ON spec_ram.id = a.ram_option_id
+  LEFT JOIN specification_options spec_storage ON spec_storage.id = a.storage_option_id
+  LEFT JOIN specification_options spec_processor ON spec_processor.id = a.processor_option_id
+  LEFT JOIN specification_options spec_os ON spec_os.id = a.os_option_id
 `;
 
 interface AssetWithRelationsRow extends AssetRow {
@@ -128,6 +150,10 @@ interface AssetWithRelationsRow extends AssetRow {
   vendor_name: string | null;
   assigned_user_name: string | null;
   created_by_name: string;
+  ram_name: string | null;
+  storage_name: string | null;
+  processor_name: string | null;
+  os_name: string | null;
 }
 
 function mapAssetWithRelations(row: AssetWithRelationsRow): AssetWithRelations {
@@ -141,6 +167,10 @@ function mapAssetWithRelations(row: AssetWithRelationsRow): AssetWithRelations {
     vendorName: row.vendor_name,
     assignedUserName: row.assigned_user_name,
     createdByName: row.created_by_name,
+    ramName: row.ram_name,
+    storageName: row.storage_name,
+    processorName: row.processor_name,
+    osName: row.os_name,
   };
 }
 
@@ -222,7 +252,7 @@ export function buildAssetFilterClause(
     requester.roleName === "viewer",
     requester.departmentId,
   ];
-  const where = `
+  let where = `
     a.deleted_at IS NULL
     AND ($1::int[] IS NULL OR a.status_id = ANY($1))
     AND ($2::int[] IS NULL OR a.category_id = ANY($2))
@@ -238,9 +268,26 @@ export function buildAssetFilterClause(
       OR au.full_name ILIKE '%' || $6 || '%'
       OR au.email ILIKE '%' || $6 || '%'
       OR a.owner_name ILIKE '%' || $6 || '%'
-      OR a.owner_email ILIKE '%' || $6 || '%')
+      OR a.owner_email ILIKE '%' || $6 || '%'
+      OR a.specifications ILIKE '%' || $6 || '%'
+      OR spec_ram.name ILIKE '%' || $6 || '%'
+      OR spec_storage.name ILIKE '%' || $6 || '%'
+      OR spec_processor.name ILIKE '%' || $6 || '%'
+      OR spec_os.name ILIKE '%' || $6 || '%')
     AND ($7::boolean IS FALSE OR a.department_id = $8)
   `;
+  // Each specification kind: any of the chosen options, or (for "Not recorded") none chosen.
+  // The column comes from the fixed SPEC_KIND_COLUMN map, never from the request.
+  for (const kind of SPEC_KINDS) {
+    const spec = filters.specifications?.[kind];
+    if (!spec || (!spec.optionIds.length && !spec.notRecorded)) continue;
+    const column = `a.${SPEC_KIND_COLUMN[kind]}`;
+    params.push(spec.optionIds);
+    const ids = `$${params.length}::int[]`;
+    where += spec.notRecorded
+      ? ` AND (${column} = ANY(${ids}) OR ${column} IS NULL)`
+      : ` AND ${column} = ANY(${ids})`;
+  }
   return { where, params };
 }
 
@@ -294,7 +341,7 @@ export async function listAssets(
        ${RELATIONS_JOIN}
        WHERE ${where}
        ORDER BY ${orderBy}
-       LIMIT $9 OFFSET $10`,
+       LIMIT $${params.length + 1} OFFSET $${params.length + 2}`,
       [...params, filters.limit, filters.offset],
     ),
     query<{ count: string }>(
@@ -332,6 +379,42 @@ export async function getAssetById(
  * share one lookup (both pass the same memoized session object). */
 export const getAssetForPage = cache(getAssetById);
 
+/** Thrown when an asset's RAM / storage / processor / OS id isn't an option of that kind (or
+ * doesn't exist). Routes turn it into a 400. */
+export class InvalidSpecificationOptionError extends Error {
+  constructor(public readonly kind: SpecKind) {
+    super(`Choose a ${SPEC_KIND_LABEL[kind]} option from the list`);
+    this.name = "InvalidSpecificationOptionError";
+  }
+}
+
+const SPEC_INPUT_KEY = {
+  ram: "ramOptionId",
+  storage: "storageOptionId",
+  processor: "processorOptionId",
+  os: "osOptionId",
+} as const satisfies Record<SpecKind, keyof AssetInput>;
+
+/** Checks every specification id the input sets points at an option of its own kind. The FK
+ * alone would accept a storage option in the RAM column. */
+async function assertSpecificationKinds(
+  client: PoolClient,
+  input: AssetInput,
+): Promise<void> {
+  const wanted = SPEC_KINDS.filter((k) => input[SPEC_INPUT_KEY[k]] != null);
+  if (wanted.length === 0) return;
+  const result = await client.query<{ id: number; kind: string }>(
+    `SELECT id, kind FROM specification_options WHERE id = ANY($1::int[])`,
+    [wanted.map((k) => input[SPEC_INPUT_KEY[k]])],
+  );
+  for (const kind of wanted) {
+    const id = input[SPEC_INPUT_KEY[kind]];
+    if (!result.rows.some((r) => r.id === id && r.kind === kind)) {
+      throw new InvalidSpecificationOptionError(kind);
+    }
+  }
+}
+
 /** Inserts the asset and its `created` audit row on `client` (the caller owns the transaction). */
 async function insertAsset(
   client: PoolClient,
@@ -339,15 +422,16 @@ async function insertAsset(
   createdBy: string,
   auditNote: string | null = null,
 ): Promise<Asset> {
+  await assertSpecificationKinds(client, input);
   const result = await client.query<AssetRow>(
     `INSERT INTO assets (
          asset_tag, name, category_id, model_number, serial_number, location_id, department_id,
          assigned_user_id, owner_name, owner_email, condition_id, status_id, vendor_id,
          purchase_date, purchase_cost, warranty_expiry, depreciation_method, useful_life_months,
          salvage_value, notes, created_by, invoice_number, staff_number, date_assigned,
-         specifications
+         specifications, ram_option_id, storage_option_id, processor_option_id, os_option_id
        ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,
-         $23,$24,$25)
+         $23,$24,$25,$26,$27,$28,$29)
        RETURNING ${SELECT_COLUMNS}`,
     [
       input.assetTag,
@@ -375,6 +459,10 @@ async function insertAsset(
       input.staffNumber,
       input.dateAssigned,
       input.specifications,
+      input.ramOptionId,
+      input.storageOptionId,
+      input.processorOptionId,
+      input.osOptionId,
     ],
   );
   const asset = mapAsset(result.rows[0]);
@@ -472,6 +560,10 @@ const TRACKED_FIELDS: { column: string; get: (i: AssetInput) => unknown }[] = [
   { column: "owner_email", get: (i) => i.ownerEmail },
   { column: "staff_number", get: (i) => i.staffNumber },
   { column: "date_assigned", get: (i) => i.dateAssigned },
+  { column: "ram_option_id", get: (i) => i.ramOptionId },
+  { column: "storage_option_id", get: (i) => i.storageOptionId },
+  { column: "processor_option_id", get: (i) => i.processorOptionId },
+  { column: "os_option_id", get: (i) => i.osOptionId },
   { column: "specifications", get: (i) => i.specifications },
   { column: "condition_id", get: (i) => i.conditionId },
   { column: "status_id", get: (i) => i.statusId },
@@ -500,6 +592,10 @@ function fieldFromAsset(asset: Asset, column: string): unknown {
     owner_email: asset.ownerEmail,
     staff_number: asset.staffNumber,
     date_assigned: asset.dateAssigned,
+    ram_option_id: asset.ramOptionId,
+    storage_option_id: asset.storageOptionId,
+    processor_option_id: asset.processorOptionId,
+    os_option_id: asset.osOptionId,
     specifications: asset.specifications,
     condition_id: asset.conditionId,
     status_id: asset.statusId,
@@ -534,6 +630,10 @@ function assetToInput(asset: Asset): AssetInput {
     ownerEmail: asset.ownerEmail,
     staffNumber: asset.staffNumber,
     dateAssigned: asset.dateAssigned,
+    ramOptionId: asset.ramOptionId,
+    storageOptionId: asset.storageOptionId,
+    processorOptionId: asset.processorOptionId,
+    osOptionId: asset.osOptionId,
     specifications: asset.specifications,
     conditionId: asset.conditionId,
     statusId: asset.statusId,
@@ -571,6 +671,7 @@ async function updateAssetInternal(
   const before = mapAsset(existingRow);
   const input =
     typeof inputOrMerge === "function" ? inputOrMerge(before) : inputOrMerge;
+  await assertSpecificationKinds(client, input);
 
   const result = await client.query<AssetRow>(
     `UPDATE assets SET
@@ -579,7 +680,8 @@ async function updateAssetInternal(
          owner_email = $11, condition_id = $12, status_id = $13, vendor_id = $14,
          purchase_date = $15, purchase_cost = $16, warranty_expiry = $17,
          depreciation_method = $18, useful_life_months = $19, salvage_value = $20, notes = $21,
-         invoice_number = $22, staff_number = $23, date_assigned = $24, specifications = $25
+         invoice_number = $22, staff_number = $23, date_assigned = $24, specifications = $25,
+         ram_option_id = $26, storage_option_id = $27, processor_option_id = $28, os_option_id = $29
        WHERE id = $1
        RETURNING ${SELECT_COLUMNS}`,
     [
@@ -608,6 +710,10 @@ async function updateAssetInternal(
       input.staffNumber,
       input.dateAssigned,
       input.specifications,
+      input.ramOptionId,
+      input.storageOptionId,
+      input.processorOptionId,
+      input.osOptionId,
     ],
   );
   const after = mapAsset(result.rows[0]);

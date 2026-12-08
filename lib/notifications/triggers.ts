@@ -163,7 +163,7 @@ async function sendUntrackedEmail(
 
 /** Dev only: with email switched off (NOTIFICATION_EMAIL_ENABLED=false), write what would have
  * been sent to .next/dev-outbox/ so notification emails can be checked without a mail server. */
-async function captureDevEmail(
+export async function captureDevEmail(
   to: string,
   subject: string,
   html: string,

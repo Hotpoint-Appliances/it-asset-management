@@ -121,6 +121,10 @@ function lookupLists(
     conditions: ordered(lookups.conditions),
     statuses: ordered(lookups.statuses.filter((s) => s.name !== "disposed")),
     vendors: sorted(lookups.vendors),
+    ramOptions: ordered(lookups.specificationOptions.ram),
+    storageOptions: ordered(lookups.specificationOptions.storage),
+    processorOptions: ordered(lookups.specificationOptions.processor),
+    osOptions: ordered(lookups.specificationOptions.os),
     depreciationMethods: [DEPRECIATION_LABEL],
   };
 }
@@ -133,6 +137,10 @@ const LOOKUP_TITLES: Record<ImportLookupKind, string> = {
   conditions: "Conditions",
   statuses: "Statuses",
   vendors: "Vendors",
+  ramOptions: "RAM",
+  storageOptions: "Storage",
+  processorOptions: "Processor",
+  osOptions: "Operating system",
   depreciationMethods: "Depreciation methods",
 };
 
@@ -190,7 +198,7 @@ function addInstructionsSheet(workbook: ExcelJS.Workbook) {
       "1. Fill one asset per row on the Assets sheet, starting at row 2. Don't rename the sheet or the column headers.",
     ],
     [
-      "2. Columns marked * are required. Pick values for Category, Location, Department, Condition, Status and Vendor from the dropdowns; the full lists are on the Lookups sheet.",
+      "2. Columns marked * are required. Pick values for Category, Location, Department, Condition, Status, Vendor, RAM, Storage, Processor and Operating system from the dropdowns; the full lists are on the Lookups sheet.",
     ],
     [
       "3. Give each asset an owner: either Assigned user email (a system user) or Owner name (an external owner), not both.",
@@ -537,7 +545,12 @@ export async function parseImportFile(
     }
     if (!text) return;
     const col = COLUMN_BY_HEADER.get(headerKey(text));
-    if (!col) {
+    if (!col && headerKey(text) === "specifications") {
+      // An older template: its free text would otherwise be dropped with only a warning.
+      headerProblems.push(
+        'The "Specifications" column is now RAM, Storage, Processor, Operating system and Other details. Download a fresh template and move the values across',
+      );
+    } else if (!col) {
       warnings.push({
         row: null,
         column: text,
@@ -618,6 +631,19 @@ export async function parseImportFile(
     conditions: lookupResolver(lookups.conditions, "condition"),
     statuses: lookupResolver(lookups.statuses, "status"),
     vendors: lookupResolver(lookups.vendors, "vendor"),
+    ram: lookupResolver(lookups.specificationOptions.ram, "RAM option"),
+    storage: lookupResolver(
+      lookups.specificationOptions.storage,
+      "storage option",
+    ),
+    processor: lookupResolver(
+      lookups.specificationOptions.processor,
+      "processor option",
+    ),
+    os: lookupResolver(
+      lookups.specificationOptions.os,
+      "operating system option",
+    ),
   };
   const statusNameById = new Map(lookups.statuses.map((s) => [s.id, s.name]));
   const userByEmail = new Map(
@@ -698,6 +724,10 @@ export async function parseImportFile(
     const modelNumber = get("modelNumber", asText);
     const invoiceNumber = get("invoiceNumber", asText);
     const serialNumber = get("serialNumber", asText);
+    const ram = lookup("ram", resolvers.ram);
+    const storage = lookup("storage", resolvers.storage);
+    const processor = lookup("processor", resolvers.processor);
+    const os = lookup("os", resolvers.os);
     const specifications = get("specifications", asText);
     const notes = get("notes", asText);
 
@@ -820,6 +850,10 @@ export async function parseImportFile(
       ownerEmail: assignedUser ? null : ownerEmail,
       staffNumber,
       dateAssigned,
+      ramOptionId: ram?.id ?? null,
+      storageOptionId: storage?.id ?? null,
+      processorOptionId: processor?.id ?? null,
+      osOptionId: os?.id ?? null,
       specifications,
       conditionId: condition.id,
       statusId: status.id,

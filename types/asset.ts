@@ -1,4 +1,5 @@
 import type { AssetSort } from "@/lib/assetSort";
+import type { SpecFilters } from "@/lib/specifications";
 
 export type DepreciationMethod = "straight_line";
 
@@ -18,6 +19,12 @@ export interface Asset {
   staffNumber: string | null;
   /** "YYYY-MM-DD" */
   dateAssigned: string | null;
+  /** Settings → Specifications option ids (migration 016); each optional. */
+  ramOptionId: number | null;
+  storageOptionId: number | null;
+  processorOptionId: number | null;
+  osOptionId: number | null;
+  /** "Other details": whatever the four option lists don't cover. */
   specifications: string | null;
   conditionId: number;
   statusId: number;
@@ -46,6 +53,10 @@ export interface AssetWithRelations extends Asset {
   vendorName: string | null;
   assignedUserName: string | null;
   createdByName: string;
+  ramName: string | null;
+  storageName: string | null;
+  processorName: string | null;
+  osName: string | null;
 }
 
 /** Slim row shape for the asset list table — avoids shipping every column to the client.
@@ -89,6 +100,12 @@ export interface AssetInput {
   staffNumber: string | null;
   /** "YYYY-MM-DD" */
   dateAssigned: string | null;
+  /** Settings → Specifications option ids (migration 016); each optional. */
+  ramOptionId: number | null;
+  storageOptionId: number | null;
+  processorOptionId: number | null;
+  osOptionId: number | null;
+  /** "Other details": whatever the four option lists don't cover. */
   specifications: string | null;
   conditionId: number;
   statusId: number;
@@ -109,6 +126,8 @@ export interface AssetFilters {
   departmentIds: number[];
   locationIds: number[];
   conditionIds: number[];
+  /** RAM / storage / processor / OS options (or "Not recorded"); omitted means no such filter. */
+  specifications?: SpecFilters;
   search: string | null;
   /** Column sort (lib/assetSort.ts); null/omitted keeps the caller's default order. */
   sort?: AssetSort | null;

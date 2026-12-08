@@ -1,5 +1,6 @@
 import {
   BuildingsIcon,
+  CpuIcon,
   FlagIcon,
   GaugeIcon,
   MapPinIcon,
@@ -55,6 +56,12 @@ export const settingsSections: SettingsSection[] = [
     label: "Statuses",
     description: "Asset lifecycle statuses",
     icon: FlagIcon,
+  },
+  {
+    href: "/settings/specifications",
+    label: "Specifications",
+    description: "RAM, storage, processor and OS options",
+    icon: CpuIcon,
   },
   {
     href: "/settings/accessory-types",

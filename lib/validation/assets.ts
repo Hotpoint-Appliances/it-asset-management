@@ -7,6 +7,7 @@ import {
 import type { AssetInput } from "@/types/asset";
 import { SPECIFICATIONS_MAX_LENGTH } from "@/lib/issueForms/rules";
 import { todayIso } from "@/lib/format";
+import { SPEC_KINDS, type SpecKind } from "@/lib/specifications";
 
 export type AssetValidationResult =
   { success: true; data: AssetInput } | { success: false; error: string };
@@ -25,7 +26,12 @@ export { SPECIFICATIONS_MAX_LENGTH };
 export function dateAssignedError(value: string): string | null {
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
   const date = match && new Date(Date.UTC(+match[1], +match[2] - 1, +match[3]));
-  if (!match || !date || date.getUTCMonth() !== +match[2] - 1 || date.getUTCDate() !== +match[3]) {
+  if (
+    !match ||
+    !date ||
+    date.getUTCMonth() !== +match[2] - 1 ||
+    date.getUTCDate() !== +match[3]
+  ) {
     return "Date assigned must be a valid date";
   }
   if (value > todayIso()) return "Date assigned can't be in the future";
@@ -103,8 +109,23 @@ export function validateAssetInput(body: unknown): AssetValidationResult {
   if (specifications && specifications.length > SPECIFICATIONS_MAX_LENGTH) {
     return {
       success: false,
-      error: `Specifications must be at most ${SPECIFICATIONS_MAX_LENGTH} characters`,
+      error: `Other details must be at most ${SPECIFICATIONS_MAX_LENGTH} characters`,
     };
+  }
+  // Settings → Specifications ids; lib/db/assets.ts checks each is an option of its kind.
+  const specOptionIds: Record<SpecKind, number | null> = {
+    ram: null,
+    storage: null,
+    processor: null,
+    os: null,
+  };
+  for (const kind of SPEC_KINDS) {
+    const key = `${kind}OptionId`;
+    const id = optionalNumber(b[key]);
+    if (id === undefined || (id !== null && !Number.isInteger(id))) {
+      return { success: false, error: `${key} must be a whole number or null` };
+    }
+    specOptionIds[kind] = id;
   }
   // chk_asset_owner: at least one of assigned_user_id / owner_name must be set, enforced here
   // too so the caller gets a clean 400 instead of a raw DB constraint failure.
@@ -192,6 +213,10 @@ export function validateAssetInput(body: unknown): AssetValidationResult {
       ownerEmail,
       staffNumber: staffNumber || null,
       dateAssigned: dateAssigned || null,
+      ramOptionId: specOptionIds.ram,
+      storageOptionId: specOptionIds.storage,
+      processorOptionId: specOptionIds.processor,
+      osOptionId: specOptionIds.os,
       specifications: specifications || null,
       conditionId,
       statusId,
@@ -236,6 +261,10 @@ export function assetInputFromFormData(
     ownerEmail: str("ownerEmail"),
     staffNumber: str("staffNumber"),
     dateAssigned: str("dateAssigned"),
+    ramOptionId: num("ramOptionId"),
+    storageOptionId: num("storageOptionId"),
+    processorOptionId: num("processorOptionId"),
+    osOptionId: num("osOptionId"),
     specifications: str("specifications"),
     conditionId: num("conditionId"),
     statusId: num("statusId"),

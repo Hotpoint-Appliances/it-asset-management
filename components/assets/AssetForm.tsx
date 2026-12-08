@@ -26,6 +26,12 @@ import type { Vendor } from "@/types/vendor";
 import type { AssetCondition } from "@/types/assetCondition";
 import type { AssetStatus } from "@/types/assetStatus";
 import type { AccessoryType, AssetAccessory } from "@/types/accessory";
+import type { SpecificationOption } from "@/types/specificationOption";
+import {
+  SPEC_KINDS,
+  SPEC_KIND_LABEL,
+  type SpecKind,
+} from "@/lib/specifications";
 import { canEditAccessories } from "@/lib/assetAccessories";
 import { formatLookupName } from "@/lib/badgeVariants";
 import { formatCurrency, todayIso } from "@/lib/format";
@@ -110,10 +116,12 @@ function Section({
   children: React.ReactNode;
 }) {
   return (
-    <div className="border-border flex flex-col gap-4 border-b pb-6 last:border-b-0 last:pb-0">
+    <section className="flex flex-col gap-3">
       <h2 className="text-sm font-semibold tracking-wide uppercase">{title}</h2>
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">{children}</div>
-    </div>
+      <div className="border-border bg-muted/30 grid grid-cols-1 gap-4 rounded-xl border p-4 sm:grid-cols-2 sm:p-5">
+        {children}
+      </div>
+    </section>
   );
 }
 
@@ -127,6 +135,10 @@ interface FormState {
   categoryId: number | null;
   modelNumber: string;
   serialNumber: string;
+  ramOptionId: number | null;
+  storageOptionId: number | null;
+  processorOptionId: number | null;
+  osOptionId: number | null;
   specifications: string;
   locationId: number | null;
   departmentId: number | null;
@@ -151,6 +163,14 @@ interface FormState {
   notes: string;
 }
 
+/** The form field holding each specification kind's option id. */
+const SPEC_FIELD = {
+  ram: "ramOptionId",
+  storage: "storageOptionId",
+  processor: "processorOptionId",
+  os: "osOptionId",
+} as const satisfies Record<SpecKind, keyof FormState>;
+
 /** The company's standard depreciation terms; anything else goes through "Custom…". */
 const USEFUL_LIFE_PRESETS: Preset[] = [36, 60].map((months) => ({
   value: String(months),
@@ -168,7 +188,11 @@ const FIELD_LABELS: Partial<Record<keyof FormState, string>> = {
   categoryId: "Category",
   modelNumber: "Model number",
   serialNumber: "Serial number",
-  specifications: "Specifications",
+  ramOptionId: "RAM",
+  storageOptionId: "Storage",
+  processorOptionId: "Processor",
+  osOptionId: "Operating system",
+  specifications: "Other details",
   locationId: "Location",
   departmentId: "Department",
   ownerMode: "Owner",
@@ -200,6 +224,10 @@ function initialState(
     categoryId: asset?.categoryId ?? null,
     modelNumber: asset?.modelNumber ?? "",
     serialNumber: asset?.serialNumber ?? "",
+    ramOptionId: asset?.ramOptionId ?? null,
+    storageOptionId: asset?.storageOptionId ?? null,
+    processorOptionId: asset?.processorOptionId ?? null,
+    osOptionId: asset?.osOptionId ?? null,
     specifications: asset?.specifications ?? "",
     locationId: asset?.locationId ?? null,
     departmentId: asset?.departmentId ?? null,
@@ -236,6 +264,7 @@ export function AssetForm({
   conditions,
   statuses,
   accessoryCatalog,
+  specificationOptions,
   accessories = NO_ACCESSORIES,
 }: {
   mode: "create" | "edit";
@@ -248,6 +277,8 @@ export function AssetForm({
   statuses: AssetStatus[];
   /** Active catalog entries for the picker (Settings > Accessory types). */
   accessoryCatalog: AccessoryType[];
+  /** Settings → Specifications, every kind, in sort order. */
+  specificationOptions: SpecificationOption[];
   /** The asset's current accessories (edit mode). */
   accessories?: AssetAccessory[];
 }) {
@@ -490,6 +521,10 @@ export function AssetForm({
       formData.set("categoryId", String(form.categoryId));
     formData.set("modelNumber", form.modelNumber);
     formData.set("serialNumber", form.serialNumber);
+    for (const kind of SPEC_KINDS) {
+      const id = form[SPEC_FIELD[kind]];
+      if (id != null) formData.set(SPEC_FIELD[kind], String(id));
+    }
     formData.set("specifications", form.specifications);
     if (form.locationId != null)
       formData.set("locationId", String(form.locationId));
@@ -614,15 +649,42 @@ export function AssetForm({
             onChange={(e) => update("serialNumber", e.target.value)}
           />
         </Field>
+      </Section>
+
+      <Section title="Specifications">
+        {SPEC_KINDS.map((kind) => {
+          const field = SPEC_FIELD[kind];
+          const id = `asset-spec-${kind}`;
+          return (
+            <Field key={kind} label={SPEC_KIND_LABEL[kind]} htmlFor={id}>
+              <Select
+                id={id}
+                value={form[field] ?? ""}
+                onChange={(e) =>
+                  update(field, e.target.value ? Number(e.target.value) : null)
+                }
+              >
+                <option value="">Not recorded</option>
+                {specificationOptions
+                  .filter((o) => o.kind === kind)
+                  .map((o) => (
+                    <option key={o.id} value={o.id}>
+                      {o.name}
+                    </option>
+                  ))}
+              </Select>
+            </Field>
+          );
+        })}
         <div className="flex flex-col gap-1.5 sm:col-span-2">
           <label htmlFor="asset-specifications" className="text-sm font-medium">
-            Specifications
+            Other details
           </label>
           <textarea
             id="asset-specifications"
-            rows={3}
+            rows={2}
             maxLength={SPECIFICATIONS_MAX_LENGTH}
-            placeholder="e.g. Intel Core i5-1345U, 16 GB RAM, 512 GB SSD"
+            placeholder='e.g. Office 2019 H/B, 14" touchscreen'
             aria-describedby="asset-specifications-hint"
             value={form.specifications}
             onChange={(e) => update("specifications", e.target.value)}
@@ -632,7 +694,9 @@ export function AssetForm({
             id="asset-specifications-hint"
             className="text-muted-foreground text-xs"
           >
-            Prefills the asset&apos;s issue forms.
+            All optional. Anything the four lists don&apos;t cover, such as the
+            Office version or screen size. Specifications prefill the
+            asset&apos;s issue forms.
           </p>
         </div>
       </Section>

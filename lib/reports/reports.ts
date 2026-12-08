@@ -1,3 +1,4 @@
+import { auditFieldName } from "@/lib/auditFieldName";
 import type { AssetRequester } from "@/lib/db/assets";
 import {
   listAssetRegister,
@@ -54,7 +55,11 @@ export async function buildAssetRegisterWorkbook(
       { header: "Category", key: "categoryName", width: 20 },
       { header: "Model", key: "modelNumber", width: 18 },
       { header: "Serial number", key: "serialNumber", width: 20 },
-      { header: "Specifications", key: "specifications", width: 36 },
+      { header: "RAM", key: "ramName", width: 10 },
+      { header: "Storage", key: "storageName", width: 13 },
+      { header: "Processor", key: "processorName", width: 15 },
+      { header: "Operating system", key: "osName", width: 17 },
+      { header: "Other details", key: "specifications", width: 30 },
       { header: "Location", key: "locationName", width: 22 },
       { header: "Department", key: "departmentName", width: 20 },
       { header: "Owner", key: "ownerName", width: 22 },
@@ -157,7 +162,7 @@ export async function buildAuditTrailWorkbook(
       ...r,
       performedAt: dateTimeCell(r.performedAt),
       actionType: lookupCell(r.actionType),
-      fieldName: r.fieldName?.replace(/_id$/, "").replace(/_/g, " ") ?? null,
+      fieldName: r.fieldName ? auditFieldName(r.fieldName) : null,
       // status names in old/new values read like the UI ("in repair")
       oldValue:
         r.fieldName === "status_id" ? lookupCell(r.oldValue) : r.oldValue,

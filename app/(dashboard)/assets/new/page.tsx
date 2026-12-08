@@ -7,6 +7,7 @@ import { listVendors } from "@/lib/db/vendors";
 import { listAssetConditions } from "@/lib/db/assetConditions";
 import { listAssetStatuses } from "@/lib/db/assetStatuses";
 import { listAccessoryTypes } from "@/lib/db/accessoryTypes";
+import { listSpecificationOptions } from "@/lib/db/specificationOptions";
 import { AssetForm } from "@/components/assets/AssetForm";
 
 export const metadata: Metadata = {
@@ -26,6 +27,7 @@ export default async function NewAssetPage() {
     conditions,
     statuses,
     accessoryCatalog,
+    specificationOptions,
   ] = await Promise.all([
     listCategories(),
     listLocations(),
@@ -34,6 +36,7 @@ export default async function NewAssetPage() {
     listAssetConditions(),
     listAssetStatuses(),
     listAccessoryTypes({ activeOnly: true }),
+    listSpecificationOptions(),
   ]);
 
   return (
@@ -53,6 +56,7 @@ export default async function NewAssetPage() {
         conditions={conditions}
         statuses={statuses}
         accessoryCatalog={accessoryCatalog}
+        specificationOptions={specificationOptions}
       />
     </div>
   );

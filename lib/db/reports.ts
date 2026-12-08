@@ -27,6 +27,11 @@ export interface AssetRegisterRow {
   categoryName: string;
   modelNumber: string | null;
   serialNumber: string;
+  ramName: string | null;
+  storageName: string | null;
+  processorName: string | null;
+  osName: string | null;
+  /** Other details. */
   specifications: string | null;
   locationName: string;
   departmentName: string;
@@ -74,6 +79,10 @@ export async function listAssetRegister(
     owner_email: string | null;
     staff_number: string | null;
     date_assigned: Date | string | null;
+    ram_name: string | null;
+    storage_name: string | null;
+    processor_name: string | null;
+    os_name: string | null;
     specifications: string | null;
     condition_name: string;
     status_name: string;
@@ -93,7 +102,9 @@ export async function listAssetRegister(
     `SELECT a.asset_tag, a.name, c.name AS category_name, a.model_number, a.serial_number,
             l.name AS location_name, d.name AS department_name,
             au.full_name AS assigned_user_name, a.owner_name, a.owner_email,
-            a.staff_number, a.date_assigned, a.specifications,
+            a.staff_number, a.date_assigned, spec_ram.name AS ram_name,
+            spec_storage.name AS storage_name, spec_processor.name AS processor_name,
+            spec_os.name AS os_name, a.specifications,
             cond.name AS condition_name, st.name AS status_name, v.name AS vendor_name,
             a.invoice_number, a.purchase_date, a.purchase_cost, a.warranty_expiry, a.depreciation_method,
             a.useful_life_months, a.salvage_value, a.notes, cb.full_name AS created_by_name,
@@ -114,6 +125,10 @@ export async function listAssetRegister(
     categoryName: r.category_name,
     modelNumber: r.model_number,
     serialNumber: r.serial_number,
+    ramName: r.ram_name,
+    storageName: r.storage_name,
+    processorName: r.processor_name,
+    osName: r.os_name,
     specifications: r.specifications,
     locationName: r.location_name,
     departmentName: r.department_name,
@@ -149,6 +164,10 @@ const AUDIT_LOOKUPS: Record<string, { table: string; column: string }> = {
   status_id: { table: "asset_statuses", column: "name" },
   vendor_id: { table: "vendors", column: "name" },
   assigned_user_id: { table: "users", column: "full_name" },
+  ram_option_id: { table: "specification_options", column: "name" },
+  storage_option_id: { table: "specification_options", column: "name" },
+  processor_option_id: { table: "specification_options", column: "name" },
+  os_option_id: { table: "specification_options", column: "name" },
 };
 
 /** Resolves `l.<col>` to a display name for id-backed fields (comparing id::text so a stale or

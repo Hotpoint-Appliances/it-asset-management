@@ -17,6 +17,7 @@ import {
 } from "@/lib/issueForms/rules";
 import { formatLookupName, statusKey } from "@/lib/badgeVariants";
 import { todayIso } from "@/lib/format";
+import { describeSpecifications } from "@/lib/specifications";
 import type { Asset } from "@/types/asset";
 import type {
   Hod,
@@ -426,13 +427,19 @@ interface ContextRow {
   user_email: string | null;
   staff_number: string | null;
   specifications: string | null;
+  ram_name: string | null;
+  storage_name: string | null;
+  processor_name: string | null;
+  os_name: string | null;
 }
 
 const CONTEXT_SQL = `SELECT a.id, a.asset_tag, a.name, a.model_number, a.serial_number, a.notes,
     a.assigned_user_id, a.owner_name, a.owner_email, c.name AS category_name,
     l.name AS location_name, d.name AS department_name, ac.name AS condition_name,
     st.name AS status_name, u.full_name AS user_name, u.email AS user_email,
-    a.staff_number, a.specifications
+    a.staff_number, a.specifications, spec_ram.name AS ram_name,
+    spec_storage.name AS storage_name, spec_processor.name AS processor_name,
+    spec_os.name AS os_name
   FROM assets a
   JOIN categories c ON c.id = a.category_id
   JOIN locations l ON l.id = a.location_id
@@ -440,6 +447,10 @@ const CONTEXT_SQL = `SELECT a.id, a.asset_tag, a.name, a.model_number, a.serial_
   JOIN asset_conditions ac ON ac.id = a.condition_id
   JOIN asset_statuses st ON st.id = a.status_id
   LEFT JOIN users u ON u.id = a.assigned_user_id
+  LEFT JOIN specification_options spec_ram ON spec_ram.id = a.ram_option_id
+  LEFT JOIN specification_options spec_storage ON spec_storage.id = a.storage_option_id
+  LEFT JOIN specification_options spec_processor ON spec_processor.id = a.processor_option_id
+  LEFT JOIN specification_options spec_os ON spec_os.id = a.os_option_id
   WHERE a.id = $1 AND a.deleted_at IS NULL`;
 
 /** The asset's attached items grouped by type, as frozen on the form ("Charger × 2"), with the
@@ -543,7 +554,14 @@ export async function getIssueFormPrefill(
     ],
   );
 
-  const assetSpecifications = ctx.specifications?.trim() ?? "";
+  // The asset's four specification fields and Other details, as one line.
+  const assetSpecifications = describeSpecifications({
+    ram: ctx.ram_name,
+    storage: ctx.storage_name,
+    processor: ctx.processor_name,
+    os: ctx.os_name,
+    otherDetails: ctx.specifications,
+  });
   const lastSpecifications = lastForm.rows[0]?.specifications;
   const notes = ctx.notes?.trim() ?? "";
   const staffNumber = ctx.staff_number?.trim() ?? "";
@@ -592,7 +610,6 @@ export async function getIssueFormPrefill(
     hasPriorAcknowledgement: Boolean(prior.rowCount),
     assetValues: {
       staffNumber: staffNumber,
-      specifications: assetSpecifications,
       ownerEmail: ctx.user_email ? "" : (ctx.owner_email?.trim() ?? ""),
     },
   };
@@ -1094,12 +1111,6 @@ const ASSET_UPDATE_COLUMNS = {
     label: "Staff number",
     formValue: (f: { payrollNumber: string }) => f.payrollNumber,
   },
-  specifications: {
-    column: "specifications",
-    ctx: "specifications",
-    label: "Specifications",
-    formValue: (f: { specifications: string }) => f.specifications,
-  },
   ownerEmail: {
     column: "owner_email",
     ctx: "owner_email",
@@ -1123,7 +1134,7 @@ function sameValue(field: AssetUpdateField, a: string, b: string): boolean {
 }
 
 /** Once the owner has signed, the asset takes the form's details where it has none of its own:
- * Staff number (the payroll number), Specifications, Date assigned (the form's date of issue,
+ * Staff number (the payroll number), Date assigned (the form's date of issue,
  * normally the day it changed hands) and, for an external owner, the email the form was sent to.
  * Where the raiser asked for it (asset_updates), a differing value replaces the asset's, but only
  * if the asset still holds what it did when the form was raised. Only from a signed form, since
@@ -1186,13 +1197,10 @@ async function fillAssetFromAcknowledgedForm(
     if (current.rows[0]?.value?.trim()) kept.push(spec.label);
   }
 
-  const specifications = form.specifications.trim();
+  // Specifications aren't filled from a form: the asset records them as RAM / storage / processor
+  // / OS options, and the form keeps its own text.
   const fills: { column: string; value: string; only?: string }[] = [
     { column: "staff_number", value: form.payrollNumber.trim() },
-    {
-      column: "specifications",
-      value: specifications === UNRECORDED_SPECIFICATIONS ? "" : specifications,
-    },
     { column: "date_assigned", value: form.issueDate },
     // A system user's address comes from their account, never from here.
     {

@@ -9,7 +9,9 @@ import type {
   AssetInRepairItem,
   LifecycleOverview,
   MonthlyMovement,
+  SpecificationBreakdown,
 } from "@/types/dashboard";
+import { SPEC_KINDS, type SpecKind } from "@/lib/specifications";
 
 /** Every query here takes the requester and enforces viewer department scoping in SQL, the
  * same query-layer pattern as buildAssetFilterClause in lib/db/assets.ts (itam-conventions:
@@ -330,4 +332,60 @@ export async function listMonthlyMovement(
     added: Number(r.added),
     disposed: Number(r.disposed),
   }));
+}
+
+/** The Specifications tab: live, non-disposed assets in scope (optionally only `categoryIds`),
+ * counted per RAM / storage / processor / OS option, with how many have nothing recorded for each.
+ * Only options in use are listed, in each list's own sort order (sizes read smallest first). */
+export async function getSpecificationBreakdown(
+  requester: AssetRequester,
+  categoryIds: number[],
+): Promise<SpecificationBreakdown> {
+  const params = [
+    ...scopeParams(requester),
+    categoryIds.length ? categoryIds : null,
+  ];
+  const LIVE = `a.deleted_at IS NULL AND ${SCOPE} AND ($3::int[] IS NULL OR a.category_id = ANY($3))
+    AND a.status_id IN (SELECT id FROM asset_statuses WHERE name <> 'disposed')`;
+  const [options, totals] = await Promise.all([
+    query<CountRow & { kind: SpecKind }>(
+      `SELECT so.id, so.kind, so.name, count(*) AS count
+       FROM specification_options so
+       JOIN assets a ON so.id = CASE so.kind
+         WHEN 'ram' THEN a.ram_option_id
+         WHEN 'storage' THEN a.storage_option_id
+         WHEN 'processor' THEN a.processor_option_id
+         WHEN 'os' THEN a.os_option_id END
+       WHERE ${LIVE}
+       GROUP BY so.id ORDER BY so.sort_order, lower(so.name)`,
+      params,
+    ),
+    query<{
+      total: string;
+      any_recorded: string;
+      ram: string;
+      storage: string;
+      processor: string;
+      os: string;
+    }>(
+      `SELECT count(*) AS total,
+              count(*) FILTER (WHERE a.ram_option_id IS NOT NULL OR a.storage_option_id IS NOT NULL
+                OR a.processor_option_id IS NOT NULL OR a.os_option_id IS NOT NULL) AS any_recorded,
+              count(*) FILTER (WHERE a.ram_option_id IS NULL) AS ram,
+              count(*) FILTER (WHERE a.storage_option_id IS NULL) AS storage,
+              count(*) FILTER (WHERE a.processor_option_id IS NULL) AS processor,
+              count(*) FILTER (WHERE a.os_option_id IS NULL) AS os
+       FROM assets a WHERE ${LIVE}`,
+      params,
+    ),
+  ]);
+  const t = totals.rows[0];
+  const kinds = {} as SpecificationBreakdown["kinds"];
+  for (const kind of SPEC_KINDS) {
+    kinds[kind] = {
+      options: toCounts(options.rows.filter((r) => r.kind === kind)),
+      notRecorded: Number(t[kind]),
+    };
+  }
+  return { total: Number(t.total), anyRecorded: Number(t.any_recorded), kinds };
 }

@@ -4,7 +4,7 @@ import { RequiredMark } from "@/components/shared/RequiredMark";
 import { cn } from "@/lib/utils";
 
 /** Mirrors components/assets/AssetForm.tsx section for section. Like the form itself it sits
- * directly on the page (no card), and owner fields show the "External / no login" mode that a
+ * directly on the page (each section draws its own card), and owner fields show the "External / no login" mode that a
  * new asset defaults to. */
 export function AssetFormSkeleton() {
   return (
@@ -15,8 +15,15 @@ export function AssetFormSkeleton() {
         <Field label="Category" required />
         <Field label="Model number" />
         <Field label="Serial number" />
-        <Field label="Specifications" className="sm:col-span-2">
-          <Skeleton className="h-[4.75rem] w-full" />
+      </Section>
+
+      <Section title="Specifications">
+        <Field label="RAM" />
+        <Field label="Storage" />
+        <Field label="Processor" />
+        <Field label="Operating system" />
+        <Field label="Other details" className="sm:col-span-2">
+          <Skeleton className="h-[3.5833rem] w-full" />
         </Field>
       </Section>
 
@@ -42,6 +49,13 @@ export function AssetFormSkeleton() {
       <Section title="Condition & status">
         <Field label="Condition" required />
         <Field label="Status" required />
+      </Section>
+
+      <Section title="Accessories">
+        <div className="flex flex-col gap-2 sm:col-span-2">
+          <Skeleton className="h-5 w-44" />
+          <Skeleton className="h-9 w-36" />
+        </div>
       </Section>
 
       <Section title="Procurement">
@@ -80,10 +94,12 @@ export function AssetFormSkeleton() {
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <div className="border-border flex flex-col gap-4 border-b pb-6 last:border-b-0 last:pb-0">
+    <section className="flex flex-col gap-3">
       <h2 className="text-sm font-semibold tracking-wide uppercase">{title}</h2>
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">{children}</div>
-    </div>
+      <div className="border-border bg-muted/30 grid grid-cols-1 gap-4 rounded-xl border p-4 sm:grid-cols-2 sm:p-5">
+        {children}
+      </div>
+    </section>
   );
 }
 

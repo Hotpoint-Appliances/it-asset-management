@@ -9,6 +9,7 @@ import { listVendors } from "@/lib/db/vendors";
 import { listAssetConditions } from "@/lib/db/assetConditions";
 import { listAssetStatuses } from "@/lib/db/assetStatuses";
 import { listAccessoryTypes } from "@/lib/db/accessoryTypes";
+import { listSpecificationOptions } from "@/lib/db/specificationOptions";
 import { listAssetAccessories } from "@/lib/db/assetAccessories";
 import { AssetForm } from "@/components/assets/AssetForm";
 import { EditAssetNotice } from "@/components/assets/EditAssetNotice";
@@ -47,6 +48,7 @@ export default async function EditAssetPage({
     conditions,
     statuses,
     accessoryCatalog,
+    specificationOptions,
     accessories,
   ] = await Promise.all([
     listCategories(),
@@ -56,6 +58,7 @@ export default async function EditAssetPage({
     listAssetConditions(),
     listAssetStatuses(),
     listAccessoryTypes({ activeOnly: true }),
+    listSpecificationOptions(),
     listAssetAccessories(id),
   ]);
 
@@ -78,6 +81,7 @@ export default async function EditAssetPage({
         conditions={conditions}
         statuses={statuses}
         accessoryCatalog={accessoryCatalog}
+        specificationOptions={specificationOptions}
         accessories={accessories}
       />
     </div>

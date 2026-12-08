@@ -7,6 +7,10 @@ const ASSET_REF_COLUMNS = [
   "vendor_id",
   "condition_id",
   "status_id",
+  "ram_option_id",
+  "storage_option_id",
+  "processor_option_id",
+  "os_option_id",
 ] as const;
 
 export type AssetRefColumn = (typeof ASSET_REF_COLUMNS)[number];

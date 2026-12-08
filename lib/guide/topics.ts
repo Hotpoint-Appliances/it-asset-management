@@ -124,7 +124,7 @@ export const guideTopics: GuideTopic[] = [
         title: "The asset list",
         steps: [
           "Open **Assets** from the sidebar.",
-          "Search by tag, name, serial number, **Invoice number**, owner, owner email or **Staff number**, or narrow the list with the status, category, department, location and condition filters.",
+          "Search by tag, name, serial number, **Invoice number**, owner, owner email, **Staff number** or specifications (such as \"i7\" or \"Office 2019\"), or narrow the list with the status, category, department, location, condition and **Specifications** filters.",
           "Select a column heading to sort by it. Select it again to reverse the order, and a third time to go back to the default.",
           "Use the columns menu to choose which columns show, and **Export** to download the filtered list to Excel.",
           "Select any row to open that asset.",
@@ -132,6 +132,7 @@ export const guideTopics: GuideTopic[] = [
         notes: [
           "Viewers only see assets in their own department. Admins and asset managers see every department.",
           "**Clear filters** resets the filters but keeps your sort.",
+          "The **Specifications** filter lists every **RAM**, **Storage**, **Processor** and **Operating system** option, plus **Not recorded** under each to find assets with nothing chosen. Options in the same list widen the match (8GB or 16GB); options from different lists narrow it (16GB and Intel Core i7).",
         ],
       },
       {
@@ -173,7 +174,8 @@ export const guideTopics: GuideTopic[] = [
         steps: [
           "Go to **Assets** and select **New asset** (or use quick actions).",
           "Fill in the asset tag, name, category, location, department, condition and status. Procurement details (**Vendor**, **Invoice number**, purchase date and cost, warranty expiry), depreciation and owner details are optional but feed the reports and alerts.",
-          "Optionally record **Specifications** (under Basic information) and, under Assignment, the owner's **Staff number** and the **Date assigned**. Specifications and Staff number prefill the asset's issue forms.",
+          "Optionally pick the asset's **RAM**, **Storage**, **Processor** and **Operating system** under **Specifications** (each list is managed in **Settings → Specifications**), and add anything they don't cover, such as the Office version or screen size, under **Other details**. Leave a list on **Not recorded** when it doesn't apply.",
+          "Under Assignment, optionally record the owner's **Staff number** and the **Date assigned**. The specifications and Staff number prefill the asset's issue forms.",
           "Optionally add an image and accessories, then save.",
         ],
         notes: [
@@ -198,7 +200,8 @@ export const guideTopics: GuideTopic[] = [
           "It's all or nothing: nothing is saved until every row passes.",
           "Asset tags must be new, not already in the system and not repeated within the file.",
           "Each row needs an owner: an assigned user's email (someone with an account) or an owner name, not both.",
-          "**Specifications**, **Staff number** and **Date assigned** are optional columns. Use them to carry over who has each asset and since when from an existing register.",
+          "**RAM**, **Storage**, **Processor**, **Operating system** and **Other details** are optional columns. Pick the first four from their dropdowns (the options in **Settings → Specifications**). A file made from an older template, with a single **Specifications** column, is turned away: download a fresh template and move the values across.",
+          "**Staff number** and **Date assigned** are optional too. Use them to carry over who has each asset and since when from an existing register.",
           "The template keeps serial, model, invoice and staff numbers as text, so leading zeros like 00123 stay. When pasting from another workbook, use **Paste Values** so the template's formatting isn't replaced.",
           "Images, attachments and accessories aren't imported. Add them on each asset afterwards.",
           "Imported assets don't send assignment notifications.",
@@ -356,9 +359,10 @@ export const guideTopics: GuideTopic[] = [
         notes: [
           "Forms are numbered EIF-000001, EIF-000002 and so on.",
           "The form lists the asset's accessories by type and quantity, with the serial numbers of any that have one.",
-          "**Specifications** and **Payroll no.** come from the asset's **Specifications** and **Staff number**. While those are blank, they come from earlier forms (or the asset's notes).",
-          "When the owner acknowledges the form, the asset takes its details wherever it has none of its own: **Staff number** from the payroll number, **Specifications**, **Date assigned** set to the form's date of issue, and, for an owner without a system account, the email the form was sent to. A value already there (from an import, an edit, or an earlier form signed by the same owner) is kept, and a form that's voided before it's signed changes nothing on the asset.",
-          "If you change the **Payroll no.**, **Specifications** or (for an owner without a system account) the **Owner's email** so it no longer matches the asset, a note under the field shows the asset's value. Tick **Also update the asset once signed** to replace it when the owner signs; you're asked to confirm before the form is sent. Left unticked, the asset keeps its own value. If someone edits that field on the asset before the form is signed, their edit is kept.",
+          "**Specifications** starts as one line made from the asset's **Processor**, **RAM**, **Storage**, **Operating system** and **Other details**, for example \"Intel Core i5, 16GB RAM, 512GB SSD, Windows 11 Pro\". While the asset has none recorded, it comes from the asset's last form (or its notes). Changing it changes this form only: to change the asset's specifications, edit the asset.",
+          "**Payroll no.** comes from the asset's **Staff number**, or while that's blank, from this person's last form.",
+          "When the owner acknowledges the form, the asset takes its details wherever it has none of its own: **Staff number** from the payroll number, **Date assigned** set to the form's date of issue, and, for an owner without a system account, the email the form was sent to. A value already there (from an import, an edit, or an earlier form signed by the same owner) is kept, and a form that's voided before it's signed changes nothing on the asset.",
+          "If you change the **Payroll no.** or (for an owner without a system account) the **Owner's email** so it no longer matches the asset, a note under the field shows the asset's value. Tick **Also update the asset once signed** to replace it when the owner signs; you're asked to confirm before the form is sent. Left unticked, the asset keeps its own value. If someone edits that field on the asset before the form is signed, their edit is kept.",
           "An asset can only have one pending form at a time. Re-send or void it before issuing another.",
           "The list of heads of department comes from the requisitions system. If that system can't be reached, the last list fetched is used.",
           "If the email fails, the form stays open: re-send it, or download the PDF and hand it over.",
@@ -551,11 +555,22 @@ export const guideTopics: GuideTopic[] = [
         ],
       },
       {
+        id: "specifications-dashboard",
+        title: "Specifications on the dashboard",
+        intro:
+          "The **Specifications** tab, next to **Assets**, shows what the fleet is made of. Disposed assets are left out, and viewers see their own department only.",
+        notes: [
+          "**Assets**, **Specifications recorded** (at least one of RAM, storage, processor or operating system) and **None recorded**.",
+          "One card each for **RAM**, **Storage**, **Processor** and **Operating system**, listing the options in use and **Not recorded**. Click a bar or tile to open those assets.",
+          "Use **Category** to narrow it, for example to laptops, so phones don't count towards **Not recorded** under **Processor**.",
+        ],
+      },
+      {
         id: "issue-forms-dashboard",
         title: "Issue forms on the dashboard",
         who: MANAGERS,
         intro:
-          "Admins and asset managers see three tabs under the dashboard heading: **Assets**, **Issue forms** and **Accessories**. The **Issue forms** tab shows:",
+          "Admins and asset managers also see **Issue forms** and **Accessories** tabs under the dashboard heading. The **Issue forms** tab shows:",
         notes: [
           "**Awaiting signature**, **Disputed** and **Expired links**: click one to open those forms in the issue forms register. **Awaiting signature** also counts forms whose email failed.",
           "**Signed this month**, with last month's count beside it.",
@@ -656,6 +671,7 @@ export const guideTopics: GuideTopic[] = [
         notes: [
           "**Categories** and **Locations**: nested lists (for example site → building → floor → room).",
           "**Departments**, **Vendors**, **Conditions** and **Statuses**.",
+          "**Specifications**: four lists, **RAM**, **Storage**, **Processor** and **Operating system**, each with its own **Add** button. Names must be unique within a list, ignoring case. Each option shows how many assets use it (select the count to see them on **Assets**), and **Sort order** sets where it appears in lists and filters. Renaming an option changes it on every asset that uses it.",
           "**Accessory types**: the kinds of accessory you stock and attach to assets. Set a **Reorder level** to have a type flagged **Low** when its stock falls to that number or below, and to alert admins and asset managers when it does. A type with items on record can't be deleted, only retired.",
           "Entries already in use can't be removed, so existing records stay valid.",
         ],

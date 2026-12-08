@@ -121,8 +121,7 @@ export function ReceiveStockSkeleton() {
         description="Each item gets its own tag and goes into storage, ready to add to an asset."
       />
       <div className="flex flex-col gap-6">
-        <div className="border-border flex flex-col gap-4 border-b pb-6">
-          <Skeleton className="h-4 w-20" />
+        <SectionSkeleton titleWidth="w-20">
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-[1fr_10rem]">
             {field()}
             {field()}
@@ -134,15 +133,36 @@ export function ReceiveStockSkeleton() {
             <Skeleton className="h-4 w-28" />
             <Skeleton className="h-20 w-full" />
           </div>
-        </div>
-        <div className="flex flex-col gap-4">
-          <Skeleton className="h-4 w-20" />
+        </SectionSkeleton>
+        <SectionSkeleton titleWidth="w-20">
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             {Array.from({ length: 5 }, (_, i) => (
               <React.Fragment key={i}>{field()}</React.Fragment>
             ))}
           </div>
-        </div>
+          <div className="flex flex-col gap-1.5">
+            <Skeleton className="h-4 w-12" />
+            <Skeleton className="h-16 w-full" />
+          </div>
+        </SectionSkeleton>
+      </div>
+    </div>
+  );
+}
+
+/** A form section: its title, then its fields in the rounded card FormSection draws. */
+function SectionSkeleton({
+  titleWidth,
+  children,
+}: {
+  titleWidth: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className="flex flex-col gap-3">
+      <Skeleton className={cn("h-4", titleWidth)} />
+      <div className="border-border bg-muted/30 flex flex-col gap-4 rounded-xl border p-4 sm:p-5">
+        {children}
       </div>
     </div>
   );
@@ -163,23 +183,21 @@ export function AccessoryEditSkeleton() {
         <Skeleton className="my-1 h-6 w-48" />
         <Skeleton className="mt-1 h-4 w-64" />
       </div>
-      <div className="border-border flex flex-col gap-4 border-b pb-6">
-        <Skeleton className="h-4 w-12" />
+      <SectionSkeleton titleWidth="w-12">
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           {field}
           {field}
           {field}
         </div>
-      </div>
-      <div className="flex flex-col gap-4">
-        <Skeleton className="h-4 w-20" />
+      </SectionSkeleton>
+      <SectionSkeleton titleWidth="w-20">
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           {Array.from({ length: 5 }, (_, i) => (
             <React.Fragment key={i}>{field}</React.Fragment>
           ))}
         </div>
         <Skeleton className="h-16 w-full" />
-      </div>
+      </SectionSkeleton>
     </div>
   );
 }

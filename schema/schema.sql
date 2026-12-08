@@ -98,6 +98,29 @@ CREATE TABLE asset_conditions (
 INSERT INTO asset_conditions (name, sort_order) VALUES
   ('good', 1), ('fair', 2), ('bad', 3), ('worse', 4);
 
+-- Settings → Specifications: one list per kind; an asset picks at most one of each (migration 016)
+CREATE TABLE specification_options (
+  id SERIAL PRIMARY KEY,
+  kind VARCHAR(20) NOT NULL, -- 'ram' | 'storage' | 'processor' | 'os', enforced in the app
+  name VARCHAR(100) NOT NULL,
+  sort_order INT NOT NULL DEFAULT 0,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE UNIQUE INDEX specification_options_kind_name_key
+  ON specification_options (kind, lower(name));
+INSERT INTO specification_options (kind, name, sort_order) VALUES
+  ('ram', '3GB', 1), ('ram', '4GB', 2), ('ram', '6GB', 3), ('ram', '8GB', 4),
+  ('ram', '10GB', 5), ('ram', '12GB', 6), ('ram', '16GB', 7), ('ram', '32GB', 8),
+  ('storage', '16GB', 1), ('storage', '32GB', 2), ('storage', '64GB', 3), ('storage', '128GB', 4),
+  ('storage', '256GB SSD', 5), ('storage', '512GB SSD', 6), ('storage', '1TB SSD', 7),
+  ('storage', '256GB HDD', 8), ('storage', '320GB HDD', 9), ('storage', '500GB HDD', 10),
+  ('storage', '512GB HDD', 11), ('storage', '1TB HDD', 12),
+  ('processor', 'Intel Core i3', 1), ('processor', 'Intel Core i5', 2),
+  ('processor', 'Intel Core i7', 3), ('processor', 'Apple M1 Pro', 4),
+  ('processor', 'Apple M3', 5), ('processor', 'Apple M4', 6),
+  ('os', 'Windows 7', 1), ('os', 'Windows 8.1', 2), ('os', 'Windows 10 Pro', 3),
+  ('os', 'Windows 11 Pro', 4);
+
 CREATE TABLE asset_statuses (
   id SERIAL PRIMARY KEY,
   name VARCHAR(50) UNIQUE NOT NULL,
@@ -165,7 +188,13 @@ CREATE TABLE assets (
   staff_number VARCHAR(50), -- the current owner's payroll/staff number (migration 011)
   date_assigned DATE, -- when the current owner received it; a signed issue form's date of issue fills it if blank (migration 012)
 
-  specifications TEXT, -- prefills issue forms; filled from the first one raised if blank (migration 011)
+  -- Structured specifications (migration 016); each optional, each a specification_options row of its kind
+  ram_option_id INT REFERENCES specification_options(id) ON DELETE SET NULL,
+  storage_option_id INT REFERENCES specification_options(id) ON DELETE SET NULL,
+  processor_option_id INT REFERENCES specification_options(id) ON DELETE SET NULL,
+  os_option_id INT REFERENCES specification_options(id) ON DELETE SET NULL,
+  specifications TEXT, -- "Other details": what the four lists don't cover; prefills issue forms (migrations 011, 016)
+  specifications_legacy TEXT, -- the free text before scripts/normalize-specifications.ts split it; never shown
 
   condition_id INT NOT NULL REFERENCES asset_conditions(id),
   status_id INT NOT NULL REFERENCES asset_statuses(id),
@@ -201,6 +230,10 @@ CREATE INDEX idx_assets_category ON assets(category_id);
 CREATE INDEX idx_assets_department ON assets(department_id);
 CREATE INDEX idx_assets_location ON assets(location_id);
 CREATE INDEX idx_assets_assigned_user ON assets(assigned_user_id);
+CREATE INDEX idx_assets_ram_option ON assets(ram_option_id);
+CREATE INDEX idx_assets_storage_option ON assets(storage_option_id);
+CREATE INDEX idx_assets_processor_option ON assets(processor_option_id);
+CREATE INDEX idx_assets_os_option ON assets(os_option_id);
 CREATE INDEX idx_assets_deleted_at ON assets(deleted_at) WHERE deleted_at IS NULL;
 -- A soft-deleted asset's serial can be entered again.
 CREATE UNIQUE INDEX uq_assets_serial_number_live ON assets (lower(serial_number)) WHERE deleted_at IS NULL;

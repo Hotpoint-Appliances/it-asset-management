@@ -117,12 +117,9 @@ export interface IssueFormPrefill {
   assetValues: Record<AssetUpdateField, string>;
 }
 
-/** Asset fields a form may replace once signed, when the raiser asks for it. */
-export const ASSET_UPDATE_FIELDS = [
-  "staffNumber",
-  "specifications",
-  "ownerEmail",
-] as const;
+/** Asset fields a form may replace once signed, when the raiser asks for it. Specifications
+ * aren't among them: the asset records those as options, edited on the asset itself. */
+export const ASSET_UPDATE_FIELDS = ["staffNumber", "ownerEmail"] as const;
 export type AssetUpdateField = (typeof ASSET_UPDATE_FIELDS)[number];
 
 export interface IssueFormInput {

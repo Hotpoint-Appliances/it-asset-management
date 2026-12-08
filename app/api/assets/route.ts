@@ -5,6 +5,7 @@ import {
   createAsset,
   setAssetImagePath,
   assetConflictMessage,
+  InvalidSpecificationOptionError,
 } from "@/lib/db/assets";
 import {
   validateAssetInput,
@@ -24,6 +25,7 @@ import {
   scheduleLowStockCheck,
 } from "@/lib/notifications/triggers";
 import type { AssetFilters } from "@/types/asset";
+import { parseSpecFilters } from "@/lib/specifications";
 import { parseAssetSort } from "@/lib/assetSort";
 
 function parseIds(searchParams: URLSearchParams, key: string): number[] {
@@ -45,6 +47,7 @@ export async function GET(request: NextRequest) {
     departmentIds: parseIds(searchParams, "departmentId"),
     locationIds: parseIds(searchParams, "locationId"),
     conditionIds: parseIds(searchParams, "conditionId"),
+    specifications: parseSpecFilters((key) => searchParams.getAll(key)),
     search: searchParams.get("search") || null,
     sort: parseAssetSort(searchParams.get("sort"), searchParams.get("dir")),
     limit: Math.min(Number(searchParams.get("limit") ?? 25) || 25, 200),
@@ -103,7 +106,10 @@ export async function POST(request: NextRequest) {
       accessories?.data,
     ));
   } catch (err) {
-    if (err instanceof AssetAccessoryError) {
+    if (
+      err instanceof AssetAccessoryError ||
+      err instanceof InvalidSpecificationOptionError
+    ) {
       return NextResponse.json({ error: err.message }, { status: 400 });
     }
     if (isUniqueViolation(err)) {
