@@ -55,7 +55,7 @@ export function apiErrorMessage(err: unknown): string {
 export const TEXTAREA_CLASS =
   "border-border bg-background focus-visible:ring-ring placeholder:text-muted-foreground flex w-full rounded-lg border px-3 py-2 text-sm focus-visible:ring-2 focus-visible:outline-none";
 
-/** A titled block of a page form, like the asset form's sections. */
+/** A titled block of a page form, its fields in a rounded card like the asset form's sections. */
 export function FormSection({
   title,
   children,
@@ -64,9 +64,11 @@ export function FormSection({
   children: React.ReactNode;
 }) {
   return (
-    <section className="border-border flex flex-col gap-4 border-b pb-6 last:border-b-0 last:pb-0">
+    <section className="flex flex-col gap-3">
       <h2 className="text-sm font-semibold tracking-wide uppercase">{title}</h2>
-      {children}
+      <div className="border-border bg-muted/30 flex flex-col gap-4 rounded-xl border p-4 sm:p-5">
+        {children}
+      </div>
     </section>
   );
 }
