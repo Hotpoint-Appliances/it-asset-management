@@ -4,7 +4,7 @@ import { RequiredMark } from "@/components/shared/RequiredMark";
 import { cn } from "@/lib/utils";
 
 /** Mirrors components/assets/AssetForm.tsx section for section. Like the form itself it sits
- * directly on the page (no card), and owner fields show the "External / no login" mode that a
+ * directly on the page (each section draws its own card), and owner fields show the "External / no login" mode that a
  * new asset defaults to. */
 export function AssetFormSkeleton() {
   return (
@@ -51,6 +51,13 @@ export function AssetFormSkeleton() {
         <Field label="Status" required />
       </Section>
 
+      <Section title="Accessories">
+        <div className="flex flex-col gap-2 sm:col-span-2">
+          <Skeleton className="h-5 w-44" />
+          <Skeleton className="h-9 w-36" />
+        </div>
+      </Section>
+
       <Section title="Procurement">
         <Field label="Vendor" />
         <Field label="Invoice number" />
@@ -85,13 +92,7 @@ export function AssetFormSkeleton() {
   );
 }
 
-function Section({
-  title,
-  children,
-}: {
-  title: string;
-  children: ReactNode;
-}) {
+function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className="flex flex-col gap-3">
       <h2 className="text-sm font-semibold tracking-wide uppercase">{title}</h2>
