@@ -18,7 +18,6 @@ import {
   type AccessoryRow,
 } from "./AccessoriesEditor";
 import { useUIStore } from "@/store";
-import { cn } from "@/lib/utils";
 import type { AssetWithRelations } from "@/types/asset";
 import type { Category } from "@/types/category";
 import type { Location } from "@/types/location";
@@ -111,26 +110,18 @@ function notNonNegative(value: string): boolean {
 
 function Section({
   title,
-  card,
   children,
 }: {
   title: string;
-  /** Groups the fields in a rounded bordered card, for a set that belongs together. */
-  card?: boolean;
   children: React.ReactNode;
 }) {
   return (
-    <div className="border-border flex flex-col gap-4 border-b pb-6 last:border-b-0 last:pb-0">
+    <section className="flex flex-col gap-3">
       <h2 className="text-sm font-semibold tracking-wide uppercase">{title}</h2>
-      <div
-        className={cn(
-          "grid grid-cols-1 gap-4 sm:grid-cols-2",
-          card && "border-border bg-muted/30 rounded-xl border p-4 sm:p-5",
-        )}
-      >
+      <div className="border-border bg-muted/30 grid grid-cols-1 gap-4 rounded-xl border p-4 sm:grid-cols-2 sm:p-5">
         {children}
       </div>
-    </div>
+    </section>
   );
 }
 
@@ -660,7 +651,7 @@ export function AssetForm({
         </Field>
       </Section>
 
-      <Section title="Specifications" card>
+      <Section title="Specifications">
         {SPEC_KINDS.map((kind) => {
           const field = SPEC_FIELD[kind];
           const id = `asset-spec-${kind}`;

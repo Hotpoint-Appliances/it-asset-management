@@ -17,7 +17,7 @@ export function AssetFormSkeleton() {
         <Field label="Serial number" />
       </Section>
 
-      <Section title="Specifications" card>
+      <Section title="Specifications">
         <Field label="RAM" />
         <Field label="Storage" />
         <Field label="Processor" />
@@ -87,25 +87,18 @@ export function AssetFormSkeleton() {
 
 function Section({
   title,
-  card,
   children,
 }: {
   title: string;
-  card?: boolean;
   children: ReactNode;
 }) {
   return (
-    <div className="border-border flex flex-col gap-4 border-b pb-6 last:border-b-0 last:pb-0">
+    <section className="flex flex-col gap-3">
       <h2 className="text-sm font-semibold tracking-wide uppercase">{title}</h2>
-      <div
-        className={cn(
-          "grid grid-cols-1 gap-4 sm:grid-cols-2",
-          card && "border-border bg-muted/30 rounded-xl border p-4 sm:p-5",
-        )}
-      >
+      <div className="border-border bg-muted/30 grid grid-cols-1 gap-4 rounded-xl border p-4 sm:grid-cols-2 sm:p-5">
         {children}
       </div>
-    </div>
+    </section>
   );
 }
 
