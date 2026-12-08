@@ -43,3 +43,6 @@ ecosystem.config.js*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# Review report written by scripts/normalize-specifications.ts
+specifications-report.md
