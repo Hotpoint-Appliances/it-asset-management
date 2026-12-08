@@ -68,3 +68,27 @@ export function parseSpecFilters(
   }
   return filters;
 }
+
+/** One line of text for an asset's specifications, as an issue form's Specifications starts:
+ * "Intel Core i5, 16GB RAM, 512GB SSD, Windows 11 Pro, Office 2021". Blank parts are left out;
+ * "" when nothing is recorded. A storage option without a drive type (a phone's "64GB") reads as
+ * "64GB storage" so it isn't mistaken for RAM. */
+export function describeSpecifications(specs: {
+  ram: string | null;
+  storage: string | null;
+  processor: string | null;
+  os: string | null;
+  otherDetails: string | null;
+}): string {
+  const storage = specs.storage?.trim();
+  return [
+    specs.processor?.trim(),
+    specs.ram?.trim() && `${specs.ram.trim()} RAM`,
+    storage &&
+      (/\b(ssd|hdd)\b/i.test(storage) ? storage : `${storage} storage`),
+    specs.os?.trim(),
+    specs.otherDetails?.trim(),
+  ]
+    .filter(Boolean)
+    .join(", ");
+}

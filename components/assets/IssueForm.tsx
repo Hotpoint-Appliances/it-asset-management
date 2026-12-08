@@ -25,11 +25,14 @@ type Field =
 const TEXTAREA =
   "border-border bg-background focus-visible:ring-ring aria-invalid:border-destructive aria-invalid:focus-visible:ring-destructive flex w-full rounded-lg border px-3 py-2 text-sm focus-visible:ring-2 focus-visible:outline-none";
 
+/** Edits here change this form only: the asset's specifications are its RAM, storage, processor
+ * and OS options and Other details, changed on the asset's edit page. */
 const SPECIFICATIONS_HINTS = {
-  asset: "From the asset's record.",
-  form: "Copied from this asset's last form. Update it if anything has changed. Saved to the asset, which has none yet, once the form is signed.",
+  asset:
+    "From the asset's specifications. A change here is for this form only; to change the asset's, edit the asset.",
+  form: "Copied from this asset's last form, as the asset has no specifications recorded. Update it if anything has changed. It's for this form only.",
   notes:
-    "Filled in from the asset's notes. Keep only the specifications. Saved to the asset, which has none yet, once the form is signed.",
+    "Filled in from the asset's notes, as the asset has no specifications recorded. Keep only the specifications. It's for this form only.",
 };
 
 const PAYROLL_HINTS = {
@@ -39,7 +42,6 @@ const PAYROLL_HINTS = {
 
 const UPDATE_LABELS: Record<AssetUpdateField, string> = {
   staffNumber: "Staff number",
-  specifications: "Specifications",
   ownerEmail: "Owner email",
 };
 
@@ -128,11 +130,10 @@ export function IssueForm({
   const [error, setError] = React.useState<string | null>(null);
   const [updateAsset, setUpdateAsset] = React.useState<
     Record<AssetUpdateField, boolean>
-  >({ staffNumber: false, specifications: false, ownerEmail: false });
+  >({ staffNumber: false, ownerEmail: false });
   const { confirm, dialog: confirmDialog } = useConfirm();
   const formValues: Record<AssetUpdateField, string> = {
     staffNumber: payroll,
-    specifications,
     ownerEmail: prefill.recipientEmailLocked ? "" : email,
   };
   const differs = (field: AssetUpdateField) =>
@@ -329,17 +330,8 @@ export function IssueForm({
             <p className="text-muted-foreground text-xs">
               {prefill.specificationsSource
                 ? SPECIFICATIONS_HINTS[prefill.specificationsSource]
-                : "Saved as the asset's Specifications once the form is signed."}
+                : "The asset has no specifications recorded. What you enter is for this form only."}
             </p>
-            {differs("specifications") !== null && (
-              <AssetDifference
-                id={`${id}-specifications`}
-                label="Specifications"
-                assetValue={prefill.assetValues.specifications}
-                checked={updateAsset.specifications}
-                onChange={toggle("specifications")}
-              />
-            )}
           </div>
           <div className="flex flex-col gap-1.5">
             <label htmlFor={`${id}-payroll`} className="text-sm font-medium">
