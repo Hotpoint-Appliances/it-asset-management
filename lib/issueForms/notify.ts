@@ -8,6 +8,7 @@ import {
 import { insertNotifications, markEmailsSent } from "@/lib/db/notifications";
 import { isEmailConfigured } from "@/lib/email/graphClient";
 import { sendEmail } from "@/lib/email/sendEmail";
+import { captureDevEmail } from "@/lib/notifications/triggers";
 import {
   appUrl,
   renderIssueFormConfirmationEmail,
@@ -31,9 +32,9 @@ async function sendRequestEmail(
   reminder: boolean,
 ): Promise<boolean> {
   const link = appUrl(`/acknowledge?token=${encodeURIComponent(token)}`);
-  if (!link || !isEmailConfigured()) return false;
-  try {
-    const { subject, html } = renderIssueFormRequestEmail({
+  if (!link) return false;
+  const render = () =>
+    renderIssueFormRequestEmail({
       recipientName: form.issuedToName,
       formNumber: form.formNumber,
       equipment: equipmentLabel(form),
@@ -42,6 +43,15 @@ async function sendRequestEmail(
       validDays: LINK_TTL_DAYS,
       reminder,
     });
+  if (!isEmailConfigured()) {
+    // Dev with email off: the request (and its signing link) goes to .next/dev-outbox/ like other
+    // notifications, so the signing flow can be tested. Still reported as not sent.
+    const { subject, html } = render();
+    await captureDevEmail(form.recipientEmail, subject, html);
+    return false;
+  }
+  try {
+    const { subject, html } = render();
     await sendEmail({ to: form.recipientEmail, subject, html });
     return true;
   } catch (err) {
