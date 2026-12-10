@@ -12,6 +12,18 @@ if (basePath && (!basePath.startsWith("/") || basePath.endsWith("/"))) {
 const nextConfig: NextConfig = {
   output: process.env.NEXT_OUTPUT_STANDALONE === "1" ? "standalone" : undefined,
   basePath: basePath || undefined,
+  // Only same-origin pages may frame the app: the Apps Hub embeds it from the same host (nginx
+  // serves both), and no other site should be able to.
+  async headers() {
+    return [
+      {
+        source: "/:path*",
+        headers: [
+          { key: "Content-Security-Policy", value: "frame-ancestors 'self'" },
+        ],
+      },
+    ];
+  },
   experimental: {
     // Keep a visited page's server-rendered data in the browser for 30s, so going back to the
     // dashboard or the assets list a moment later is instant instead of a fresh round-trip
