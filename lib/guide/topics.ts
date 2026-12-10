@@ -86,6 +86,17 @@ export const guideTopics: GuideTopic[] = [
         ],
       },
       {
+        id: "apps-hub",
+        title: "Opening the app from the Apps Hub",
+        intro:
+          "If ICT has given you access in the Apps Hub, **IT Assets** in its sidebar opens this app inside the Hub and signs you in, with no password.",
+        notes: [
+          "You still need an account here, and your role here decides what you can do. Without one you see **No account here yet**: ask ICT to set it up.",
+          "If you see **Sign-in link expired**, reload the page in the Apps Hub.",
+          "Signing in with your password at this app's own address keeps working.",
+        ],
+      },
+      {
         id: "passwords",
         title: "Changing or resetting your password",
         steps: [
@@ -124,7 +135,7 @@ export const guideTopics: GuideTopic[] = [
         title: "The asset list",
         steps: [
           "Open **Assets** from the sidebar.",
-          "Search by tag, name, serial number, **Invoice number**, owner, owner email, **Staff number** or specifications (such as \"i7\" or \"Office 2019\"), or narrow the list with the status, category, department, location, condition and **Specifications** filters.",
+          'Search by tag, name, serial number, **Invoice number**, owner, owner email, **Staff number** or specifications (such as "i7" or "Office 2019"), or narrow the list with the status, category, department, location, condition and **Specifications** filters.',
           "Select a column heading to sort by it. Select it again to reverse the order, and a third time to go back to the default.",
           "Use the columns menu to choose which columns show, and **Export** to download the filtered list to Excel.",
           "Select any row to open that asset.",

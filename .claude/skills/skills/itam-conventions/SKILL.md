@@ -75,6 +75,12 @@ proxy.ts                        # Next.js 16 renamed middleware.ts to proxy.ts â
                                 # [id]/accessories/edit (pick items from stock),
                                 # [id]/issue-forms/new and [id]/issue-forms/[formId]
   /403/page.tsx                 # target of lib/auth/session.ts's requireRole() (Phase 2)
+  /api/auth/sso/route.ts        # GET, the Apps Hub iframe's sign-in: lib/auth/sso.ts checks the
+                                # HMAC of JSON [email, name, timestamp] (2 min window), then signs
+                                # in an existing active user only (no provisioning), dropping a
+                                # different user's session first. Relative 303 redirects
+  /sso-unavailable/page.tsx     # public (proxy OPEN_PATHS): where a refused hand-off lands
+                                # (?reason=no_account|expired|invalid)
   /(dashboard)/error.tsx, /error.tsx, /global-error.tsx   # error boundaries, all rendering
                                 # components/shared/ErrorFallback.tsx; Next 16.3 passes retry()
                                 # (Phase 8)
@@ -271,6 +277,8 @@ MSAL_TENANT_ID=...
 NOTIFICATION_FROM_EMAIL=...                  # sender mailbox; app needs Graph Mail.Send (application)
 NOTIFICATION_EMAIL_ENABLED=true              # false = in-app only; dev/staging kill switch (Phase 7)
 CRON_SECRET=...                              # shared secret required by /api/cron/* routes
+SSO_SHARED_SECRET=...                        # HMAC key shared with the Apps Hub for /api/auth/sso;
+                                             # must equal the Hub's. Unset = SSO refused
 ITAM_APP_URL=https://itam.internal.example   # base URL for email links + what the scheduled script calls
 ```
 

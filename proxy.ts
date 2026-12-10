@@ -9,8 +9,9 @@ import {
 // Signed-out pages; a signed-in visitor is sent to the dashboard instead.
 const GUEST_PATHS = ["/login", "/forgot-password"];
 // Open either way: an emailed reset link can be followed from a browser that's still signed in
-// (the reset signs that session out too).
-const OPEN_PATHS = ["/reset-password", "/acknowledge"];
+// (the reset signs that session out too). /sso-unavailable is where a refused Apps Hub sign-in
+// lands, for someone with no session here.
+const OPEN_PATHS = ["/reset-password", "/acknowledge", "/sso-unavailable"];
 // Open either way, with everything under them: the guide is for signed-out readers too.
 const OPEN_PREFIXES = ["/guide"];
 // The signed-out homepage's real route; visitors only ever see it at `/` (see below).
