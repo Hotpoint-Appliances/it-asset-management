@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/Input";
 import { Select } from "@/components/ui/Select";
 import { DatePicker } from "@/components/ui/DatePicker";
 import { FieldError } from "@/components/shared/FieldError";
+import { WarrantyFields } from "@/components/shared/WarrantyFields";
 import { RequiredMark } from "@/components/shared/RequiredMark";
 import { formatLookupName } from "@/lib/badgeVariants";
 import { todayIso } from "@/lib/format";
@@ -156,6 +157,15 @@ export function PurchaseFields({
   costInvalidProps: Record<string, unknown>;
   onCostInput: () => void;
 }) {
+  // Stable, so WarrantyFields' sync effect doesn't re-run on every render.
+  const onChangeRef = React.useRef(onChange);
+  React.useEffect(() => {
+    onChangeRef.current = onChange;
+  });
+  const setWarrantyExpiry = React.useCallback(
+    (warrantyExpiry: string) => onChangeRef.current({ warrantyExpiry }),
+    [],
+  );
   return (
     <>
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -208,14 +218,12 @@ export function PurchaseFields({
             onChange={(e) => onChange({ purchaseCost: e.target.value })}
           />
         </Field>
-        <Field label="Warranty expiry" htmlFor={`${idPrefix}-warranty`}>
-          <DatePicker
-            id={`${idPrefix}-warranty`}
-            value={state.warrantyExpiry}
-            onChange={(v) => onChange({ warrantyExpiry: v })}
-            placeholder="No date"
-          />
-        </Field>
+        <WarrantyFields
+          idPrefix={idPrefix}
+          purchaseDate={state.purchaseDate}
+          value={state.warrantyExpiry}
+          onChange={setWarrantyExpiry}
+        />
       </div>
       <Field label="Notes" htmlFor={`${idPrefix}-notes`}>
         <textarea

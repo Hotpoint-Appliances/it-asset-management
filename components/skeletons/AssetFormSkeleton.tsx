@@ -64,6 +64,7 @@ export function AssetFormSkeleton() {
         <Field label="Invoice number" />
         <Field label="Purchase date" />
         <Field label="Purchase cost (KES)" />
+        <Field label="Warranty period" />
         <Field label="Warranty expiry" />
       </Section>
 

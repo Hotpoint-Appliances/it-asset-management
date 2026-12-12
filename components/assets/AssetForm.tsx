@@ -40,6 +40,7 @@ import { RequiredMark } from "@/components/shared/RequiredMark";
 import { PresetInput, type Preset } from "@/components/shared/PresetInput";
 import { ConfirmSummary, useConfirm } from "@/components/shared/ConfirmDialog";
 import { FieldError } from "@/components/shared/FieldError";
+import { WarrantyFields } from "@/components/shared/WarrantyFields";
 import { useFieldErrors, looksLikeEmail } from "@/lib/hooks/useFieldErrors";
 import { withBasePath } from "@/lib/basePath";
 import {
@@ -352,6 +353,13 @@ export function AssetForm({
     setForm((prev) => ({ ...prev, [key]: value }));
     fields.clear(key as AssetField);
   }
+
+  // Stable, so WarrantyFields' sync effect doesn't re-run on every render.
+  const setWarrantyExpiry = React.useCallback(
+    (warrantyExpiry: string) =>
+      setForm((prev) => ({ ...prev, warrantyExpiry })),
+    [],
+  );
 
   // Per docs/asset-lifecycle-flow.md: default status is in_storage, unless an owner is set at
   // creation time, in which case active. Only auto-applies until the user picks a status
@@ -1001,14 +1009,12 @@ export function AssetForm({
             onChange={(e) => update("purchaseCost", e.target.value)}
           />
         </Field>
-        <Field label="Warranty expiry" htmlFor="asset-warranty-expiry">
-          <DatePicker
-            id="asset-warranty-expiry"
-            value={form.warrantyExpiry}
-            onChange={(v) => update("warrantyExpiry", v)}
-            placeholder="No date"
-          />
-        </Field>
+        <WarrantyFields
+          idPrefix="asset"
+          purchaseDate={form.purchaseDate}
+          value={form.warrantyExpiry}
+          onChange={setWarrantyExpiry}
+        />
       </Section>
 
       <Section title="Depreciation">

@@ -187,12 +187,14 @@ export const guideTopics: GuideTopic[] = [
           "Go to **Assets** and select **New asset** (or use quick actions).",
           "Fill in the asset tag, name, category, location, department, condition and status. Procurement details (**Vendor**, **Invoice number**, purchase date and cost, warranty expiry), depreciation and owner details are optional but feed the reports and alerts.",
           "Optionally pick the asset's **RAM**, **Storage**, **Processor** and **Operating system** under **Specifications** (each list is managed in **Settings → Specifications**), and add anything they don't cover, such as the Office version or screen size, under **Other details**. Leave a list on **Not recorded** when it doesn't apply.",
+          "Under **Procurement**, pick a **Warranty period** (6, 12, 24 or 36 months, or **Custom…** for any number of months or years) to have **Warranty expiry** calculated from the **Purchase date**, or keep **Enter date manually** and pick the date yourself.",
           "Under **Condition & status**, optionally set **Acquired as** to **New** or **Refurbished**. Leave it on **Not recorded** if you don't know.",
           "Under Assignment, optionally record the owner's **Staff number** and the **Date assigned**. The specifications and Staff number prefill the asset's issue forms.",
           "Optionally add an image and accessories, then save.",
         ],
         notes: [
           "Asset tags must be unique.",
+          "With a **Warranty period** chosen, **Warranty expiry** can't be edited: it's the purchase date plus the period, on the same day of the month (or the month's last day when it's shorter), and it follows any change to the purchase date. Only the expiry date is saved. When you edit an asset whose expiry is a whole number of months after its purchase date, that period is selected again; otherwise the form opens on **Enter date manually**.",
           "Several assets can share one **Invoice number**, since a single supplier invoice often covers more than one item.",
           "**Date assigned** can't be in the future. Left blank, it's filled in with the date of issue of the first issue form the owner acknowledges.",
           "Status defaults to **In storage**, or **Active** once you set an owner. You can pick any other status except **Disposed**, which only the dispose action sets.",
@@ -292,7 +294,7 @@ export const guideTopics: GuideTopic[] = [
           "Open **Accessories** in the sidebar and choose **Receive stock**.",
           "Choose the **Accessory type** (it shows how many are in stock now) and the **Quantity**.",
           "Optionally enter **Serial numbers**: press Enter after each one (or a comma), scan them with a barcode scanner, or paste a column from a spreadsheet. Each becomes a numbered pill, and they go to the new items in that order; items without one have no serial.",
-          "Fill in the **Condition**, **Vendor**, **Invoice number**, **Purchase date**, **Unit cost** and **Warranty expiry** that the delivery shares, then confirm.",
+          "Fill in the **Condition**, **Vendor**, **Invoice number**, **Purchase date**, **Unit cost** and **Warranty expiry** that the delivery shares, then confirm. As on the asset form, a **Warranty period** calculates the expiry from the purchase date.",
         ],
         notes: [
           "Each item gets its own tag, such as **ACC-00012**, and goes into storage, ready to add to an asset.",

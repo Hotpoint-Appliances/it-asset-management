@@ -136,7 +136,7 @@ export function ReceiveStockSkeleton() {
         </SectionSkeleton>
         <SectionSkeleton titleWidth="w-20">
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            {Array.from({ length: 5 }, (_, i) => (
+            {Array.from({ length: 6 }, (_, i) => (
               <React.Fragment key={i}>{field()}</React.Fragment>
             ))}
           </div>
@@ -192,7 +192,7 @@ export function AccessoryEditSkeleton() {
       </SectionSkeleton>
       <SectionSkeleton titleWidth="w-20">
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          {Array.from({ length: 5 }, (_, i) => (
+          {Array.from({ length: 6 }, (_, i) => (
             <React.Fragment key={i}>{field}</React.Fragment>
           ))}
         </div>
