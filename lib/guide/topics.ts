@@ -3,6 +3,7 @@ import {
   ArrowsLeftRightIcon,
   BellIcon,
   ChartBarIcon,
+  ClockCounterClockwiseIcon,
   GearIcon,
   MagnifyingGlassIcon,
   PlugIcon,
@@ -703,6 +704,44 @@ export const guideTopics: GuideTopic[] = [
           "**Specifications**: four lists, **RAM**, **Storage**, **Processor** and **Operating system**, each with its own **Add** button. Names must be unique within a list, ignoring case. Each option shows how many assets use it (select the count to see them on **Assets**), and **Sort order** sets where it appears in lists and filters. Renaming an option changes it on every asset that uses it.",
           "**Accessory types**: the kinds of accessory you stock and attach to assets. Set a **Reorder level** to have a type flagged **Low** when its stock falls to that number or below, and to alert admins and asset managers when it does. A type with items on record can't be deleted, only retired.",
           "Entries already in use can't be removed, so existing records stay valid.",
+        ],
+      },
+    ],
+  },
+  {
+    slug: "audit-log",
+    title: "Audit log",
+    summary:
+      "See every change to assets, accessories, users and settings, and every sign-in, in one place.",
+    icon: ClockCounterClockwiseIcon,
+    who: ["admin"],
+    sections: [
+      {
+        id: "reading",
+        title: "Reading the audit log",
+        who: ["admin"],
+        intro:
+          "Select **Audit log** in the sidebar. Every event is listed newest first, with **When**, the **Event**, the **Record** it happened to, the **Change** and who it was **Performed by**.",
+        notes: [
+          "It covers asset and accessory history, users (created, edited, **Deactivated**, **Reactivated**, **Password set by an admin**), every **Settings** list, and sign-ins: **Signed in**, **Sign-in failed**, **Password changed**, **Password reset requested** and **Password reset**.",
+          "Select the arrow at the end of a row to see the old and new values, any note, the IP address of a sign-in, and a link to the record. A deleted settings entry or user keeps the details it had when it was deleted.",
+          "Issue-form events the recipient acted on show **Recipient**, and expired forms show **System**, rather than the person who sent the form.",
+          "A failed sign-in with an email that has no account shows **Unknown**. New passwords are never recorded, only that one was set.",
+          "Events on assets and accessories that have since been deleted stay listed, marked **Asset deleted** or **Accessory deleted**.",
+        ],
+      },
+      {
+        id: "filtering",
+        title: "Searching, filtering and exporting",
+        who: ["admin"],
+        steps: [
+          "Search by asset or accessory tag, name, email, value, note or person, then select **Search**.",
+          "Narrow the list with **Record** (Asset, Accessory, User, Settings, Sign-in), **Event**, **Performed by** and the **From** and **To** dates. **Clear filters** resets them.",
+          "Use the counts above the list as quick filters: **All events**, **Failed sign-ins** and **Deletions**. They count under your other filters, and show how many people acted.",
+          "Select **Export** to download exactly what's filtered, every page of it, as an Excel workbook.",
+        ],
+        notes: [
+          "Only admins can open the audit log. The **Audit trail** export under **Reports** stays available to every role, for asset changes only.",
         ],
       },
     ],

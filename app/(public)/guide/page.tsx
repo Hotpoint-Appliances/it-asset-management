@@ -77,6 +77,12 @@ const ACCESS: {
     manager: "no",
     viewer: "no",
   },
+  {
+    task: "View and export the audit log of every change and sign-in",
+    admin: "yes",
+    manager: "no",
+    viewer: "no",
+  },
 ];
 
 function AccessCell({ value }: { value: Access }) {
