@@ -133,3 +133,21 @@ export interface SpecificationBreakdown {
   /** Options in use, in each list's sort order, plus how many assets have none for the kind. */
   kinds: Record<SpecKind, { options: CountByName[]; notRecorded: number }>;
 }
+
+/** What the Categories tab cross-tabulates against each category. */
+export type CategoryDimension =
+  "status" | "condition" | "acquisition" | "warranty";
+
+export interface CategoryCount {
+  categoryId: number;
+  /** A status or condition id, an acquisition type or warranty state, as text. */
+  key: string;
+  count: number;
+}
+
+export interface CategoryBreakdown {
+  /** Categories with at least one asset in scope, labelled "Parent › Child", by name. */
+  categories: { id: number; name: string }[];
+  /** Only non-zero counts; every dimension but `status` leaves disposed assets out. */
+  counts: Record<CategoryDimension, CategoryCount[]>;
+}

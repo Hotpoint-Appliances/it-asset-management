@@ -240,6 +240,50 @@ export function SpecificationsDashboardSkeleton() {
   );
 }
 
+/** Mirrors app/(dashboard)/dashboard/categories/page.tsx: the Category filter, the status table,
+ * then the condition, new-or-refurbished and warranty tables. */
+export function CategoriesDashboardSkeleton() {
+  return (
+    <div className="flex flex-col gap-6">
+      <div className="flex flex-col gap-4">
+        <DashboardHeaderSkeleton />
+        <Skeleton className="h-8 w-[6.75rem] rounded-md" />
+      </div>
+      <MatrixSkeleton title="Status by category" />
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
+        <MatrixSkeleton title="Condition by category" />
+        <MatrixSkeleton title="New or refurbished by category" />
+        <MatrixSkeleton
+          title="Warranty by category"
+          className="xl:col-span-2"
+        />
+      </div>
+    </div>
+  );
+}
+
+function MatrixSkeleton({
+  title,
+  className,
+}: {
+  title: string;
+  className?: string;
+}) {
+  return (
+    <Card className={className}>
+      <CardHeader className="pb-3">
+        <CardTitle className="text-base">{title}</CardTitle>
+        <Skeleton className="h-3 w-40" />
+      </CardHeader>
+      <CardContent className="flex flex-col gap-3 pt-0">
+        {Array.from({ length: 5 }, (_, i) => (
+          <Skeleton key={i} className="h-5 w-full" />
+        ))}
+      </CardContent>
+    </Card>
+  );
+}
+
 function TrendSkeleton({ title }: { title: string }) {
   return (
     <Card className="lg:col-span-2">

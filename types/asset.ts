@@ -1,5 +1,6 @@
 import type { AssetSort } from "@/lib/assetSort";
 import type { SpecFilters } from "@/lib/specifications";
+import type { WarrantyState } from "@/lib/warranty";
 
 export type DepreciationMethod = "straight_line";
 
@@ -139,6 +140,8 @@ export interface AssetFilters {
   conditionIds: number[];
   /** "new" / "refurbished", plus `notRecorded` for assets with none; omitted means no such filter. */
   acquisition?: AcquisitionFilter;
+  /** In warranty / expired / not recorded; empty or omitted means no such filter. */
+  warranty?: WarrantyState[];
   /** RAM / storage / processor / OS options (or "Not recorded"); omitted means no such filter. */
   specifications?: SpecFilters;
   search: string | null;

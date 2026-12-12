@@ -35,6 +35,11 @@ import {
   ACQUISITION_TYPE_LABEL,
 } from "@/lib/acquisition";
 import {
+  WARRANTY_FILTER_PARAM,
+  WARRANTY_STATES,
+  WARRANTY_STATE_LABEL,
+} from "@/lib/warranty";
+import {
   SPEC_FILTER_PARAM,
   SPEC_KINDS,
   SPEC_KIND_LABEL,
@@ -86,6 +91,7 @@ const FILTER_KEYS = [
   "locationId",
   "conditionId",
   ACQUISITION_FILTER_PARAM,
+  WARRANTY_FILTER_PARAM,
   ...SPEC_PARAMS,
 ] as const;
 
@@ -353,6 +359,15 @@ export function AssetsList({
             ]}
             selected={currentValues(ACQUISITION_FILTER_PARAM)}
             onChange={(v) => setMulti(ACQUISITION_FILTER_PARAM, v)}
+          />
+          <MultiSelectFilter
+            label="Warranty"
+            options={WARRANTY_STATES.map((s) => ({
+              value: s,
+              label: WARRANTY_STATE_LABEL[s],
+            }))}
+            selected={currentValues(WARRANTY_FILTER_PARAM)}
+            onChange={(v) => setMulti(WARRANTY_FILTER_PARAM, v)}
           />
           <MultiSelectFilter
             label="Specifications"

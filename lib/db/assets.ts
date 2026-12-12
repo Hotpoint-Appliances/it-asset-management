@@ -289,6 +289,13 @@ export function buildAssetFilterClause(
       ? ` AND (a.acquisition_type = ANY(${types}) OR a.acquisition_type IS NULL)`
       : ` AND a.acquisition_type = ANY(${types})`;
   }
+  // Warranty cover: any of the chosen states, judged against today.
+  if (filters.warranty?.length) {
+    params.push(filters.warranty);
+    const states = `$${params.length}::text[]`;
+    where += ` AND (CASE WHEN a.warranty_expiry IS NULL THEN 'none'
+      WHEN a.warranty_expiry >= CURRENT_DATE THEN 'active' ELSE 'expired' END) = ANY(${states})`;
+  }
   // Each specification kind: any of the chosen options, or (for "Not recorded") none chosen.
   // The column comes from the fixed SPEC_KIND_COLUMN map, never from the request.
   for (const kind of SPEC_KINDS) {

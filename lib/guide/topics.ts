@@ -135,7 +135,7 @@ export const guideTopics: GuideTopic[] = [
         title: "The asset list",
         steps: [
           "Open **Assets** from the sidebar.",
-          'Search by tag, name, serial number, **Invoice number**, owner, owner email, **Staff number** or specifications (such as "i7" or "Office 2019"), or narrow the list with the status, category, department, location, condition, **Acquired as** and **Specifications** filters.',
+          'Search by tag, name, serial number, **Invoice number**, owner, owner email, **Staff number** or specifications (such as "i7" or "Office 2019"), or narrow the list with the status, category, department, location, condition, **Acquired as**, **Warranty** and **Specifications** filters.',
           "Select a column heading to sort by it. Select it again to reverse the order, and a third time to go back to the default.",
           "Use the columns menu to choose which columns show, and **Export** to download the filtered list to Excel.",
           "Select any row to open that asset.",
@@ -144,6 +144,7 @@ export const guideTopics: GuideTopic[] = [
           "Viewers only see assets in their own department. Admins and asset managers see every department.",
           "**Clear filters** resets the filters but keeps your sort.",
           "The **Acquired as** filter offers **New**, **Refurbished** and **Not recorded** (assets where nobody has set it). The **Acquired as** column is hidden by default: turn it on from the columns menu.",
+          "The **Warranty** filter offers **In warranty** (expiry today or later), **Expired** and **Not recorded**.",
           "The **Specifications** filter lists every **RAM**, **Storage**, **Processor** and **Operating system** option, plus **Not recorded** under each to find assets with nothing chosen. Options in the same list widen the match (8GB or 16GB); options from different lists narrow it (16GB and Intel Core i7).",
         ],
       },
@@ -579,6 +580,18 @@ export const guideTopics: GuideTopic[] = [
           "**Assets**, **Specifications recorded** (at least one of RAM, storage, processor or operating system) and **None recorded**.",
           "One card each for **RAM**, **Storage**, **Processor** and **Operating system**, listing the options in use and **Not recorded**. Click a bar or tile to open those assets.",
           "Use **Category** to narrow it, for example to laptops, so phones don't count towards **Not recorded** under **Processor**.",
+        ],
+      },
+      {
+        id: "categories-dashboard",
+        title: "Categories on the dashboard",
+        intro:
+          "The **Categories** tab, next to **Specifications**, breaks each category down in four tables. Viewers see their own department only.",
+        notes: [
+          "**Status by category**: how many assets of each category have each status, disposed included.",
+          "**Condition by category**, **New or refurbished by category** (from **Acquired as**, with **Not recorded** for assets where it isn't set) and **Warranty by category** (**In warranty** when the expiry is today or later, **Expired**, or **Not recorded**). These three leave disposed assets out.",
+          "Each table has a **Total** column and row. A category with no assets in a column shows **0**. Click any other number to open exactly those assets on **Assets**.",
+          "Use **Category** to narrow the tables to some categories. On a narrow screen a table scrolls sideways, with the category names kept in view.",
         ],
       },
       {

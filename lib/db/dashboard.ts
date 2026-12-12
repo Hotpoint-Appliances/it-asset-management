@@ -10,6 +10,8 @@ import type {
   LifecycleOverview,
   MonthlyMovement,
   SpecificationBreakdown,
+  CategoryBreakdown,
+  CategoryDimension,
 } from "@/types/dashboard";
 import { SPEC_KINDS, type SpecKind } from "@/lib/specifications";
 
@@ -388,4 +390,68 @@ export async function getSpecificationBreakdown(
     };
   }
   return { total: Number(t.total), anyRecorded: Number(t.any_recorded), kinds };
+}
+
+/** The Categories tab: every live asset in scope (optionally only `categoryIds`) counted per
+ * category against its status, and, leaving disposed assets out, against its condition, whether
+ * it was bought new or refurbished, and its warranty cover today. One pass over the assets. */
+export async function getCategoryBreakdown(
+  requester: AssetRequester,
+  categoryIds: number[],
+): Promise<CategoryBreakdown> {
+  const params = [
+    ...scopeParams(requester),
+    categoryIds.length ? categoryIds : null,
+  ];
+  const result = await query<{
+    dimension: CategoryDimension;
+    category_id: number;
+    key: string;
+    count: string;
+  }>(
+    `WITH scoped AS (
+       SELECT a.category_id, a.status_id, a.condition_id, a.acquisition_type, a.warranty_expiry,
+              st.name = 'disposed' AS disposed
+       FROM assets a JOIN asset_statuses st ON st.id = a.status_id
+       WHERE a.deleted_at IS NULL AND ${SCOPE} AND ($3::int[] IS NULL OR a.category_id = ANY($3))
+     )
+     SELECT 'status' AS dimension, category_id, status_id::text AS key, count(*) AS count
+       FROM scoped GROUP BY 2, 3
+     UNION ALL
+     SELECT 'condition', category_id, condition_id::text, count(*)
+       FROM scoped WHERE NOT disposed GROUP BY 2, 3
+     UNION ALL
+     SELECT 'acquisition', category_id, COALESCE(acquisition_type, 'none'), count(*)
+       FROM scoped WHERE NOT disposed GROUP BY 2, 3
+     UNION ALL
+     SELECT 'warranty', category_id,
+            CASE WHEN warranty_expiry IS NULL THEN 'none'
+                 WHEN warranty_expiry >= CURRENT_DATE THEN 'active' ELSE 'expired' END,
+            count(*)
+       FROM scoped WHERE NOT disposed GROUP BY 2, 3`,
+    params,
+  );
+  const used = [...new Set(result.rows.map((r) => r.category_id))];
+  const categories = used.length
+    ? await query<{ id: number; name: string }>(
+        `SELECT c.id, ${withParent("c")} AS name
+         FROM categories c LEFT JOIN categories p ON p.id = c.parent_category_id
+         WHERE c.id = ANY($1::int[]) ORDER BY 2`,
+        [used],
+      )
+    : { rows: [] };
+  const counts: CategoryBreakdown["counts"] = {
+    status: [],
+    condition: [],
+    acquisition: [],
+    warranty: [],
+  };
+  for (const r of result.rows) {
+    counts[r.dimension].push({
+      categoryId: r.category_id,
+      key: r.key,
+      count: Number(r.count),
+    });
+  }
+  return { categories: categories.rows, counts };
 }

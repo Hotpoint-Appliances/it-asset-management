@@ -13,6 +13,7 @@ import { parseAssetSort } from "@/lib/assetSort";
 import { parseAssetPageSize } from "@/lib/assetPageSize";
 import { listSpecificationOptions } from "@/lib/db/specificationOptions";
 import { parseSpecFilters } from "@/lib/specifications";
+import { WARRANTY_FILTER_PARAM, parseWarrantyFilter } from "@/lib/warranty";
 import {
   ACQUISITION_FILTER_PARAM,
   parseAcquisitionFilter,
@@ -60,6 +61,7 @@ export default async function AssetsPage({
     acquisition: parseAcquisitionFilter(
       toArray(params[ACQUISITION_FILTER_PARAM]),
     ),
+    warranty: parseWarrantyFilter(toArray(params[WARRANTY_FILTER_PARAM])),
     specifications: parseSpecFilters((key) => toArray(params[key])),
     search:
       typeof params.search === "string" && params.search ? params.search : null,

@@ -11,6 +11,7 @@ import { cn } from "@/lib/utils";
 const TABS: { label: string; href: string; roles?: RoleName[] }[] = [
   { label: "Assets", href: "/" },
   { label: "Specifications", href: "/dashboard/specifications" },
+  { label: "Categories", href: "/dashboard/categories" },
   {
     label: "Issue forms",
     href: "/dashboard/issue-forms",

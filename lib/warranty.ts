@@ -44,3 +44,22 @@ export function warrantyMonthsLabel(months: number): string {
   const years = months / 12;
   return `${months} ${unit} (${years} year${years === 1 ? "" : "s"})`;
 }
+
+/** Warranty cover on a given day: in warranty (expiry today or later), expired, or no expiry
+ * recorded. The asset list's `warranty` filter and the Categories dashboard share these. */
+export const WARRANTY_STATES = ["active", "expired", "none"] as const;
+export type WarrantyState = (typeof WARRANTY_STATES)[number];
+
+export const WARRANTY_STATE_LABEL: Record<WarrantyState, string> = {
+  active: "In warranty",
+  expired: "Expired",
+  none: "Not recorded",
+};
+
+export const WARRANTY_FILTER_PARAM = "warranty";
+
+/** The `warranty` query param's states, as repeated values or a comma list. */
+export function parseWarrantyFilter(values: string[]): WarrantyState[] {
+  const parts = values.flatMap((v) => v.split(","));
+  return WARRANTY_STATES.filter((s) => parts.includes(s));
+}

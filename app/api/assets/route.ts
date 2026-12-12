@@ -26,6 +26,7 @@ import {
 } from "@/lib/notifications/triggers";
 import type { AssetFilters } from "@/types/asset";
 import { parseSpecFilters } from "@/lib/specifications";
+import { WARRANTY_FILTER_PARAM, parseWarrantyFilter } from "@/lib/warranty";
 import {
   ACQUISITION_FILTER_PARAM,
   parseAcquisitionFilter,
@@ -54,6 +55,7 @@ export async function GET(request: NextRequest) {
     acquisition: parseAcquisitionFilter(
       searchParams.getAll(ACQUISITION_FILTER_PARAM),
     ),
+    warranty: parseWarrantyFilter(searchParams.getAll(WARRANTY_FILTER_PARAM)),
     specifications: parseSpecFilters((key) => searchParams.getAll(key)),
     search: searchParams.get("search") || null,
     sort: parseAssetSort(searchParams.get("sort"), searchParams.get("dir")),
