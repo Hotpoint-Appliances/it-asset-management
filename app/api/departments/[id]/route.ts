@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { auditDelete, auditUpdate } from "@/lib/db/systemAuditLog";
 import { getApiSession, requireApiRole } from "@/lib/auth/api";
 import { updateDepartment, deleteDepartment } from "@/lib/db/departments";
 import { validateDepartmentInput } from "@/lib/validation/departments";
@@ -24,7 +25,9 @@ export async function PATCH(
     return NextResponse.json({ error: validated.error }, { status: 400 });
   }
 
-  const department = await updateDepartment(id, validated.data);
+  const department = await auditUpdate("department", id, session.userId, () =>
+    updateDepartment(id, validated.data),
+  );
   if (!department) {
     return NextResponse.json(
       { error: "Department not found" },
@@ -49,7 +52,9 @@ export async function DELETE(
   }
 
   try {
-    const deleted = await deleteDepartment(id);
+    const deleted = await auditDelete("department", id, session.userId, () =>
+      deleteDepartment(id),
+    );
     if (!deleted) {
       return NextResponse.json(
         { error: "Department not found" },

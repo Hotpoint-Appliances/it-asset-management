@@ -1,6 +1,7 @@
 import { acquisitionLabel } from "@/lib/acquisition";
 import { query } from "./query";
 import { toIsoString, toDateOnlyString } from "./dates";
+import { resolvedAuditValue } from "./auditLookups";
 import {
   buildAssetFilterClause,
   buildAssetOrderBy,
@@ -159,33 +160,6 @@ export async function listAssetRegister(
     createdAt: toIsoString(r.created_at)!,
   }));
 }
-
-/** Audit `field_name` -> the table (and display column) its old/new values are ids into. Only
- * constants are interpolated into the SQL below, never request data. */
-const AUDIT_LOOKUPS: Record<string, { table: string; column: string }> = {
-  category_id: { table: "categories", column: "name" },
-  location_id: { table: "locations", column: "name" },
-  department_id: { table: "departments", column: "name" },
-  condition_id: { table: "asset_conditions", column: "name" },
-  status_id: { table: "asset_statuses", column: "name" },
-  vendor_id: { table: "vendors", column: "name" },
-  assigned_user_id: { table: "users", column: "full_name" },
-  ram_option_id: { table: "specification_options", column: "name" },
-  storage_option_id: { table: "specification_options", column: "name" },
-  processor_option_id: { table: "specification_options", column: "name" },
-  os_option_id: { table: "specification_options", column: "name" },
-};
-
-/** Resolves `l.<col>` to a display name for id-backed fields (comparing id::text so a stale or
- * malformed value can never raise a cast error), falling back to the raw value when the row it
- * pointed at no longer exists. */
-const resolvedAuditValue = (col: "old_value" | "new_value") =>
-  `CASE l.field_name ${Object.entries(AUDIT_LOOKUPS)
-    .map(
-      ([field, { table, column }]) =>
-        `WHEN '${field}' THEN COALESCE((SELECT x.${column} FROM ${table} x WHERE x.id::text = l.${col}), l.${col})`,
-    )
-    .join(" ")} ELSE l.${col} END`;
 
 export interface AuditExportFilters {
   assetId: string | null;

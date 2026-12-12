@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { auditCreate } from "@/lib/db/systemAuditLog";
 import { getApiSession, requireApiRole } from "@/lib/auth/api";
 import {
   listSpecificationOptions,
@@ -29,6 +30,7 @@ export async function POST(request: NextRequest) {
 
   try {
     const option = await createSpecificationOption(validated.data);
+    await auditCreate("specification_option", option.id, session.userId);
     return NextResponse.json({ option }, { status: 201 });
   } catch (err) {
     if (isUniqueViolation(err)) {

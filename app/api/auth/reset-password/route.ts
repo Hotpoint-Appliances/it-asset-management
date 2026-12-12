@@ -4,6 +4,8 @@ import { isEmailConfigured } from "@/lib/email/graphClient";
 import { sendEmail } from "@/lib/email/sendEmail";
 import { renderPasswordChangedEmail } from "@/lib/email/templates";
 import { validateResetPasswordInput } from "@/lib/validation/auth";
+import { logSystemEvent } from "@/lib/db/systemAuditLog";
+import { requestIp } from "@/lib/requestIp";
 
 /** Public: sets a new password from an emailed reset link (see app/api/auth/forgot-password).
  * Every existing session is revoked and no new one is issued; the user signs in with the new
@@ -28,6 +30,16 @@ export async function POST(request: NextRequest) {
   }
 
   // Tells the account owner, so a reset they didn't make doesn't go unnoticed.
+  await logSystemEvent({
+    entityType: "auth",
+    entityId: user.id,
+    entityLabel: user.email,
+    actionType: "password_reset",
+    note: "From an emailed reset link",
+    ip: requestIp(request),
+    performedBy: user.id,
+  });
+
   if (isEmailConfigured()) {
     after(async () => {
       try {

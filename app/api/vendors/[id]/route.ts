@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { auditDelete, auditUpdate } from "@/lib/db/systemAuditLog";
 import { getApiSession, requireApiRole } from "@/lib/auth/api";
 import { updateVendor, deleteVendor } from "@/lib/db/vendors";
 import { validateVendorInput } from "@/lib/validation/vendors";
@@ -24,7 +25,9 @@ export async function PATCH(
     return NextResponse.json({ error: validated.error }, { status: 400 });
   }
 
-  const vendor = await updateVendor(id, validated.data);
+  const vendor = await auditUpdate("vendor", id, session.userId, () =>
+    updateVendor(id, validated.data),
+  );
   if (!vendor) {
     return NextResponse.json({ error: "Vendor not found" }, { status: 404 });
   }
@@ -46,7 +49,9 @@ export async function DELETE(
   }
 
   try {
-    const deleted = await deleteVendor(id);
+    const deleted = await auditDelete("vendor", id, session.userId, () =>
+      deleteVendor(id),
+    );
     if (!deleted) {
       return NextResponse.json({ error: "Vendor not found" }, { status: 404 });
     }

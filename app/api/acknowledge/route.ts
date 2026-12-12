@@ -3,6 +3,7 @@ import { IssueFormError, acknowledgeIssueForm } from "@/lib/db/issueForms";
 import { scheduleAcknowledgedNotifications } from "@/lib/issueForms/notify";
 import { USER_COMMENTS_MAX_LENGTH } from "@/lib/issueForms/rules";
 import { optionalString } from "@/lib/validation/helpers";
+import { requestIp } from "@/lib/requestIp";
 
 /** No session: the emailed token is the credential. This is a POST on purpose, because mail
  * scanners open every link in a message, so simply visiting the page must never sign anything. */
@@ -29,11 +30,7 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  // nginx sets X-Real-IP; X-Forwarded-For covers any other proxy in front.
-  const ip =
-    request.headers.get("x-real-ip") ??
-    request.headers.get("x-forwarded-for")?.split(",")[0].trim() ??
-    null;
+  const ip = requestIp(request);
   const userAgent = request.headers.get("user-agent");
 
   try {
@@ -42,7 +39,7 @@ export async function POST(request: NextRequest) {
       body.typedName,
       userComments || null,
       {
-        ip: ip?.slice(0, 64) ?? null,
+        ip,
         userAgent: userAgent?.slice(0, 500) ?? null,
       },
     );

@@ -66,7 +66,7 @@ export async function isPasswordResetTokenValid(
 export async function resetPasswordWithToken(
   token: string,
   password: string,
-): Promise<{ email: string; fullName: string } | null> {
+): Promise<{ id: string; email: string; fullName: string } | null> {
   const passwordHash = await hashPassword(password);
   return withTransaction(async (client) => {
     // FOR UPDATE: two submits of the same link can't both succeed.
@@ -98,6 +98,6 @@ export async function resetPasswordWithToken(
        WHERE id = $1`,
       [row.user_id, passwordHash, changedAt],
     );
-    return { email: row.email, fullName: row.full_name };
+    return { id: row.user_id, email: row.email, fullName: row.full_name };
   });
 }

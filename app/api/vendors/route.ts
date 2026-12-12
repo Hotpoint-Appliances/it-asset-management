@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { auditCreate } from "@/lib/db/systemAuditLog";
 import { getApiSession, requireApiRole } from "@/lib/auth/api";
 import { listVendors, createVendor } from "@/lib/db/vendors";
 import { validateVendorInput } from "@/lib/validation/vendors";
@@ -28,5 +29,6 @@ export async function POST(request: NextRequest) {
   }
 
   const vendor = await createVendor(validated.data);
+  await auditCreate("vendor", vendor.id, session.userId);
   return NextResponse.json({ vendor }, { status: 201 });
 }

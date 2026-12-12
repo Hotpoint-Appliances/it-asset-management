@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { auditDelete, auditUpdate } from "@/lib/db/systemAuditLog";
 import { getApiSession, requireApiRole } from "@/lib/auth/api";
 import {
   updateSpecificationOption,
@@ -29,7 +30,12 @@ export async function PATCH(
   }
 
   try {
-    const option = await updateSpecificationOption(id, validated.data);
+    const option = await auditUpdate(
+      "specification_option",
+      id,
+      session.userId,
+      () => updateSpecificationOption(id, validated.data),
+    );
     if (!option) {
       return NextResponse.json({ error: "Option not found" }, { status: 404 });
     }
@@ -60,7 +66,12 @@ export async function DELETE(
   }
 
   try {
-    const deleted = await deleteSpecificationOption(id);
+    const deleted = await auditDelete(
+      "specification_option",
+      id,
+      session.userId,
+      () => deleteSpecificationOption(id),
+    );
     if (!deleted) {
       return NextResponse.json({ error: "Option not found" }, { status: 404 });
     }

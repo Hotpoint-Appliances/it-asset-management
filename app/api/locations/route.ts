@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { auditCreate } from "@/lib/db/systemAuditLog";
 import { getApiSession, requireApiRole } from "@/lib/auth/api";
 import { listLocations, createLocation } from "@/lib/db/locations";
 import { validateLocationInput } from "@/lib/validation/locations";
@@ -34,5 +35,6 @@ export async function POST(request: NextRequest) {
   }
 
   const location = await createLocation(validated.data);
+  await auditCreate("location", location.id, session.userId);
   return NextResponse.json({ location }, { status: 201 });
 }

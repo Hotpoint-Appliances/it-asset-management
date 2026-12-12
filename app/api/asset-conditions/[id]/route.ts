@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { auditDelete, auditUpdate } from "@/lib/db/systemAuditLog";
 import { getApiSession, requireApiRole } from "@/lib/auth/api";
 import {
   updateAssetCondition,
@@ -27,7 +28,12 @@ export async function PATCH(
     return NextResponse.json({ error: validated.error }, { status: 400 });
   }
 
-  const condition = await updateAssetCondition(id, validated.data);
+  const condition = await auditUpdate(
+    "asset_condition",
+    id,
+    session.userId,
+    () => updateAssetCondition(id, validated.data),
+  );
   if (!condition) {
     return NextResponse.json({ error: "Condition not found" }, { status: 404 });
   }
@@ -49,7 +55,12 @@ export async function DELETE(
   }
 
   try {
-    const deleted = await deleteAssetCondition(id);
+    const deleted = await auditDelete(
+      "asset_condition",
+      id,
+      session.userId,
+      () => deleteAssetCondition(id),
+    );
     if (!deleted) {
       return NextResponse.json(
         { error: "Condition not found" },

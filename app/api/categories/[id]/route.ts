@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { auditDelete, auditUpdate } from "@/lib/db/systemAuditLog";
 import { getApiSession, requireApiRole } from "@/lib/auth/api";
 import {
   listCategories,
@@ -60,7 +61,9 @@ export async function PATCH(
     }
   }
 
-  const category = await updateCategory(id, validated.data);
+  const category = await auditUpdate("category", id, session.userId, () =>
+    updateCategory(id, validated.data),
+  );
   if (!category) {
     return NextResponse.json({ error: "Category not found" }, { status: 404 });
   }
@@ -82,7 +85,9 @@ export async function DELETE(
   }
 
   try {
-    const deleted = await deleteCategory(id);
+    const deleted = await auditDelete("category", id, session.userId, () =>
+      deleteCategory(id),
+    );
     if (!deleted) {
       return NextResponse.json(
         { error: "Category not found" },

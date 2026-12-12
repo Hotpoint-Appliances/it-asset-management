@@ -7,6 +7,8 @@ import {
 } from "@/lib/auth/session";
 import { verifySsoHandoff } from "@/lib/auth/sso";
 import { withBasePath } from "@/lib/basePath";
+import { logSystemEvent } from "@/lib/db/systemAuditLog";
+import { requestIp } from "@/lib/requestIp";
 
 /** A relative redirect: it lands on whatever origin the browser used (nginx in production, the
  * Hub's dev rewrite locally), where an absolute URL built from this request's Host could point
@@ -38,6 +40,17 @@ export async function GET(request: NextRequest) {
 
     const user = await findUserByEmail(check.email);
     if (!user || !user.isActive) {
+      await logSystemEvent({
+        entityType: "auth",
+        entityId: user?.id ?? null,
+        entityLabel: user?.email ?? check.email,
+        actionType: "sign_in_failed",
+        note: user
+          ? "Apps Hub: account is deactivated"
+          : "Apps Hub: no account with this email",
+        ip: requestIp(request),
+        performedBy: user?.id ?? null,
+      });
       return redirectTo("/sso-unavailable?reason=no_account");
     }
 
@@ -50,6 +63,15 @@ export async function GET(request: NextRequest) {
       email: user.email,
     });
     await touchLastLogin(user.id);
+    await logSystemEvent({
+      entityType: "auth",
+      entityId: user.id,
+      entityLabel: user.email,
+      actionType: "sign_in",
+      note: "Apps Hub",
+      ip: requestIp(request),
+      performedBy: user.id,
+    });
     return redirectTo("/");
   } catch (error) {
     console.error("SSO sign-in failed:", error);

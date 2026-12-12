@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { auditDelete, auditUpdate } from "@/lib/db/systemAuditLog";
 import { getApiSession, requireApiRole } from "@/lib/auth/api";
 import { updateAssetStatus, deleteAssetStatus } from "@/lib/db/assetStatuses";
 import { validateAssetStatusInput } from "@/lib/validation/assetStatuses";
@@ -24,7 +25,9 @@ export async function PATCH(
     return NextResponse.json({ error: validated.error }, { status: 400 });
   }
 
-  const status = await updateAssetStatus(id, validated.data);
+  const status = await auditUpdate("asset_status", id, session.userId, () =>
+    updateAssetStatus(id, validated.data),
+  );
   if (!status) {
     return NextResponse.json({ error: "Status not found" }, { status: 404 });
   }
@@ -46,7 +49,9 @@ export async function DELETE(
   }
 
   try {
-    const deleted = await deleteAssetStatus(id);
+    const deleted = await auditDelete("asset_status", id, session.userId, () =>
+      deleteAssetStatus(id),
+    );
     if (!deleted) {
       return NextResponse.json({ error: "Status not found" }, { status: 404 });
     }
