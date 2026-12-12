@@ -198,6 +198,7 @@ CREATE TABLE assets (
 
   condition_id INT NOT NULL REFERENCES asset_conditions(id),
   status_id INT NOT NULL REFERENCES asset_statuses(id),
+  acquisition_type VARCHAR(20), -- 'new' | 'refurbished' | NULL (not recorded), enforced in lib/validation/assets.ts (migration 017)
 
   -- Procurement / warranty / depreciation
   vendor_id INT REFERENCES vendors(id),

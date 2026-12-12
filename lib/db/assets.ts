@@ -49,6 +49,7 @@ export interface AssetRow {
   specifications: string | null;
   condition_id: number;
   status_id: number;
+  acquisition_type: Asset["acquisitionType"];
   vendor_id: number | null;
   invoice_number: string | null;
   // pg parses date/timestamptz columns into Date objects at runtime; see lib/db/dates.ts
@@ -89,6 +90,7 @@ export function mapAsset(row: AssetRow): Asset {
     specifications: row.specifications,
     conditionId: row.condition_id,
     statusId: row.status_id,
+    acquisitionType: row.acquisition_type,
     vendorId: row.vendor_id,
     invoiceNumber: row.invoice_number,
     purchaseDate: toDateOnlyString(row.purchase_date),
@@ -109,7 +111,7 @@ export const SELECT_COLUMNS = `id, asset_tag, name, category_id, model_number, s
   condition_id, status_id, vendor_id, invoice_number, purchase_date, purchase_cost, warranty_expiry,
   depreciation_method, useful_life_months, salvage_value, notes, created_by, created_at, updated_at,
   staff_number, date_assigned, specifications,
-  ram_option_id, storage_option_id, processor_option_id, os_option_id`;
+  ram_option_id, storage_option_id, processor_option_id, os_option_id, acquisition_type`;
 
 const RELATIONS_SELECT = `
   a.id, a.asset_tag, a.name, a.category_id, a.model_number, a.serial_number,
@@ -117,7 +119,7 @@ const RELATIONS_SELECT = `
   a.condition_id, a.status_id, a.vendor_id, a.invoice_number, a.purchase_date, a.purchase_cost, a.warranty_expiry,
   a.depreciation_method, a.useful_life_months, a.salvage_value, a.notes, a.created_by,
   a.created_at, a.updated_at, a.staff_number, a.date_assigned, a.specifications,
-  a.ram_option_id, a.storage_option_id, a.processor_option_id, a.os_option_id,
+  a.ram_option_id, a.storage_option_id, a.processor_option_id, a.os_option_id, a.acquisition_type,
   spec_ram.name AS ram_name, spec_storage.name AS storage_name,
   spec_processor.name AS processor_name, spec_os.name AS os_name,
   c.name AS category_name, l.name AS location_name, d.name AS department_name,
@@ -184,6 +186,7 @@ interface AssetListRow {
   status_id: number;
   status_name: string;
   condition_name: string;
+  acquisition_type: AssetListItem["acquisitionType"];
   location_id: number;
   location_name: string;
   department_id: number;
@@ -208,6 +211,7 @@ function mapAssetListItem(row: AssetListRow): AssetListItem {
     statusId: row.status_id,
     statusName: row.status_name,
     conditionName: row.condition_name,
+    acquisitionType: row.acquisition_type,
     locationId: row.location_id,
     locationName: row.location_name,
     departmentId: row.department_id,
@@ -276,6 +280,15 @@ export function buildAssetFilterClause(
       OR spec_os.name ILIKE '%' || $6 || '%')
     AND ($7::boolean IS FALSE OR a.department_id = $8)
   `;
+  // New / refurbished: any of the chosen values, or (for "Not recorded") none set.
+  const acquisition = filters.acquisition;
+  if (acquisition && (acquisition.types.length || acquisition.notRecorded)) {
+    params.push(acquisition.types);
+    const types = `$${params.length}::text[]`;
+    where += acquisition.notRecorded
+      ? ` AND (a.acquisition_type = ANY(${types}) OR a.acquisition_type IS NULL)`
+      : ` AND a.acquisition_type = ANY(${types})`;
+  }
   // Each specification kind: any of the chosen options, or (for "Not recorded") none chosen.
   // The column comes from the fixed SPEC_KIND_COLUMN map, never from the request.
   for (const kind of SPEC_KINDS) {
@@ -300,6 +313,7 @@ const ASSET_SORT_SQL: Record<AssetSort["key"], string> = {
   category: "lower(c.name)",
   status: "st.sort_order",
   condition: "cond.sort_order",
+  acquired: "a.acquisition_type",
   location: "lower(l.name)",
   department: "lower(d.name)",
   owner: "lower(COALESCE(au.full_name, a.owner_name))",
@@ -334,7 +348,7 @@ export async function listAssets(
     query<AssetListRow>(
       `SELECT a.id, a.asset_tag, a.name, a.serial_number, a.image_path,
               c.name AS category_name, a.status_id, st.name AS status_name,
-              cond.name AS condition_name,
+              cond.name AS condition_name, a.acquisition_type,
               a.location_id, l.name AS location_name, a.department_id, d.name AS department_name,
               a.assigned_user_id, au.full_name AS assigned_user_name, au.email AS assigned_user_email,
               a.owner_name, a.owner_email, a.staff_number, a.date_assigned
@@ -429,9 +443,10 @@ async function insertAsset(
          assigned_user_id, owner_name, owner_email, condition_id, status_id, vendor_id,
          purchase_date, purchase_cost, warranty_expiry, depreciation_method, useful_life_months,
          salvage_value, notes, created_by, invoice_number, staff_number, date_assigned,
-         specifications, ram_option_id, storage_option_id, processor_option_id, os_option_id
+         specifications, ram_option_id, storage_option_id, processor_option_id, os_option_id,
+         acquisition_type
        ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,
-         $23,$24,$25,$26,$27,$28,$29)
+         $23,$24,$25,$26,$27,$28,$29,$30)
        RETURNING ${SELECT_COLUMNS}`,
     [
       input.assetTag,
@@ -463,6 +478,7 @@ async function insertAsset(
       input.storageOptionId,
       input.processorOptionId,
       input.osOptionId,
+      input.acquisitionType,
     ],
   );
   const asset = mapAsset(result.rows[0]);
@@ -567,6 +583,7 @@ const TRACKED_FIELDS: { column: string; get: (i: AssetInput) => unknown }[] = [
   { column: "specifications", get: (i) => i.specifications },
   { column: "condition_id", get: (i) => i.conditionId },
   { column: "status_id", get: (i) => i.statusId },
+  { column: "acquisition_type", get: (i) => i.acquisitionType },
   { column: "vendor_id", get: (i) => i.vendorId },
   { column: "invoice_number", get: (i) => i.invoiceNumber },
   { column: "purchase_date", get: (i) => i.purchaseDate },
@@ -599,6 +616,7 @@ function fieldFromAsset(asset: Asset, column: string): unknown {
     specifications: asset.specifications,
     condition_id: asset.conditionId,
     status_id: asset.statusId,
+    acquisition_type: asset.acquisitionType,
     vendor_id: asset.vendorId,
     invoice_number: asset.invoiceNumber,
     // mapAsset already normalizes these to plain YYYY-MM-DD (toDateOnlyString), matching
@@ -637,6 +655,7 @@ function assetToInput(asset: Asset): AssetInput {
     specifications: asset.specifications,
     conditionId: asset.conditionId,
     statusId: asset.statusId,
+    acquisitionType: asset.acquisitionType,
     vendorId: asset.vendorId,
     invoiceNumber: asset.invoiceNumber,
     purchaseDate: asset.purchaseDate,
@@ -681,7 +700,8 @@ async function updateAssetInternal(
          purchase_date = $15, purchase_cost = $16, warranty_expiry = $17,
          depreciation_method = $18, useful_life_months = $19, salvage_value = $20, notes = $21,
          invoice_number = $22, staff_number = $23, date_assigned = $24, specifications = $25,
-         ram_option_id = $26, storage_option_id = $27, processor_option_id = $28, os_option_id = $29
+         ram_option_id = $26, storage_option_id = $27, processor_option_id = $28, os_option_id = $29,
+         acquisition_type = $30
        WHERE id = $1
        RETURNING ${SELECT_COLUMNS}`,
     [
@@ -714,6 +734,7 @@ async function updateAssetInternal(
       input.storageOptionId,
       input.processorOptionId,
       input.osOptionId,
+      input.acquisitionType,
     ],
   );
   const after = mapAsset(result.rows[0]);

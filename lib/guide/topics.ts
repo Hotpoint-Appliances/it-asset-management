@@ -135,7 +135,7 @@ export const guideTopics: GuideTopic[] = [
         title: "The asset list",
         steps: [
           "Open **Assets** from the sidebar.",
-          'Search by tag, name, serial number, **Invoice number**, owner, owner email, **Staff number** or specifications (such as "i7" or "Office 2019"), or narrow the list with the status, category, department, location, condition and **Specifications** filters.',
+          'Search by tag, name, serial number, **Invoice number**, owner, owner email, **Staff number** or specifications (such as "i7" or "Office 2019"), or narrow the list with the status, category, department, location, condition, **Acquired as** and **Specifications** filters.',
           "Select a column heading to sort by it. Select it again to reverse the order, and a third time to go back to the default.",
           "Use the columns menu to choose which columns show, and **Export** to download the filtered list to Excel.",
           "Select any row to open that asset.",
@@ -143,6 +143,7 @@ export const guideTopics: GuideTopic[] = [
         notes: [
           "Viewers only see assets in their own department. Admins and asset managers see every department.",
           "**Clear filters** resets the filters but keeps your sort.",
+          "The **Acquired as** filter offers **New**, **Refurbished** and **Not recorded** (assets where nobody has set it). The **Acquired as** column is hidden by default: turn it on from the columns menu.",
           "The **Specifications** filter lists every **RAM**, **Storage**, **Processor** and **Operating system** option, plus **Not recorded** under each to find assets with nothing chosen. Options in the same list widen the match (8GB or 16GB); options from different lists narrow it (16GB and Intel Core i7).",
         ],
       },
@@ -186,6 +187,7 @@ export const guideTopics: GuideTopic[] = [
           "Go to **Assets** and select **New asset** (or use quick actions).",
           "Fill in the asset tag, name, category, location, department, condition and status. Procurement details (**Vendor**, **Invoice number**, purchase date and cost, warranty expiry), depreciation and owner details are optional but feed the reports and alerts.",
           "Optionally pick the asset's **RAM**, **Storage**, **Processor** and **Operating system** under **Specifications** (each list is managed in **Settings → Specifications**), and add anything they don't cover, such as the Office version or screen size, under **Other details**. Leave a list on **Not recorded** when it doesn't apply.",
+          "Under **Condition & status**, optionally set **Acquired as** to **New** or **Refurbished**. Leave it on **Not recorded** if you don't know.",
           "Under Assignment, optionally record the owner's **Staff number** and the **Date assigned**. The specifications and Staff number prefill the asset's issue forms.",
           "Optionally add an image and accessories, then save.",
         ],
@@ -212,6 +214,7 @@ export const guideTopics: GuideTopic[] = [
           "Asset tags must be new, not already in the system and not repeated within the file.",
           "Each row needs an owner: an assigned user's email (someone with an account) or an owner name, not both.",
           "**RAM**, **Storage**, **Processor**, **Operating system** and **Other details** are optional columns. Pick the first four from their dropdowns (the options in **Settings → Specifications**). A file made from an older template, with a single **Specifications** column, is turned away: download a fresh template and move the values across.",
+          "**Acquired as** is an optional column: **New**, **Refurbished** or blank.",
           "**Staff number** and **Date assigned** are optional too. Use them to carry over who has each asset and since when from an existing register.",
           "The template keeps serial, model, invoice and staff numbers as text, so leading zeros like 00123 stay. When pasting from another workbook, use **Paste Values** so the template's formatting isn't replaced.",
           "Images, attachments and accessories aren't imported. Add them on each asset afterwards.",

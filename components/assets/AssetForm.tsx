@@ -18,7 +18,8 @@ import {
   type AccessoryRow,
 } from "./AccessoriesEditor";
 import { useUIStore } from "@/store";
-import type { AssetWithRelations } from "@/types/asset";
+import type { AcquisitionType, AssetWithRelations } from "@/types/asset";
+import { ACQUISITION_TYPES, ACQUISITION_TYPE_LABEL } from "@/lib/acquisition";
 import type { Category } from "@/types/category";
 import type { Location } from "@/types/location";
 import type { Department } from "@/types/department";
@@ -152,6 +153,7 @@ interface FormState {
   conditionId: number | null;
   statusId: number | null;
   statusTouched: boolean;
+  acquisitionType: "" | AcquisitionType;
   vendorId: number | null;
   invoiceNumber: string;
   purchaseDate: string;
@@ -203,6 +205,7 @@ const FIELD_LABELS: Partial<Record<keyof FormState, string>> = {
   dateAssigned: "Date assigned",
   conditionId: "Condition",
   statusId: "Status",
+  acquisitionType: "Acquired as",
   vendorId: "Vendor",
   invoiceNumber: "Invoice number",
   purchaseDate: "Purchase date",
@@ -241,6 +244,7 @@ function initialState(
     conditionId: asset?.conditionId ?? null,
     statusId: asset?.statusId ?? defaultStatusId,
     statusTouched: !!asset,
+    acquisitionType: asset?.acquisitionType ?? "",
     vendorId: asset?.vendorId ?? null,
     invoiceNumber: asset?.invoiceNumber ?? "",
     purchaseDate: asset?.purchaseDate?.slice(0, 10) ?? "",
@@ -542,6 +546,7 @@ export function AssetForm({
     if (form.conditionId != null)
       formData.set("conditionId", String(form.conditionId));
     if (form.statusId != null) formData.set("statusId", String(form.statusId));
+    formData.set("acquisitionType", form.acquisitionType);
     if (form.vendorId != null) formData.set("vendorId", String(form.vendorId));
     formData.set("invoiceNumber", form.invoiceNumber);
     formData.set("purchaseDate", form.purchaseDate);
@@ -905,6 +910,25 @@ export function AssetForm({
                   {s.name.replace(/_/g, " ")}
                 </option>
               ))}
+          </Select>
+        </Field>
+        <Field label="Acquired as" htmlFor="asset-acquisition-type">
+          <Select
+            id="asset-acquisition-type"
+            value={form.acquisitionType}
+            onChange={(e) =>
+              update(
+                "acquisitionType",
+                e.target.value as FormState["acquisitionType"],
+              )
+            }
+          >
+            <option value="">Not recorded</option>
+            {ACQUISITION_TYPES.map((t) => (
+              <option key={t} value={t}>
+                {ACQUISITION_TYPE_LABEL[t]}
+              </option>
+            ))}
           </Select>
         </Field>
       </Section>

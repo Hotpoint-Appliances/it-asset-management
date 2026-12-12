@@ -8,6 +8,7 @@ import { Pagination } from "@/components/shared/Pagination";
 import { usePagination } from "@/lib/hooks/usePagination";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { formatLookupName } from "@/lib/badgeVariants";
+import { acquisitionLabel } from "@/lib/acquisition";
 import { formatDateTime } from "@/lib/format";
 import { auditFieldName } from "@/lib/auditFieldName";
 import type { AssetAuditLogEntry } from "@/types/auditLog";
@@ -77,6 +78,7 @@ function formatValue(
   if (label) return label;
   // Resolved in SQL (lib/db/auditLog.ts); no label means the option was deleted since.
   if (fieldName?.endsWith("_option_id")) return "deleted option";
+  if (fieldName === "acquisition_type") return acquisitionLabel(value) ?? value;
   const lookupKey = fieldName ? LOOKUP_BY_FIELD[fieldName] : undefined;
   if (lookupKey) {
     const id = Number(value);

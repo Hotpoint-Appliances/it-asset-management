@@ -5,6 +5,7 @@ const FIELD_NAMES: Record<string, string> = {
   processor_option_id: "processor",
   os_option_id: "operating system",
   specifications: "other details",
+  acquisition_type: "acquired as",
 };
 
 /** How an asset_audit_log `field_name` reads in the timeline and the audit trail export:

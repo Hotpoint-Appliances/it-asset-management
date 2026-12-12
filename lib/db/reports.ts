@@ -1,3 +1,4 @@
+import { acquisitionLabel } from "@/lib/acquisition";
 import { query } from "./query";
 import { toIsoString, toDateOnlyString } from "./dates";
 import {
@@ -41,6 +42,8 @@ export interface AssetRegisterRow {
   dateAssigned: string | null;
   conditionName: string;
   statusName: string;
+  /** "New" / "Refurbished"; null when not recorded. */
+  acquisitionType: string | null;
   vendorName: string | null;
   invoiceNumber: string | null;
   purchaseDate: string | null;
@@ -86,6 +89,7 @@ export async function listAssetRegister(
     specifications: string | null;
     condition_name: string;
     status_name: string;
+    acquisition_type: string | null;
     vendor_name: string | null;
     invoice_number: string | null;
     purchase_date: Date | string | null;
@@ -105,7 +109,8 @@ export async function listAssetRegister(
             a.staff_number, a.date_assigned, spec_ram.name AS ram_name,
             spec_storage.name AS storage_name, spec_processor.name AS processor_name,
             spec_os.name AS os_name, a.specifications,
-            cond.name AS condition_name, st.name AS status_name, v.name AS vendor_name,
+            cond.name AS condition_name, st.name AS status_name, a.acquisition_type,
+            v.name AS vendor_name,
             a.invoice_number, a.purchase_date, a.purchase_cost, a.warranty_expiry, a.depreciation_method,
             a.useful_life_months, a.salvage_value, a.notes, cb.full_name AS created_by_name,
             a.created_at,
@@ -139,6 +144,7 @@ export async function listAssetRegister(
     dateAssigned: toDateOnlyString(r.date_assigned),
     conditionName: r.condition_name,
     statusName: r.status_name,
+    acquisitionType: acquisitionLabel(r.acquisition_type),
     vendorName: r.vendor_name,
     invoiceNumber: r.invoice_number,
     purchaseDate: toDateOnlyString(r.purchase_date),

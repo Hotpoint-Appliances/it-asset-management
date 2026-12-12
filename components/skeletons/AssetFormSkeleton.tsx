@@ -49,6 +49,7 @@ export function AssetFormSkeleton() {
       <Section title="Condition & status">
         <Field label="Condition" required />
         <Field label="Status" required />
+        <Field label="Acquired as" />
       </Section>
 
       <Section title="Accessories">

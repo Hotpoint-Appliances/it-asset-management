@@ -3,6 +3,9 @@ import type { SpecFilters } from "@/lib/specifications";
 
 export type DepreciationMethod = "straight_line";
 
+/** Whether the asset was bought new or refurbished (migration 017); null means not recorded. */
+export type AcquisitionType = "new" | "refurbished";
+
 export interface Asset {
   id: string;
   assetTag: string;
@@ -28,6 +31,7 @@ export interface Asset {
   specifications: string | null;
   conditionId: number;
   statusId: number;
+  acquisitionType: AcquisitionType | null;
   vendorId: number | null;
   invoiceNumber: string | null;
   purchaseDate: string | null;
@@ -73,6 +77,7 @@ export interface AssetListItem {
   statusId: number;
   statusName: string;
   conditionName: string;
+  acquisitionType: AcquisitionType | null;
   locationId: number;
   locationName: string;
   departmentId: number;
@@ -109,6 +114,7 @@ export interface AssetInput {
   specifications: string | null;
   conditionId: number;
   statusId: number;
+  acquisitionType: AcquisitionType | null;
   vendorId: number | null;
   invoiceNumber: string | null;
   purchaseDate: string | null;
@@ -120,12 +126,19 @@ export interface AssetInput {
   notes: string | null;
 }
 
+export interface AcquisitionFilter {
+  types: AcquisitionType[];
+  notRecorded: boolean;
+}
+
 export interface AssetFilters {
   statusIds: number[];
   categoryIds: number[];
   departmentIds: number[];
   locationIds: number[];
   conditionIds: number[];
+  /** "new" / "refurbished", plus `notRecorded` for assets with none; omitted means no such filter. */
+  acquisition?: AcquisitionFilter;
   /** RAM / storage / processor / OS options (or "Not recorded"); omitted means no such filter. */
   specifications?: SpecFilters;
   search: string | null;

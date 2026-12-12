@@ -9,6 +9,7 @@ export const ASSET_COLUMNS = [
   { key: "category", label: "Category", defaultVisible: true },
   { key: "status", label: "Status", defaultVisible: true },
   { key: "condition", label: "Condition", defaultVisible: true },
+  { key: "acquired", label: "Acquired as", defaultVisible: false },
   { key: "location", label: "Location", defaultVisible: true },
   { key: "department", label: "Department", defaultVisible: true },
   { key: "owner", label: "Owner", defaultVisible: true },

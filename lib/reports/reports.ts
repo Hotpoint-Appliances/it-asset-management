@@ -1,4 +1,5 @@
 import { auditFieldName } from "@/lib/auditFieldName";
+import { acquisitionLabel } from "@/lib/acquisition";
 import type { AssetRequester } from "@/lib/db/assets";
 import {
   listAssetRegister,
@@ -73,6 +74,7 @@ export async function buildAssetRegisterWorkbook(
       },
       { header: "Condition", key: "conditionName", width: 12 },
       { header: "Status", key: "statusName", width: 12 },
+      { header: "Acquired as", key: "acquisitionType", width: 13 },
       { header: "Vendor", key: "vendorName", width: 20 },
       { header: "Invoice number", key: "invoiceNumber", width: 18 },
       {
@@ -129,6 +131,13 @@ export async function buildAssetRegisterWorkbook(
   return workbook;
 }
 
+/** An audit row's old/new value as the UI reads it: status names "in repair", "New". */
+function auditValueCell(fieldName: string | null, value: string | null) {
+  if (fieldName === "status_id") return lookupCell(value);
+  if (fieldName === "acquisition_type") return acquisitionLabel(value);
+  return value;
+}
+
 export async function buildAuditTrailWorkbook(
   filters: AuditExportFilters,
   requester: AssetRequester,
@@ -164,10 +173,8 @@ export async function buildAuditTrailWorkbook(
       actionType: lookupCell(r.actionType),
       fieldName: r.fieldName ? auditFieldName(r.fieldName) : null,
       // status names in old/new values read like the UI ("in repair")
-      oldValue:
-        r.fieldName === "status_id" ? lookupCell(r.oldValue) : r.oldValue,
-      newValue:
-        r.fieldName === "status_id" ? lookupCell(r.newValue) : r.newValue,
+      oldValue: auditValueCell(r.fieldName, r.oldValue),
+      newValue: auditValueCell(r.fieldName, r.newValue),
     })),
     [
       "Audit trail",
