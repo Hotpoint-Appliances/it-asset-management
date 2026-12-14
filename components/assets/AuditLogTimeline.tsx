@@ -8,8 +8,10 @@ import { Pagination } from "@/components/shared/Pagination";
 import { usePagination } from "@/lib/hooks/usePagination";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { formatLookupName } from "@/lib/badgeVariants";
+import { acquisitionLabel } from "@/lib/acquisition";
 import { formatDateTime } from "@/lib/format";
 import { auditFieldName } from "@/lib/auditFieldName";
+import { ACTION_LABELS, NO_ACTOR_ACTIONS } from "@/lib/audit/events";
 import type { AssetAuditLogEntry } from "@/types/auditLog";
 import type { Location } from "@/types/location";
 import type { Department } from "@/types/department";
@@ -17,35 +19,6 @@ import type { AssetCondition } from "@/types/assetCondition";
 import type { AssetStatus } from "@/types/assetStatus";
 
 const PAGE_SIZE = 10;
-
-export const ACTION_LABELS: Record<string, string> = {
-  created: "Created",
-  updated: "Updated",
-  location_change: "Location changed",
-  department_change: "Department changed",
-  owner_change: "Owner changed",
-  condition_change: "Condition changed",
-  status_change: "Status changed",
-  disposed: "Disposed",
-  deleted: "Deleted",
-  accessory_added: "Accessory added",
-  accessory_removed: "Accessory removed",
-  accessory_updated: "Accessory updated",
-  issue_form_sent: "Issue form sent",
-  issue_form_resent: "Issue form re-sent",
-  issue_form_voided: "Issue form voided",
-  issue_form_expired: "Issue form expired",
-  issue_form_acknowledged: "Issue form acknowledged",
-  issue_form_disputed: "Issue form disputed",
-};
-
-/** Done by the recipient or the system, so the row's required performed_by (the person who
- * triggered the form) isn't who acted. The note says who did. */
-const NO_ACTOR_ACTIONS = [
-  "issue_form_expired",
-  "issue_form_acknowledged",
-  "issue_form_disputed",
-];
 
 /** Which lookup table (if any) a tracked field's old_value/new_value is an id into, resolved
  * against the id->name maps built below so the timeline shows "Warehouse A", not "5". */
@@ -77,6 +50,7 @@ function formatValue(
   if (label) return label;
   // Resolved in SQL (lib/db/auditLog.ts); no label means the option was deleted since.
   if (fieldName?.endsWith("_option_id")) return "deleted option";
+  if (fieldName === "acquisition_type") return acquisitionLabel(value) ?? value;
   const lookupKey = fieldName ? LOOKUP_BY_FIELD[fieldName] : undefined;
   if (lookupKey) {
     const id = Number(value);

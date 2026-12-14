@@ -1,6 +1,11 @@
 import type { ExportFilters, AuditExportFilters } from "@/lib/db/reports";
 import { parseAssetSort } from "@/lib/assetSort";
 import { parseSpecFilters } from "@/lib/specifications";
+import { WARRANTY_FILTER_PARAM, parseWarrantyFilter } from "@/lib/warranty";
+import {
+  ACQUISITION_FILTER_PARAM,
+  parseAcquisitionFilter,
+} from "@/lib/acquisition";
 
 type Result<T> = { success: true; data: T } | { success: false; error: string };
 
@@ -16,7 +21,7 @@ function ids(params: URLSearchParams, key: string): number[] {
 
 /** The asset register export accepts the *same* query string the assets list page uses
  * (statusId / categoryId / departmentId / locationId / conditionId, the specification filters
- * ramId / storageId / processorId / osId, comma-separated or repeated,
+ * ramId / storageId / processorId / osId, `acquisition`, `warranty`, comma-separated or repeated,
  * plus `search`, and `sort`/`dir`), so the list page's Export button just forwards its current URL
  * params and the workbook rows come out in the order the list shows. */
 export function parseAssetRegisterParams(
@@ -29,6 +34,10 @@ export function parseAssetRegisterParams(
     departmentIds: ids(params, "departmentId"),
     locationIds: ids(params, "locationId"),
     conditionIds: ids(params, "conditionId"),
+    acquisition: parseAcquisitionFilter(
+      params.getAll(ACQUISITION_FILTER_PARAM),
+    ),
+    warranty: parseWarrantyFilter(params.getAll(WARRANTY_FILTER_PARAM)),
     specifications: parseSpecFilters((key) => params.getAll(key)),
     search: search ? search : null,
     sort: parseAssetSort(params.get("sort"), params.get("dir")),

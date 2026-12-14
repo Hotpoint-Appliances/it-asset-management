@@ -13,6 +13,11 @@ import { parseAssetSort } from "@/lib/assetSort";
 import { parseAssetPageSize } from "@/lib/assetPageSize";
 import { listSpecificationOptions } from "@/lib/db/specificationOptions";
 import { parseSpecFilters } from "@/lib/specifications";
+import { WARRANTY_FILTER_PARAM, parseWarrantyFilter } from "@/lib/warranty";
+import {
+  ACQUISITION_FILTER_PARAM,
+  parseAcquisitionFilter,
+} from "@/lib/acquisition";
 
 function toArray(value: string | string[] | undefined): string[] {
   if (value === undefined) return [];
@@ -53,6 +58,10 @@ export default async function AssetsPage({
     departmentIds: toIds(params.departmentId),
     locationIds: toIds(params.locationId),
     conditionIds: toIds(params.conditionId),
+    acquisition: parseAcquisitionFilter(
+      toArray(params[ACQUISITION_FILTER_PARAM]),
+    ),
+    warranty: parseWarrantyFilter(toArray(params[WARRANTY_FILTER_PARAM])),
     specifications: parseSpecFilters((key) => toArray(params[key])),
     search:
       typeof params.search === "string" && params.search ? params.search : null,

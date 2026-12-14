@@ -198,6 +198,7 @@ CREATE TABLE assets (
 
   condition_id INT NOT NULL REFERENCES asset_conditions(id),
   status_id INT NOT NULL REFERENCES asset_statuses(id),
+  acquisition_type VARCHAR(20), -- 'new' | 'refurbished' | NULL (not recorded), enforced in lib/validation/assets.ts (migration 017)
 
   -- Procurement / warranty / depreciation
   vendor_id INT REFERENCES vendors(id),
@@ -256,6 +257,8 @@ CREATE TABLE asset_audit_log (
 );
 CREATE INDEX idx_audit_log_asset ON asset_audit_log(asset_id, performed_at DESC);
 CREATE INDEX idx_audit_log_action_type ON asset_audit_log(action_type);
+CREATE INDEX idx_audit_log_performed_at ON asset_audit_log(performed_at DESC);
+CREATE INDEX idx_audit_log_performed_by ON asset_audit_log(performed_by);
  
 -- ============================================================
 -- Attachments (invoices, warranty cards, extra photos — beyond the single image_path)
@@ -344,6 +347,8 @@ CREATE TABLE accessory_audit_log (
   performed_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 CREATE INDEX idx_accessory_audit_log_item ON accessory_audit_log(accessory_id, performed_at DESC);
+CREATE INDEX idx_accessory_audit_log_performed_at ON accessory_audit_log(performed_at DESC);
+CREATE INDEX idx_accessory_audit_log_performed_by ON accessory_audit_log(performed_by);
 
 -- ============================================================
 -- Maintenance / repair events
@@ -486,3 +491,27 @@ CREATE TABLE system_settings (
 );
 CREATE TRIGGER trg_settings_updated_at BEFORE UPDATE ON system_settings
   FOR EACH ROW EXECUTE FUNCTION set_updated_at();
+
+-- ============================================================
+-- System audit log (migration 018): user management, Settings lookups and sign-ins, the events
+-- asset_audit_log / accessory_audit_log don't cover. entity_label keeps the record's name as it
+-- was, so a row still reads after a hard delete. performed_by is NULL only for a failed sign-in
+-- with an unknown email. Shown with the other two logs on the admin-only /audit-log page.
+-- ============================================================
+CREATE TABLE system_audit_log (
+  id BIGSERIAL PRIMARY KEY,
+  entity_type VARCHAR(40) NOT NULL, -- user | auth | category | location | department | vendor | asset_status | asset_condition | specification_option | accessory_type
+  entity_id TEXT,
+  entity_label TEXT,
+  action_type VARCHAR(40) NOT NULL,
+  field_name VARCHAR(60),
+  old_value TEXT,
+  new_value TEXT,
+  note TEXT,
+  ip_address VARCHAR(64),
+  performed_by UUID REFERENCES users(id),
+  performed_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX idx_system_audit_log_performed_at ON system_audit_log(performed_at DESC);
+CREATE INDEX idx_system_audit_log_performed_by ON system_audit_log(performed_by);
+CREATE INDEX idx_system_audit_log_entity ON system_audit_log(entity_type, entity_id);

@@ -1,5 +1,6 @@
 import {
   ChartBarIcon,
+  ClockCounterClockwiseIcon,
   GearIcon,
   PackageIcon,
   PlugIcon,
@@ -35,5 +36,11 @@ export const navItems: NavItem[] = [
     roles: ["admin", "asset_manager"],
   },
   { label: "Reports", href: "/reports", icon: ChartBarIcon },
+  {
+    label: "Audit log",
+    href: "/audit-log",
+    icon: ClockCounterClockwiseIcon,
+    roles: ["admin"],
+  },
   { label: "Settings", href: "/settings", icon: GearIcon, roles: ["admin"] },
 ];

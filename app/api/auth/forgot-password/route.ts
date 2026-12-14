@@ -9,6 +9,8 @@ import { isEmailConfigured } from "@/lib/email/graphClient";
 import { sendEmail } from "@/lib/email/sendEmail";
 import { appUrl, renderPasswordResetEmail } from "@/lib/email/templates";
 import { validateForgotPasswordInput } from "@/lib/validation/auth";
+import { logSystemEvent } from "@/lib/db/systemAuditLog";
+import { requestIp } from "@/lib/requestIp";
 
 const LOG = "[forgot-password]";
 const isProduction = process.env.NODE_ENV === "production";
@@ -30,6 +32,15 @@ async function sendResetLink(request: NextRequest, email: string) {
   if (!user || !user.isActive) return;
   const token = await createPasswordResetToken(user.id);
   if (!token) return; // one was sent within the cooldown
+  // Only for a real account: an unknown email is never recorded here.
+  await logSystemEvent({
+    entityType: "auth",
+    entityId: user.id,
+    entityLabel: user.email,
+    actionType: "password_reset_requested",
+    ip: requestIp(request),
+    performedBy: user.id,
+  });
   const link = resetLink(request, token);
   if (!link) {
     console.error(`${LOG} ITAM_APP_URL isn't set, so no link can be emailed`);

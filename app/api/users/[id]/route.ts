@@ -4,6 +4,7 @@ import { updateUser, setUserActive } from "@/lib/db/users";
 import { isUniqueViolation } from "@/lib/db/query";
 import { setSessionCookie } from "@/lib/auth/session";
 import { validateUpdateUserInput } from "@/lib/validation/users";
+import { auditUpdate } from "@/lib/db/systemAuditLog";
 
 export async function PATCH(
   request: NextRequest,
@@ -30,7 +31,9 @@ export async function PATCH(
         { status: 400 },
       );
     }
-    const user = await setUserActive(id, body.isActive);
+    const user = await auditUpdate("user", id, session.userId, () =>
+      setUserActive(id, body.isActive),
+    );
     if (!user) {
       return NextResponse.json({ error: "User not found" }, { status: 404 });
     }
@@ -49,7 +52,14 @@ export async function PATCH(
     : null;
 
   try {
-    const user = await updateUser(id, validated.data, passwordChangedAt);
+    // A new password is never recorded, only that an admin set one.
+    const user = await auditUpdate(
+      "user",
+      id,
+      session.userId,
+      () => updateUser(id, validated.data, passwordChangedAt),
+      passwordChangedAt ? { actionType: "password_set" } : undefined,
+    );
     if (!user) {
       return NextResponse.json({ error: "User not found" }, { status: 404 });
     }

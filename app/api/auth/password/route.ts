@@ -4,6 +4,8 @@ import { changePassword, findPasswordHash } from "@/lib/db/users";
 import { verifyPassword } from "@/lib/auth/password";
 import { setSessionCookie } from "@/lib/auth/session";
 import { validateChangePasswordInput } from "@/lib/validation/auth";
+import { logSystemEvent } from "@/lib/db/systemAuditLog";
+import { requestIp } from "@/lib/requestIp";
 
 /** Self-service password change (user menu). Requires the current password, then revokes every
  * other session via users.password_changed_at and re-issues this one so it stays signed in.
@@ -31,6 +33,14 @@ export async function POST(request: NextRequest) {
   // gets an `iat` >= this, every earlier one is < it.
   const changedAt = new Date(Math.floor(Date.now() / 1000) * 1000);
   await changePassword(session.userId, newPassword, changedAt);
+  await logSystemEvent({
+    entityType: "auth",
+    entityId: session.userId,
+    entityLabel: session.email,
+    actionType: "password_changed",
+    ip: requestIp(request),
+    performedBy: session.userId,
+  });
 
   await setSessionCookie({
     userId: session.userId,

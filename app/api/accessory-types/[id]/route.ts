@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { auditDelete, auditUpdate } from "@/lib/db/systemAuditLog";
 import { getApiSession, requireApiRole } from "@/lib/auth/api";
 import {
   updateAccessoryType,
@@ -30,7 +31,12 @@ export async function PATCH(
   }
 
   try {
-    const accessoryType = await updateAccessoryType(id, validated.data);
+    const accessoryType = await auditUpdate(
+      "accessory_type",
+      id,
+      session.userId,
+      () => updateAccessoryType(id, validated.data),
+    );
     if (!accessoryType) {
       return NextResponse.json(
         { error: "Accessory type not found" },
@@ -65,7 +71,12 @@ export async function DELETE(
   }
 
   try {
-    const deleted = await deleteAccessoryType(id);
+    const deleted = await auditDelete(
+      "accessory_type",
+      id,
+      session.userId,
+      () => deleteAccessoryType(id),
+    );
     if (!deleted) {
       return NextResponse.json(
         { error: "Accessory type not found" },

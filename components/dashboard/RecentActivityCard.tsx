@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { ClockCounterClockwiseIcon } from "@phosphor-icons/react/ssr";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/Card";
-import { ACTION_LABELS } from "@/components/assets/AuditLogTimeline";
+import { ACTION_LABELS } from "@/lib/audit/events";
 import { formatLookupName } from "@/lib/badgeVariants";
 import { formatRelativeTime } from "@/lib/format";
 import type { RecentActivityItem } from "@/types/dashboard";

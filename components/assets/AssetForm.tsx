@@ -18,7 +18,8 @@ import {
   type AccessoryRow,
 } from "./AccessoriesEditor";
 import { useUIStore } from "@/store";
-import type { AssetWithRelations } from "@/types/asset";
+import type { AcquisitionType, AssetWithRelations } from "@/types/asset";
+import { ACQUISITION_TYPES, ACQUISITION_TYPE_LABEL } from "@/lib/acquisition";
 import type { Category } from "@/types/category";
 import type { Location } from "@/types/location";
 import type { Department } from "@/types/department";
@@ -39,6 +40,7 @@ import { RequiredMark } from "@/components/shared/RequiredMark";
 import { PresetInput, type Preset } from "@/components/shared/PresetInput";
 import { ConfirmSummary, useConfirm } from "@/components/shared/ConfirmDialog";
 import { FieldError } from "@/components/shared/FieldError";
+import { WarrantyFields } from "@/components/shared/WarrantyFields";
 import { useFieldErrors, looksLikeEmail } from "@/lib/hooks/useFieldErrors";
 import { withBasePath } from "@/lib/basePath";
 import {
@@ -152,6 +154,7 @@ interface FormState {
   conditionId: number | null;
   statusId: number | null;
   statusTouched: boolean;
+  acquisitionType: "" | AcquisitionType;
   vendorId: number | null;
   invoiceNumber: string;
   purchaseDate: string;
@@ -203,6 +206,7 @@ const FIELD_LABELS: Partial<Record<keyof FormState, string>> = {
   dateAssigned: "Date assigned",
   conditionId: "Condition",
   statusId: "Status",
+  acquisitionType: "Acquired as",
   vendorId: "Vendor",
   invoiceNumber: "Invoice number",
   purchaseDate: "Purchase date",
@@ -241,6 +245,7 @@ function initialState(
     conditionId: asset?.conditionId ?? null,
     statusId: asset?.statusId ?? defaultStatusId,
     statusTouched: !!asset,
+    acquisitionType: asset?.acquisitionType ?? "",
     vendorId: asset?.vendorId ?? null,
     invoiceNumber: asset?.invoiceNumber ?? "",
     purchaseDate: asset?.purchaseDate?.slice(0, 10) ?? "",
@@ -348,6 +353,13 @@ export function AssetForm({
     setForm((prev) => ({ ...prev, [key]: value }));
     fields.clear(key as AssetField);
   }
+
+  // Stable, so WarrantyFields' sync effect doesn't re-run on every render.
+  const setWarrantyExpiry = React.useCallback(
+    (warrantyExpiry: string) =>
+      setForm((prev) => ({ ...prev, warrantyExpiry })),
+    [],
+  );
 
   // Per docs/asset-lifecycle-flow.md: default status is in_storage, unless an owner is set at
   // creation time, in which case active. Only auto-applies until the user picks a status
@@ -542,6 +554,7 @@ export function AssetForm({
     if (form.conditionId != null)
       formData.set("conditionId", String(form.conditionId));
     if (form.statusId != null) formData.set("statusId", String(form.statusId));
+    formData.set("acquisitionType", form.acquisitionType);
     if (form.vendorId != null) formData.set("vendorId", String(form.vendorId));
     formData.set("invoiceNumber", form.invoiceNumber);
     formData.set("purchaseDate", form.purchaseDate);
@@ -907,6 +920,25 @@ export function AssetForm({
               ))}
           </Select>
         </Field>
+        <Field label="Acquired as" htmlFor="asset-acquisition-type">
+          <Select
+            id="asset-acquisition-type"
+            value={form.acquisitionType}
+            onChange={(e) =>
+              update(
+                "acquisitionType",
+                e.target.value as FormState["acquisitionType"],
+              )
+            }
+          >
+            <option value="">Not recorded</option>
+            {ACQUISITION_TYPES.map((t) => (
+              <option key={t} value={t}>
+                {ACQUISITION_TYPE_LABEL[t]}
+              </option>
+            ))}
+          </Select>
+        </Field>
       </Section>
 
       <Section title="Accessories">
@@ -977,14 +1009,12 @@ export function AssetForm({
             onChange={(e) => update("purchaseCost", e.target.value)}
           />
         </Field>
-        <Field label="Warranty expiry" htmlFor="asset-warranty-expiry">
-          <DatePicker
-            id="asset-warranty-expiry"
-            value={form.warrantyExpiry}
-            onChange={(v) => update("warrantyExpiry", v)}
-            placeholder="No date"
-          />
-        </Field>
+        <WarrantyFields
+          idPrefix="asset"
+          purchaseDate={form.purchaseDate}
+          value={form.warrantyExpiry}
+          onChange={setWarrantyExpiry}
+        />
       </Section>
 
       <Section title="Depreciation">

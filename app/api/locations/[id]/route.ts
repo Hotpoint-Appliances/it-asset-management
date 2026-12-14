@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { auditDelete, auditUpdate } from "@/lib/db/systemAuditLog";
 import { getApiSession, requireApiRole } from "@/lib/auth/api";
 import {
   listLocations,
@@ -60,7 +61,9 @@ export async function PATCH(
     }
   }
 
-  const location = await updateLocation(id, validated.data);
+  const location = await auditUpdate("location", id, session.userId, () =>
+    updateLocation(id, validated.data),
+  );
   if (!location) {
     return NextResponse.json({ error: "Location not found" }, { status: 404 });
   }
@@ -82,7 +85,9 @@ export async function DELETE(
   }
 
   try {
-    const deleted = await deleteLocation(id);
+    const deleted = await auditDelete("location", id, session.userId, () =>
+      deleteLocation(id),
+    );
     if (!deleted) {
       return NextResponse.json(
         { error: "Location not found" },

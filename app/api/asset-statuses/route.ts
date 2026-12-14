@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { auditCreate } from "@/lib/db/systemAuditLog";
 import { getApiSession, requireApiRole } from "@/lib/auth/api";
 import { listAssetStatuses, createAssetStatus } from "@/lib/db/assetStatuses";
 import { validateAssetStatusInput } from "@/lib/validation/assetStatuses";
@@ -24,5 +25,6 @@ export async function POST(request: NextRequest) {
   }
 
   const status = await createAssetStatus(validated.data);
+  await auditCreate("asset_status", status.id, session.userId);
   return NextResponse.json({ status }, { status: 201 });
 }

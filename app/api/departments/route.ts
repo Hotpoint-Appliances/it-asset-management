@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { auditCreate } from "@/lib/db/systemAuditLog";
 import { getApiSession, requireApiRole } from "@/lib/auth/api";
 import { listDepartments, createDepartment } from "@/lib/db/departments";
 import { validateDepartmentInput } from "@/lib/validation/departments";
@@ -28,5 +29,6 @@ export async function POST(request: NextRequest) {
   }
 
   const department = await createDepartment(validated.data);
+  await auditCreate("department", department.id, session.userId);
   return NextResponse.json({ department }, { status: 201 });
 }

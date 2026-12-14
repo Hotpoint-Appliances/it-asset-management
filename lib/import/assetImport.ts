@@ -21,6 +21,11 @@ import {
   type ImportLookupKind,
 } from "./columns";
 import type { AssetInput } from "@/types/asset";
+import {
+  ACQUISITION_TYPES,
+  ACQUISITION_TYPE_LABEL,
+  isAcquisitionType,
+} from "@/lib/acquisition";
 import type {
   ImportCheckResult,
   ImportIssue,
@@ -125,6 +130,7 @@ function lookupLists(
     storageOptions: ordered(lookups.specificationOptions.storage),
     processorOptions: ordered(lookups.specificationOptions.processor),
     osOptions: ordered(lookups.specificationOptions.os),
+    acquisitionTypes: ACQUISITION_TYPES.map((t) => ACQUISITION_TYPE_LABEL[t]),
     depreciationMethods: [DEPRECIATION_LABEL],
   };
 }
@@ -141,6 +147,7 @@ const LOOKUP_TITLES: Record<ImportLookupKind, string> = {
   storageOptions: "Storage",
   processorOptions: "Processor",
   osOptions: "Operating system",
+  acquisitionTypes: "Acquired as",
   depreciationMethods: "Depreciation methods",
 };
 
@@ -780,6 +787,12 @@ export async function parseImportFile(
     const purchaseCost = get("purchaseCost", asMoney);
     const salvageValue = get("salvageValue", asMoney);
     const usefulLifeMonths = get("usefulLifeMonths", asMonths);
+    const acquisition = lookup("acquisitionType", (v) => {
+      const type = ACQUISITION_TYPES.find((t) => normalize(t) === normalize(v));
+      return type
+        ? { ok: true, id: 0, label: type }
+        : { ok: false, error: 'Use "New" or "Refurbished", or leave blank' };
+    });
     const method = lookup("depreciationMethod", (v) =>
       normalize(v) === normalize(DEPRECIATION_LABEL)
         ? { ok: true, id: 0, label: DEPRECIATION_LABEL }
@@ -857,6 +870,9 @@ export async function parseImportFile(
       specifications,
       conditionId: condition.id,
       statusId: status.id,
+      acquisitionType: isAcquisitionType(acquisition?.label)
+        ? acquisition.label
+        : null,
       vendorId: vendor?.id ?? null,
       invoiceNumber,
       purchaseDate,

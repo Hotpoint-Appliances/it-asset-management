@@ -3,6 +3,7 @@ import { getApiSession, requireApiRole } from "@/lib/auth/api";
 import { listUsers, createUser } from "@/lib/db/users";
 import { isUniqueViolation } from "@/lib/db/query";
 import { validateCreateUserInput } from "@/lib/validation/users";
+import { auditCreate } from "@/lib/db/systemAuditLog";
 
 export async function GET() {
   const session = await getApiSession();
@@ -29,6 +30,7 @@ export async function POST(request: NextRequest) {
 
   try {
     const user = await createUser(validated.data);
+    await auditCreate("user", user.id, session.userId);
     return NextResponse.json({ user }, { status: 201 });
   } catch (err) {
     if (isUniqueViolation(err)) {

@@ -22,6 +22,7 @@ export type ImportColumnKey =
   | "dateAssigned"
   | "condition"
   | "status"
+  | "acquisitionType"
   | "vendor"
   | "invoiceNumber"
   | "purchaseDate"
@@ -45,6 +46,7 @@ export type ImportLookupKind =
   | "storageOptions"
   | "processorOptions"
   | "osOptions"
+  | "acquisitionTypes"
   | "depreciationMethods";
 
 export interface ImportColumn {
@@ -163,7 +165,7 @@ export const IMPORT_COLUMNS: ImportColumn[] = [
     width: 30,
     description:
       "Anything the four specification lists don't cover, such as the Office version or screen size. With them, prefills the asset's issue forms.",
-    example: "Office 2021 H/B, 14\" touchscreen",
+    example: 'Office 2021 H/B, 14" touchscreen',
   },
   {
     key: "location",
@@ -260,6 +262,16 @@ export const IMPORT_COLUMNS: ImportColumn[] = [
     description:
       "A status from Settings > Statuses. Disposed isn't allowed: dispose an asset from its page after importing.",
     example: "active",
+  },
+  {
+    key: "acquisitionType",
+    header: "Acquired as",
+    required: false,
+    kind: "lookup",
+    lookup: "acquisitionTypes",
+    width: 14,
+    description: "New or Refurbished, or blank if not known.",
+    example: "New",
   },
   {
     key: "vendor",

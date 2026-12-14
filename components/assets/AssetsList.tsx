@@ -29,6 +29,17 @@ import { RefreshButton } from "@/components/shared/RefreshButton";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { MultiSelectFilter } from "@/components/shared/MultiSelectFilter";
 import {
+  ACQUISITION_FILTER_PARAM,
+  ACQUISITION_NOT_RECORDED,
+  ACQUISITION_TYPES,
+  ACQUISITION_TYPE_LABEL,
+} from "@/lib/acquisition";
+import {
+  WARRANTY_FILTER_PARAM,
+  WARRANTY_STATES,
+  WARRANTY_STATE_LABEL,
+} from "@/lib/warranty";
+import {
   SPEC_FILTER_PARAM,
   SPEC_KINDS,
   SPEC_KIND_LABEL,
@@ -79,6 +90,8 @@ const FILTER_KEYS = [
   "departmentId",
   "locationId",
   "conditionId",
+  ACQUISITION_FILTER_PARAM,
+  WARRANTY_FILTER_PARAM,
   ...SPEC_PARAMS,
 ] as const;
 
@@ -336,6 +349,27 @@ export function AssetsList({
             onChange={(v) => setMulti("conditionId", v)}
           />
           <MultiSelectFilter
+            label="Acquired as"
+            options={[
+              ...ACQUISITION_TYPES.map((t) => ({
+                value: t,
+                label: ACQUISITION_TYPE_LABEL[t],
+              })),
+              { value: ACQUISITION_NOT_RECORDED, label: "Not recorded" },
+            ]}
+            selected={currentValues(ACQUISITION_FILTER_PARAM)}
+            onChange={(v) => setMulti(ACQUISITION_FILTER_PARAM, v)}
+          />
+          <MultiSelectFilter
+            label="Warranty"
+            options={WARRANTY_STATES.map((s) => ({
+              value: s,
+              label: WARRANTY_STATE_LABEL[s],
+            }))}
+            selected={currentValues(WARRANTY_FILTER_PARAM)}
+            onChange={(v) => setMulti(WARRANTY_FILTER_PARAM, v)}
+          />
+          <MultiSelectFilter
             label="Specifications"
             options={specFilterOptions}
             selected={specSelected}
@@ -390,6 +424,8 @@ export function AssetsList({
                 {isVisible("status") && sortableHead("status", "Status")}
                 {isVisible("condition") &&
                   sortableHead("condition", "Condition")}
+                {isVisible("acquired") &&
+                  sortableHead("acquired", "Acquired as")}
                 {isVisible("location") && sortableHead("location", "Location")}
                 {isVisible("department") &&
                   sortableHead("department", "Department")}
@@ -440,6 +476,13 @@ export function AssetsList({
                       >
                         {formatLookupName(asset.conditionName)}
                       </Badge>
+                    </TableCell>
+                  )}
+                  {isVisible("acquired") && (
+                    <TableCell>
+                      {asset.acquisitionType
+                        ? ACQUISITION_TYPE_LABEL[asset.acquisitionType]
+                        : "N/A"}
                     </TableCell>
                   )}
                   {isVisible("location") && (

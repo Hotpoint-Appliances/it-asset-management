@@ -3,6 +3,7 @@ import {
   ArrowsLeftRightIcon,
   BellIcon,
   ChartBarIcon,
+  ClockCounterClockwiseIcon,
   GearIcon,
   MagnifyingGlassIcon,
   PlugIcon,
@@ -135,7 +136,7 @@ export const guideTopics: GuideTopic[] = [
         title: "The asset list",
         steps: [
           "Open **Assets** from the sidebar.",
-          'Search by tag, name, serial number, **Invoice number**, owner, owner email, **Staff number** or specifications (such as "i7" or "Office 2019"), or narrow the list with the status, category, department, location, condition and **Specifications** filters.',
+          'Search by tag, name, serial number, **Invoice number**, owner, owner email, **Staff number** or specifications (such as "i7" or "Office 2019"), or narrow the list with the status, category, department, location, condition, **Acquired as**, **Warranty** and **Specifications** filters.',
           "Select a column heading to sort by it. Select it again to reverse the order, and a third time to go back to the default.",
           "Use the columns menu to choose which columns show, and **Export** to download the filtered list to Excel.",
           "Select any row to open that asset.",
@@ -143,6 +144,8 @@ export const guideTopics: GuideTopic[] = [
         notes: [
           "Viewers only see assets in their own department. Admins and asset managers see every department.",
           "**Clear filters** resets the filters but keeps your sort.",
+          "The **Acquired as** filter offers **New**, **Refurbished** and **Not recorded** (assets where nobody has set it). The **Acquired as** column is hidden by default: turn it on from the columns menu.",
+          "The **Warranty** filter offers **In warranty** (expiry today or later), **Expired** and **Not recorded**.",
           "The **Specifications** filter lists every **RAM**, **Storage**, **Processor** and **Operating system** option, plus **Not recorded** under each to find assets with nothing chosen. Options in the same list widen the match (8GB or 16GB); options from different lists narrow it (16GB and Intel Core i7).",
         ],
       },
@@ -186,11 +189,14 @@ export const guideTopics: GuideTopic[] = [
           "Go to **Assets** and select **New asset** (or use quick actions).",
           "Fill in the asset tag, name, category, location, department, condition and status. Procurement details (**Vendor**, **Invoice number**, purchase date and cost, warranty expiry), depreciation and owner details are optional but feed the reports and alerts.",
           "Optionally pick the asset's **RAM**, **Storage**, **Processor** and **Operating system** under **Specifications** (each list is managed in **Settings → Specifications**), and add anything they don't cover, such as the Office version or screen size, under **Other details**. Leave a list on **Not recorded** when it doesn't apply.",
+          "Under **Procurement**, pick a **Warranty period** (6, 12, 24 or 36 months, or **Custom…** for any number of months or years) to have **Warranty expiry** calculated from the **Purchase date**, or keep **Enter date manually** and pick the date yourself.",
+          "Under **Condition & status**, optionally set **Acquired as** to **New** or **Refurbished**. Leave it on **Not recorded** if you don't know.",
           "Under Assignment, optionally record the owner's **Staff number** and the **Date assigned**. The specifications and Staff number prefill the asset's issue forms.",
           "Optionally add an image and accessories, then save.",
         ],
         notes: [
           "Asset tags must be unique.",
+          "With a **Warranty period** chosen, **Warranty expiry** can't be edited: it's the purchase date plus the period, on the same day of the month (or the month's last day when it's shorter), and it follows any change to the purchase date. Only the expiry date is saved. When you edit an asset whose expiry is a whole number of months after its purchase date, that period is selected again; otherwise the form opens on **Enter date manually**.",
           "Several assets can share one **Invoice number**, since a single supplier invoice often covers more than one item.",
           "**Date assigned** can't be in the future. Left blank, it's filled in with the date of issue of the first issue form the owner acknowledges.",
           "Status defaults to **In storage**, or **Active** once you set an owner. You can pick any other status except **Disposed**, which only the dispose action sets.",
@@ -212,6 +218,7 @@ export const guideTopics: GuideTopic[] = [
           "Asset tags must be new, not already in the system and not repeated within the file.",
           "Each row needs an owner: an assigned user's email (someone with an account) or an owner name, not both.",
           "**RAM**, **Storage**, **Processor**, **Operating system** and **Other details** are optional columns. Pick the first four from their dropdowns (the options in **Settings → Specifications**). A file made from an older template, with a single **Specifications** column, is turned away: download a fresh template and move the values across.",
+          "**Acquired as** is an optional column: **New**, **Refurbished** or blank.",
           "**Staff number** and **Date assigned** are optional too. Use them to carry over who has each asset and since when from an existing register.",
           "The template keeps serial, model, invoice and staff numbers as text, so leading zeros like 00123 stay. When pasting from another workbook, use **Paste Values** so the template's formatting isn't replaced.",
           "Images, attachments and accessories aren't imported. Add them on each asset afterwards.",
@@ -289,7 +296,7 @@ export const guideTopics: GuideTopic[] = [
           "Open **Accessories** in the sidebar and choose **Receive stock**.",
           "Choose the **Accessory type** (it shows how many are in stock now) and the **Quantity**.",
           "Optionally enter **Serial numbers**: press Enter after each one (or a comma), scan them with a barcode scanner, or paste a column from a spreadsheet. Each becomes a numbered pill, and they go to the new items in that order; items without one have no serial.",
-          "Fill in the **Condition**, **Vendor**, **Invoice number**, **Purchase date**, **Unit cost** and **Warranty expiry** that the delivery shares, then confirm.",
+          "Fill in the **Condition**, **Vendor**, **Invoice number**, **Purchase date**, **Unit cost** and **Warranty expiry** that the delivery shares, then confirm. As on the asset form, a **Warranty period** calculates the expiry from the purchase date.",
         ],
         notes: [
           "Each item gets its own tag, such as **ACC-00012**, and goes into storage, ready to add to an asset.",
@@ -577,6 +584,18 @@ export const guideTopics: GuideTopic[] = [
         ],
       },
       {
+        id: "categories-dashboard",
+        title: "Categories on the dashboard",
+        intro:
+          "The **Categories** tab, next to **Specifications**, breaks each category down in four tables. Viewers see their own department only.",
+        notes: [
+          "**Status by category**: how many assets of each category have each status, disposed included.",
+          "**Condition by category**, **New or refurbished by category** (from **Acquired as**, with **Not recorded** for assets where it isn't set) and **Warranty by category** (**In warranty** when the expiry is today or later, **Expired**, or **Not recorded**). These three leave disposed assets out.",
+          "Each table has a **Total** column and row. A category with no assets in a column shows **0**. Click any other number to open exactly those assets on **Assets**.",
+          "Use **Category** to narrow the tables to some categories. On a narrow screen a table scrolls sideways, with the category names kept in view.",
+        ],
+      },
+      {
         id: "issue-forms-dashboard",
         title: "Issue forms on the dashboard",
         who: MANAGERS,
@@ -685,6 +704,44 @@ export const guideTopics: GuideTopic[] = [
           "**Specifications**: four lists, **RAM**, **Storage**, **Processor** and **Operating system**, each with its own **Add** button. Names must be unique within a list, ignoring case. Each option shows how many assets use it (select the count to see them on **Assets**), and **Sort order** sets where it appears in lists and filters. Renaming an option changes it on every asset that uses it.",
           "**Accessory types**: the kinds of accessory you stock and attach to assets. Set a **Reorder level** to have a type flagged **Low** when its stock falls to that number or below, and to alert admins and asset managers when it does. A type with items on record can't be deleted, only retired.",
           "Entries already in use can't be removed, so existing records stay valid.",
+        ],
+      },
+    ],
+  },
+  {
+    slug: "audit-log",
+    title: "Audit log",
+    summary:
+      "See every change to assets, accessories, users and settings, and every sign-in, in one place.",
+    icon: ClockCounterClockwiseIcon,
+    who: ["admin"],
+    sections: [
+      {
+        id: "reading",
+        title: "Reading the audit log",
+        who: ["admin"],
+        intro:
+          "Select **Audit log** in the sidebar. Every event is listed newest first, with **When**, the **Event**, the **Record** it happened to, the **Change** and who it was **Performed by**.",
+        notes: [
+          "It covers asset and accessory history, users (created, edited, **Deactivated**, **Reactivated**, **Password set by an admin**), every **Settings** list, and sign-ins: **Signed in**, **Sign-in failed**, **Password changed**, **Password reset requested** and **Password reset**.",
+          "Select the arrow at the end of a row to see the old and new values, any note, the IP address of a sign-in, and a link to the record. A deleted settings entry or user keeps the details it had when it was deleted.",
+          "Issue-form events the recipient acted on show **Recipient**, and expired forms show **System**, rather than the person who sent the form.",
+          "A failed sign-in with an email that has no account shows **Unknown**. New passwords are never recorded, only that one was set.",
+          "Events on assets and accessories that have since been deleted stay listed, marked **Asset deleted** or **Accessory deleted**.",
+        ],
+      },
+      {
+        id: "filtering",
+        title: "Searching, filtering and exporting",
+        who: ["admin"],
+        steps: [
+          "Search by asset or accessory tag, name, email, value, note or person, then select **Search**.",
+          "Narrow the list with **Record** (Asset, Accessory, User, Settings, Sign-in), **Event**, **Performed by** and the **From** and **To** dates. **Clear filters** resets them.",
+          "Use the counts above the list as quick filters: **All events**, **Failed sign-ins** and **Deletions**. They count under your other filters, and show how many people acted.",
+          "Select **Export** to download exactly what's filtered, every page of it, as an Excel workbook.",
+        ],
+        notes: [
+          "Only admins can open the audit log. The **Audit trail** export under **Reports** stays available to every role, for asset changes only.",
         ],
       },
     ],

@@ -9,6 +9,7 @@ export const ASSET_SORT_KEYS = [
   "category",
   "status",
   "condition",
+  "acquired",
   "location",
   "department",
   "owner",

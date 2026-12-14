@@ -1,4 +1,5 @@
 import { auditFieldName } from "@/lib/auditFieldName";
+import { acquisitionLabel } from "@/lib/acquisition";
 import type { AssetRequester } from "@/lib/db/assets";
 import {
   listAssetRegister,
@@ -9,6 +10,17 @@ import {
   type AuditExportFilters,
 } from "@/lib/db/reports";
 import { listIssueForms } from "@/lib/db/issueForms";
+import { listAuditEvents } from "@/lib/db/auditRegister";
+import type { AuditLogFilters } from "@/lib/audit/register";
+import {
+  NO_ACTOR_ACTIONS,
+  RECORD_TYPE_LABELS,
+  SETTINGS_ENTITIES,
+  eventLabel,
+  formatAuditValue,
+  noActorLabel,
+  snapshotFields,
+} from "@/lib/audit/events";
 import {
   listAccessoryFilterOptions,
   listAccessoryRegister,
@@ -73,6 +85,7 @@ export async function buildAssetRegisterWorkbook(
       },
       { header: "Condition", key: "conditionName", width: 12 },
       { header: "Status", key: "statusName", width: 12 },
+      { header: "Acquired as", key: "acquisitionType", width: 13 },
       { header: "Vendor", key: "vendorName", width: 20 },
       { header: "Invoice number", key: "invoiceNumber", width: 18 },
       {
@@ -129,6 +142,86 @@ export async function buildAssetRegisterWorkbook(
   return workbook;
 }
 
+/** An audit row's old/new value as the UI reads it: status names "in repair", "New". */
+function auditValueCell(fieldName: string | null, value: string | null) {
+  if (fieldName === "status_id") return lookupCell(value);
+  if (fieldName === "acquisition_type") return acquisitionLabel(value);
+  return value;
+}
+
+/** An admin audit log value cell: a frozen created/deleted record reads "field: value; …". */
+function auditLogValueCell(fieldName: string | null, value: string | null) {
+  const snapshot = snapshotFields(value);
+  if (snapshot) return snapshot.map((f) => `${f.label}: ${f.value}`).join("; ");
+  if (value == null) return null;
+  return fieldName ? formatAuditValue(fieldName, value) : value;
+}
+
+/** The admin audit log page's export (/audit-log): every match of its filters across the asset,
+ * accessory and system logs, unscoped. */
+export async function buildAuditLogWorkbook(filters: AuditLogFilters) {
+  const rows = await listAuditEvents(filters, null);
+  const workbook = createWorkbook();
+  const range =
+    filters.from || filters.to
+      ? `${filters.from ?? "start"} to ${filters.to ?? "today"}`
+      : "all dates";
+  const filtered =
+    filters.recordTypes.length ||
+    filters.actions.length ||
+    filters.performedBy.length ||
+    filters.search;
+  addSheet(
+    workbook,
+    "Audit log",
+    [
+      {
+        header: "When",
+        key: "performedAt",
+        width: 18,
+        numFmt: DATETIME_FORMAT,
+      },
+      { header: "Record type", key: "recordType", width: 14 },
+      { header: "Event", key: "event", width: 24 },
+      { header: "Record", key: "record", width: 22 },
+      { header: "Name", key: "name", width: 28 },
+      { header: "Field", key: "field", width: 18 },
+      { header: "Old value", key: "oldValue", width: 30 },
+      { header: "New value", key: "newValue", width: 30 },
+      { header: "Note", key: "note", width: 36 },
+      { header: "Performed by", key: "performedBy", width: 22 },
+      { header: "IP address", key: "ipAddress", width: 16 },
+    ],
+    rows.map((r) => ({
+      performedAt: dateTimeCell(r.performedAt),
+      recordType: RECORD_TYPE_LABELS[r.recordType],
+      event: eventLabel(r.recordType, r.actionType),
+      record:
+        r.entityRef ??
+        (r.entityType
+          ? (SETTINGS_ENTITIES[r.entityType]?.label ?? null)
+          : null),
+      name: r.recordType === "sign_in" ? null : r.entityLabel,
+      field: r.fieldName ? auditFieldName(r.fieldName) : null,
+      oldValue: auditLogValueCell(r.fieldName, r.oldValue),
+      newValue: auditLogValueCell(r.fieldName, r.newValue),
+      note:
+        r.recordType === "accessory" && r.relatedAssetTag
+          ? [`Asset ${r.relatedAssetTag}`, r.note].filter(Boolean).join(" · ")
+          : r.note,
+      performedBy: NO_ACTOR_ACTIONS.includes(r.actionType)
+        ? noActorLabel(r.actionType)
+        : r.performedByName,
+      ipAddress: r.ipAddress,
+    })),
+    [
+      "Audit log",
+      `Generated ${todayIso()} · ${rows.length} event${rows.length === 1 ? "" : "s"} · ${range} · ${filtered ? "filtered as on screen" : "every record type"}`,
+    ],
+  );
+  return workbook;
+}
+
 export async function buildAuditTrailWorkbook(
   filters: AuditExportFilters,
   requester: AssetRequester,
@@ -164,10 +257,8 @@ export async function buildAuditTrailWorkbook(
       actionType: lookupCell(r.actionType),
       fieldName: r.fieldName ? auditFieldName(r.fieldName) : null,
       // status names in old/new values read like the UI ("in repair")
-      oldValue:
-        r.fieldName === "status_id" ? lookupCell(r.oldValue) : r.oldValue,
-      newValue:
-        r.fieldName === "status_id" ? lookupCell(r.newValue) : r.newValue,
+      oldValue: auditValueCell(r.fieldName, r.oldValue),
+      newValue: auditValueCell(r.fieldName, r.newValue),
     })),
     [
       "Audit trail",

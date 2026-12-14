@@ -5,9 +5,11 @@ const FIELD_NAMES: Record<string, string> = {
   processor_option_id: "processor",
   os_option_id: "operating system",
   specifications: "other details",
+  acquisition_type: "acquired as",
+  full_name: "name",
 };
 
-/** How an asset_audit_log `field_name` reads in the timeline and the audit trail export:
+/** How an audit `field_name` reads in the timeline, the audit log page and the exports:
  * "location_id" → "location", "ram_option_id" → "RAM". */
 export function auditFieldName(fieldName: string): string {
   return (

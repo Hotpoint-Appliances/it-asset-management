@@ -1,5 +1,7 @@
+import { acquisitionLabel } from "@/lib/acquisition";
 import { query } from "./query";
 import { toIsoString, toDateOnlyString } from "./dates";
+import { resolvedAuditValue } from "./auditLookups";
 import {
   buildAssetFilterClause,
   buildAssetOrderBy,
@@ -41,6 +43,8 @@ export interface AssetRegisterRow {
   dateAssigned: string | null;
   conditionName: string;
   statusName: string;
+  /** "New" / "Refurbished"; null when not recorded. */
+  acquisitionType: string | null;
   vendorName: string | null;
   invoiceNumber: string | null;
   purchaseDate: string | null;
@@ -86,6 +90,7 @@ export async function listAssetRegister(
     specifications: string | null;
     condition_name: string;
     status_name: string;
+    acquisition_type: string | null;
     vendor_name: string | null;
     invoice_number: string | null;
     purchase_date: Date | string | null;
@@ -105,7 +110,8 @@ export async function listAssetRegister(
             a.staff_number, a.date_assigned, spec_ram.name AS ram_name,
             spec_storage.name AS storage_name, spec_processor.name AS processor_name,
             spec_os.name AS os_name, a.specifications,
-            cond.name AS condition_name, st.name AS status_name, v.name AS vendor_name,
+            cond.name AS condition_name, st.name AS status_name, a.acquisition_type,
+            v.name AS vendor_name,
             a.invoice_number, a.purchase_date, a.purchase_cost, a.warranty_expiry, a.depreciation_method,
             a.useful_life_months, a.salvage_value, a.notes, cb.full_name AS created_by_name,
             a.created_at,
@@ -139,6 +145,7 @@ export async function listAssetRegister(
     dateAssigned: toDateOnlyString(r.date_assigned),
     conditionName: r.condition_name,
     statusName: r.status_name,
+    acquisitionType: acquisitionLabel(r.acquisition_type),
     vendorName: r.vendor_name,
     invoiceNumber: r.invoice_number,
     purchaseDate: toDateOnlyString(r.purchase_date),
@@ -153,33 +160,6 @@ export async function listAssetRegister(
     createdAt: toIsoString(r.created_at)!,
   }));
 }
-
-/** Audit `field_name` -> the table (and display column) its old/new values are ids into. Only
- * constants are interpolated into the SQL below, never request data. */
-const AUDIT_LOOKUPS: Record<string, { table: string; column: string }> = {
-  category_id: { table: "categories", column: "name" },
-  location_id: { table: "locations", column: "name" },
-  department_id: { table: "departments", column: "name" },
-  condition_id: { table: "asset_conditions", column: "name" },
-  status_id: { table: "asset_statuses", column: "name" },
-  vendor_id: { table: "vendors", column: "name" },
-  assigned_user_id: { table: "users", column: "full_name" },
-  ram_option_id: { table: "specification_options", column: "name" },
-  storage_option_id: { table: "specification_options", column: "name" },
-  processor_option_id: { table: "specification_options", column: "name" },
-  os_option_id: { table: "specification_options", column: "name" },
-};
-
-/** Resolves `l.<col>` to a display name for id-backed fields (comparing id::text so a stale or
- * malformed value can never raise a cast error), falling back to the raw value when the row it
- * pointed at no longer exists. */
-const resolvedAuditValue = (col: "old_value" | "new_value") =>
-  `CASE l.field_name ${Object.entries(AUDIT_LOOKUPS)
-    .map(
-      ([field, { table, column }]) =>
-        `WHEN '${field}' THEN COALESCE((SELECT x.${column} FROM ${table} x WHERE x.id::text = l.${col}), l.${col})`,
-    )
-    .join(" ")} ELSE l.${col} END`;
 
 export interface AuditExportFilters {
   assetId: string | null;

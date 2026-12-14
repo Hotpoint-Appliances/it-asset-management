@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { auditCreate } from "@/lib/db/systemAuditLog";
 import { getApiSession, requireApiRole } from "@/lib/auth/api";
 import {
   listAccessoryTypes,
@@ -32,6 +33,7 @@ export async function POST(request: NextRequest) {
 
   try {
     const accessoryType = await createAccessoryType(validated.data);
+    await auditCreate("accessory_type", accessoryType.id, session.userId);
     scheduleLowStockCheck();
     return NextResponse.json({ accessoryType }, { status: 201 });
   } catch (err) {

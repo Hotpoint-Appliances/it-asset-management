@@ -5,6 +5,7 @@ import {
   requireNumber,
 } from "./helpers";
 import type { AssetInput } from "@/types/asset";
+import { isAcquisitionType } from "@/lib/acquisition";
 import { SPECIFICATIONS_MAX_LENGTH } from "@/lib/issueForms/rules";
 import { todayIso } from "@/lib/format";
 import { SPEC_KINDS, type SpecKind } from "@/lib/specifications";
@@ -166,6 +167,17 @@ export function validateAssetInput(body: unknown): AssetValidationResult {
     return { success: false, error: "warrantyExpiry must be a string or null" };
   }
 
+  const acquisitionType = optionalString(b.acquisitionType);
+  if (
+    acquisitionType === undefined ||
+    (acquisitionType !== null && !isAcquisitionType(acquisitionType))
+  ) {
+    return {
+      success: false,
+      error: "Acquired as must be new, refurbished or empty",
+    };
+  }
+
   const depreciationMethodRaw = optionalString(b.depreciationMethod);
   if (depreciationMethodRaw === undefined) {
     return {
@@ -220,6 +232,7 @@ export function validateAssetInput(body: unknown): AssetValidationResult {
       specifications: specifications || null,
       conditionId,
       statusId,
+      acquisitionType,
       vendorId,
       invoiceNumber,
       purchaseDate,
@@ -268,6 +281,7 @@ export function assetInputFromFormData(
     specifications: str("specifications"),
     conditionId: num("conditionId"),
     statusId: num("statusId"),
+    acquisitionType: str("acquisitionType"),
     vendorId: num("vendorId"),
     invoiceNumber: str("invoiceNumber"),
     purchaseDate: str("purchaseDate"),

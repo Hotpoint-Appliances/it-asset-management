@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { auditCreate } from "@/lib/db/systemAuditLog";
 import { getApiSession, requireApiRole } from "@/lib/auth/api";
 import { listCategories, createCategory } from "@/lib/db/categories";
 import { validateCategoryInput } from "@/lib/validation/categories";
@@ -34,5 +35,6 @@ export async function POST(request: NextRequest) {
   }
 
   const category = await createCategory(validated.data);
+  await auditCreate("category", category.id, session.userId);
   return NextResponse.json({ category }, { status: 201 });
 }

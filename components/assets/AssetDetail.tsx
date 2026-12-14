@@ -60,6 +60,7 @@ import type { Location } from "@/types/location";
 import type { Department } from "@/types/department";
 import type { Vendor } from "@/types/vendor";
 import type { AssetCondition } from "@/types/assetCondition";
+import { ACQUISITION_TYPE_LABEL } from "@/lib/acquisition";
 import type { AssetStatus } from "@/types/assetStatus";
 import type { AttachedAccessory } from "@/types/accessory";
 import type { IssueForm } from "@/types/issueForm";
@@ -497,6 +498,12 @@ function OverviewGrid({ asset }: { asset: AssetWithRelations }) {
     [
       "Date assigned",
       asset.dateAssigned ? formatDate(asset.dateAssigned) : "N/A",
+    ],
+    [
+      "Acquired as",
+      asset.acquisitionType
+        ? ACQUISITION_TYPE_LABEL[asset.acquisitionType]
+        : "N/A",
     ],
     ["Vendor", asset.vendorName ?? "N/A"],
     ["Invoice number", asset.invoiceNumber ?? "N/A"],
